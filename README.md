@@ -1,5 +1,12 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.4: domain checker + archived-page lookup
+Two more free, no-key tools, aimed at the games-website project:
+- **Domain check** — "is mygames.co.uk taken?" tells you if a domain is free, or when it expires. Handy for picking your custom domain.
+- **Archived page** — "show me the old version of this site" finds the most recent Wayback Machine snapshot of any page.
+
+_(These came out of an OSINT API list. The recon / people-finding side of that list — device scanners, face and phone lookups, breach dumps — was deliberately left out: that's footprinting tooling, not something that belongs in a personal assistant.)_
+
 ## 7.3: three handy free lookups (dictionary, currency, holidays)
 From the public-apis directory — all free, no key, no sign-up:
 - **Define a word** — "what does *ubiquitous* mean?" gives the meaning, part of speech and an example. Good for GCSE English.

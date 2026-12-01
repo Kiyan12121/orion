@@ -117,3 +117,52 @@ def holidays_next(count=1):
         out.append(f"{name} — {d:%a %d %b} ({when})")
     _card("points", "Next bank holiday" + ("s" if len(out) > 1 else ""), items=out)
     return "Next bank holiday: " + out[0] if len(out) == 1 else "Upcoming bank holidays: " + "; ".join(out)
+
+
+# ---------------------------------------------------------------- domain check (for his website project)
+@tool("DOMAIN CHECK: is a domain name taken, and when does it expire/renew? Uses RDAP (the public domain registry, "
+      "free, no key). Good for picking or tracking a domain for the games website.",
+      {"domain": ("string", "A domain name, e.g. mygames.co.uk", True)})
+def domain_check(domain):
+    d = (domain or "").strip().lower().lstrip("@").replace("https://", "").replace("http://", "").split("/")[0]
+    if not d or "." not in d:
+        return "ERROR: give me a full domain, like mysite.com."
+    try:
+        r = requests.get(f"https://rdap.org/domain/{d}", timeout=_TIMEOUT)
+    except Exception:
+        return f"Couldn't reach the domain registry just now, {_title()}."
+    if r.status_code == 404:
+        _card("points", d, items=["✅ Looks available", "Not currently registered"])
+        return f"{d} looks available, {_title()} — nobody's registered it."
+    try:
+        j = r.json()
+        events = {e.get("eventAction"): e.get("eventDate", "")[:10] for e in j.get("events", [])}
+    except Exception:
+        return f"{d} appears to be registered, but I couldn't read the details."
+    reg, exp = events.get("registration", "?"), events.get("expiration") or events.get("expiry", "?")
+    items = [f"❌ Taken (registered {reg})", f"Expires/renews: {exp}"]
+    _card("points", d, items=items)
+    return f"{d} is already registered (since {reg}; expires {exp})."
+
+
+# ---------------------------------------------------------------- wayback lookup
+@tool("ARCHIVED PAGE: find the most recent Wayback Machine snapshot of a web page (free, no key). "
+      "Useful for seeing an old version of a site, or a page that's since gone down.",
+      {"url": ("string", "The page URL to look up", True)})
+def web_archive(url):
+    u = (url or "").strip()
+    if not u:
+        return "ERROR: give me a URL to look up."
+    if not u.startswith("http"):
+        u = "https://" + u
+    try:
+        j = requests.get("https://archive.org/wayback/available", params={"url": u}, timeout=_TIMEOUT).json()
+        snap = (j.get("archived_snapshots") or {}).get("closest")
+    except Exception:
+        return f"Couldn't reach the Wayback Machine just now, {_title()}."
+    if not snap or not snap.get("available"):
+        return f"No archived copy of that page exists yet, {_title()}."
+    ts = snap.get("timestamp", "")
+    when = f"{ts[6:8]}/{ts[4:6]}/{ts[0:4]}" if len(ts) >= 8 else ts
+    _card("points", "Archived page", items=[f"Snapshot from {when}", snap.get("url", "")])
+    return f"Most recent archived copy is from {when}: {snap.get('url', '')}"
