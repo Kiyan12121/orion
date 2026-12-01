@@ -476,3 +476,51 @@ class Breaks:
 def ambient(sound, minutes=0):
     _emit("ambient", sound=(sound or "off").lower(), minutes=int(minutes or 0))
     return "Ambient sound off." if (sound or "").lower() == "off" else f"Playing {sound}" + (f" for {minutes} min." if minutes else ".")
+
+
+@tool("NETWORK INFO: your public IP, internet provider and rough location, plus your local IP for the phone link. "
+      "Use when the user asks their IP, wants to port-forward (e.g. their Minecraft SMP), or asks if the internet's up.")
+def network_info():
+    import requests
+    pub, isp, city, country, colo = None, None, None, None, None
+    # Cloudflare's own edge — free, no key, fast. (from cloudflare-trace-api)
+    try:
+        m = requests.get("https://speed.cloudflare.com/meta", timeout=6).json()
+        pub = m.get("clientIp")
+        isp = m.get("asOrganization")
+        city = m.get("city")
+        country = m.get("country")
+        colo = m.get("colo")
+    except Exception:
+        try:
+            txt = requests.get("https://one.one.one.one/cdn-cgi/trace", timeout=6).text
+            kv = dict(line.split("=", 1) for line in txt.splitlines() if "=" in line)
+            pub, country, colo = kv.get("ip"), kv.get("loc"), kv.get("colo")
+        except Exception:
+            return ("Can't reach the internet right now, {t} — looks like you're offline."
+                    .format(t=CTX.get("config", {}).get("user_title", "sir")))
+    try:
+        from .devices import local_ips
+        li = local_ips()
+    except Exception:
+        li = {"lan": [], "tailscale": []}
+    lan = li.get("lan", [])
+    where = ", ".join(x for x in (city, country) if x)
+    items = [f"Public IP: {pub}" + (f"  ({where})" if where else "")]
+    if isp:
+        items.append(f"Provider: {isp}")
+    if lan:
+        items.append(f"Local IP (for the phone link): {lan[0]}")
+    if li.get("tailscale"):
+        items.append(f"Tailscale: {li['tailscale'][0]}")
+    _card("points", "Network", items=items, text="Give your public IP out only to people you trust — it points at your home connection.")
+    out = f"Public IP: {pub}"
+    if where:
+        out += f" ({where}"
+        out += f", via {colo}" if colo else ""
+        out += ")"
+    if isp:
+        out += f". Provider: {isp}"
+    if lan:
+        out += f". Local IP for the phone: {lan[0]}"
+    return out

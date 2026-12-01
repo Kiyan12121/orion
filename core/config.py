@@ -5,7 +5,7 @@ import os
 
 from .paths import CONFIG_PATH
 
-VERSION = "7.1.0"
+VERSION = "7.2.0"
 
 # Any OpenAI-compatible service can be added here. Each has its OWN free allowance,
 # so ORION spreads work across all providers that have a key.
@@ -31,6 +31,14 @@ DEFAULT_PROVIDERS = [
      "fast": ["gemini-2.5-flash-lite"], "smart": ["gemini-2.5-flash"],
      "vision": ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
      "key_url": "https://aistudio.google.com/apikey"},
+    # Keyless, free, no signup — EU-hosted (OVHcloud). ORION falls back to this when your keyed
+    # providers are out of free usage for the day, so it never goes fully offline. ~2 requests/min, so it's
+    # a backup, not the main brain. Needs nothing from you.
+    {"id": "ovh", "label": "OVHcloud (free, no key)", "keyless": True,
+     "base_url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+     "fast": ["gpt-oss-20b", "Qwen3.5-9B", "Meta-Llama-3_3-70B-Instruct"],
+     "smart": ["gpt-oss-120b", "Meta-Llama-3_3-70B-Instruct", "Qwen3.8-27B"],
+     "vision": ["Qwen3.8-27B", "Mistral-Small-3.2-24B-Instruct", "Qwen2.5-VL-72B-Instruct"]},
 ]
 
 DEFAULTS = {

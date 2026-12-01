@@ -1,5 +1,14 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.2: more free brains, and a network helper
+**ORION never runs out of free thinking.** Added **OVHcloud** as a built-in brain that needs *no key and no sign-up* — it's free, EU-hosted, and ORION falls back to it automatically when your other free providers (Groq etc.) have used up their daily allowance. So ORION keeps answering even on a day you've hammered it, still at £0. It's a touch slower (about 2 replies a minute), so it sits at the back of the queue behind your keyed providers. Nothing to set up.
+
+**Network helper.** Ask "what's my IP", "how do I port-forward my SMP?" or "is the internet up?" and ORION shows your public IP, your internet provider and rough location (via Cloudflare — free, no key), plus your local IP for the phone link. Handy when you're opening your Minecraft server to friends.
+
+**Smarter morning briefing.** The morning card now also shows your next exam countdown, your TikTok follower change for the week, and this month's money — tap "Read it to me" and ORION says it out loud.
+
+_(Built by pulling the useful, safe parts from a batch of open-source projects — free-LLM-API list, Cloudflare trace, OpenJarvis. The hacking-oriented ones in that batch were left out on purpose.)_
+
 ## 7.1: lighter, smarter, and built around streaming, merch and GCSEs
 **Faster & lighter on the PC**
 - Starts quicker: heavy add-ons (screen reading, mouse control) only load the first time they're needed (about 0.4s less at start-up, less RAM).

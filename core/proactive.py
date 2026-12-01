@@ -89,6 +89,29 @@ class Proactive:
                 items.append(f"Homework soon: {', '.join(h['subject'] for h in hw[:3])}")
         except Exception:
             pass
+        try:   # 7.2: his actual world — next exam, TikTok, money
+            from .study import overview as _so
+            ex = (_so().get("exams") or [])
+            if ex and ex[0]["days"] <= 30:
+                e = ex[0]
+                items.append(f"📚 {e.get('subject', 'Exam')} exam in {e['days']} day{'s' if e['days'] != 1 else ''}")
+        except Exception:
+            pass
+        try:
+            from .streams import overview as _to
+            o = _to()
+            d = o.get("d7") if o.get("d7") is not None else o.get("d1")
+            if o.get("last") and d:
+                items.append(f"📈 TikTok {d:+d} followers this week")
+        except Exception:
+            pass
+        try:
+            from .ceo import hq
+            m = hq()["month"]
+            if m.get("in"):
+                items.append(f"💷 £{m['in']:.0f} in this month" + (f", £{m['profit']:.0f} profit" if m.get('profit') else ""))
+        except Exception:
+            pass
         if items:
             h = dt.datetime.now().hour
             self._card("brief", "points", ("Good morning" if h < 12 else "Good afternoon" if h < 18 else "Good evening") +

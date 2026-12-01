@@ -124,6 +124,7 @@ class Provider:
         self.label = spec.get("label", self.id)
         self.base_url = spec["base_url"].rstrip("/")
         self.api_key = spec.get("api_key", "") if not local else "ollama"
+        self.keyless = spec.get("keyless", False)   # free providers that need no API key (e.g. OVHcloud anon tier)
         self.local = local
         if local:
             want = spec.get("model", "auto") or "auto"
@@ -146,7 +147,7 @@ class Provider:
     # ------------------------------------------------------------------ status
     @property
     def configured(self):
-        return self.local or (bool(self.api_key) and not self.auth_failed)
+        return self.local or self.keyless or (bool(self.api_key) and not self.auth_failed)
 
     def ready(self):
         if not self.configured:

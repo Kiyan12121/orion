@@ -80,11 +80,11 @@ GROUPS = {
     "system": ({"system_status", "media", "set_timer", "lock_pc", "power", "save_screenshot", "run_command",
                 "list_running_apps", "close_app", "gaming_mode", "clip_that", "gaming_stats", "party_plan", "game_profile",
                 "gaming_wrap", "window_layout", "app_volume", "tidy_downloads", "tidy_undo", "big_files", "find_duplicates",
-                "screen_text", "pick_colour", "speed_test", "startup_apps"},
+                "screen_text", "pick_colour", "speed_test", "startup_apps", "network_info"},
                r"arrange|side by side|layout|snap|tidy|downloads|big files|duplicate|disk space|free up|speed ?test|internet speed|"
                r"wifi|startup|colou?r (picker|under)|text on (the )?screen|ocr|copy the text|"
                r"volume|music|song|play|pause|skip|timer|cpu|ram|memory usage|battery|shut ?down|"
-               r"restart|sleep|lock|screenshot|command|powershell|install|process|running|slow|wifi|ip|gam|clip|party|"
+               r"restart|sleep|lock|screenshot|command|powershell|install|process|running|slow|wifi|ip\b|public ip|port ?forward|my connection|offline|internet (up|down|working|out)|gam|clip|party|"
                r"hours played|play with|invite"),
     "files": ({"list_files", "read_file", "write_file", "open_path", "clipboard_get", "clipboard_set",
                "undo_last_change", "run_command"},
@@ -195,7 +195,7 @@ class Brain:
         self.reload_providers()
 
     def reload_providers(self):
-        self.cloud = [self._Provider(p) for p in self.cfg["providers"] if p.get("api_key")]
+        self.cloud = [self._Provider(p) for p in self.cfg["providers"] if p.get("api_key") or p.get("keyless")]
         self.local = self._Provider({**self.cfg["local"], "id": "local"}, local=True)
         self.groq_like = next((p for p in self.cloud if p.stt), None)
 
