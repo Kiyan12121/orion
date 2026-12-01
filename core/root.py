@@ -456,6 +456,15 @@ pretend to be {owner} himself.
 Today is {now}."""
 FRIEND_TOOLS = {"check_availability", "schedule_add", "schedule_list"}
 
+import re as _re
+_URGENT = _re.compile(r"\?|\b(asap|urgent|now|right now|help|need (you|u)|where (are|r) (you|u)|wya|you coming|"
+                      r"u coming|you free|u free|you live|u live|you there|u there|call|ring|pick up|hurry|quick)\b", _re.I)
+
+
+def _is_urgent(text):
+    """Cheap check (no AI) for a DM that probably wants Kiyan personally, so it pushes to his phone."""
+    return bool(_URGENT.search(text or ""))
+
 
 class RootWatcher:
     """Watches the DM list in the background and handles new messages."""
@@ -536,7 +545,9 @@ class RootWatcher:
         _log("received", name, preview)
         handling = self.afk or (self.gaming() and self.rc.get("gaming_autoreply", True))
         if not handling:
-            self.notify(f"New Root message from {name}: {preview}", False)
+            urgent = _is_urgent(preview)
+            tag = "📣 " if urgent else ""
+            self.notify(f"{tag}Root — {name}: {preview}", urgent)
             return
         if time.time() - self.replied_at.get(name, 0) < 150:
             return                  # don't spam one person
@@ -552,12 +563,22 @@ class RootWatcher:
             owner = self.cfg.get("owner_name") or "Kiyan"
             gaming = self.gaming()
             reason = "he's in the middle of a game" if gaming else "he's away from his keyboard"
+            live = ""
+            try:
+                from .streams import overview as _so
+                o = _so()
+                if o.get("live"):
+                    handle = ("@" + o["user"]) if o.get("user") else "on TikTok"
+                    live = (f" Right now {owner} is LIVE playing Roblox Rivals ({handle}) — you MAY tell them he's live and "
+                            f"give that exact handle if they ask, but nothing else private.")
+            except Exception:
+                pass
             system = FRIEND_SYSTEM.format(
                 name=self.cfg.get("assistant_name", "ORION"), owner=owner, reason=reason,
                 reason_short="in a match" if gaming else "AFK",
                 back=f" ({self.afk_note})" if self.afk_note else "",
                 signoff="" if name in self.signed else f"\n- Start with a short intro, e.g. \"{owner}'s AI assistant here.\"",
-                now=time.strftime("%A %d %B %Y %H:%M"))
+                now=time.strftime("%A %d %B %Y %H:%M")) + live
             reply = self.brain.quick(system, f"Recent DM conversation with {name}:\n{transcript}\n\nWrite the reply to {name}.",
                                      FRIEND_TOOLS)
             reply = reply.strip().strip('"')[:400]

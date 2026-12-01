@@ -72,6 +72,10 @@ GROUPS = {
     "merch": ({"merch_log", "merch_summary", "merch_shop", "currency_convert"}, r"merch|fourthwall|hoodie|t-?shirt|tee\b|shop|order|design idea|sold a|payout|dollars?|usd|in £|convert"),
     "lookup": ({"define", "currency_convert", "holidays_next", "domain_check", "web_archive"}, r"defin|meaning of|what does .* mean|synonym|convert|exchange rate|in (gbp|usd|eur|£|\$)|how much is|bank holiday|holiday|days off|domain|\.co\.uk|\.com\b|is .* (taken|available)|wayback|archived|old version of"),
     "balance": ({"week_balance", "focus_start", "exam_add"}, r"balance|my week|this week|how much (have i|did i) (play|game|revis|stream)|too much|revis|wasted"),
+    "resell": ({"vinted_watch", "vinted_watches", "vinted_unwatch", "vinted_now", "vinted_research",
+                "flip_add", "flip_sold", "flips_summary"},
+               r"vinted|resell|re-?sell|flip|flipping|snipe|sniper|bought .* for|sold .* for|in stock|depop|ebay|thrift|car ?boot|"
+               r"worth (flipping|it)|how much (is|could|would)|price check|what.s .* worth|popular|in demand|sells? for|going for|profit on"),
     "automation": ({"automation_add", "automation_list", "automation_remove", "automation_budget", "routine_add", "routine_list"},
                    r"when(ever)? i |every time|automat|whenever|if i (open|close|start|haven)|rule|trigger|routine"),
     "computer": ({"type_text", "press_keys", "mouse_click", "scroll", "read_screen", "find_on_screen",

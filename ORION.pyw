@@ -35,7 +35,7 @@ from core import money                                      # noqa: E402
 from core import holo                                       # noqa: E402,F401
 from core import plus                                       # noqa: E402
 from core import skillbook                                  # noqa: E402
-from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis  # noqa: E402,F401
+from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell  # noqa: E402,F401
 from core.autonomy import Autonomy                          # noqa: E402
 from core import gaming as gaming_mod                        # noqa: E402
 from core.routines import NightShift                        # noqa: E402
@@ -127,6 +127,7 @@ class Api:
         self._shift = NightShift(self._cfg, self._jobs, self._shift_notify, self._emit, self._updater)
         self._automate = automate.Engine(self._cfg, self._emit, self._auto_action)
         self._streams = streams.Watcher(self._cfg, self._emit, self._notify)
+        self._vinted = resell.VintedWatcher(self._cfg, self._emit, self._notify)
         tools.CTX["ghost"] = self._ghost
         tools.CTX["streams"] = self._streams
         self._weekly = ceo.Weekly(self._cfg, self._notify)
@@ -2043,6 +2044,40 @@ class Api:
         return streams.overview()
 
     # ---- 7.1: merch hub + week balance
+    def resell_get(self):
+        from core import resell
+        d = resell._load()
+        flips = d["flips"]
+        stock = [f for f in flips if not f["sold"]]
+        sold = [f for f in flips if f["sold"]]
+        profit = sum(f["sale"] - f["cost"] - f["fees"] for f in sold)
+        return {"profit": round(profit, 2), "stock": [{"id": f["id"], "item": f["item"], "cost": f["cost"]} for f in stock],
+                "sold_count": len(sold),
+                "watches": [{"id": w["id"], "label": w["label"], "max": w.get("price_to")} for w in d["watches"]]}
+
+    def resell_action(self, b):
+        from core import resell
+        a = (b or {}).get("action")
+        R = tools.REGISTRY
+        try:
+            if a == "buy":
+                r = R["flip_add"]["fn"](item=b.get("item", ""), cost=b.get("cost") or 0, where=b.get("where", "Vinted"))
+            elif a == "sold":
+                r = R["flip_sold"]["fn"](item=b.get("item", ""), price=b.get("price") or 0, fees=b.get("fees") or 0)
+            elif a == "watch":
+                r = R["vinted_watch"]["fn"](query=b.get("query", ""), max_price=b.get("max") or 0)
+            elif a == "unwatch":
+                r = R["vinted_unwatch"]["fn"](which=b.get("which", ""))
+            elif a == "check":
+                r = R["vinted_now"]["fn"](which=b.get("which", ""))
+            elif a == "price":
+                r = R["vinted_research"]["fn"](query=b.get("query", ""), target_profit=b.get("target") or 8)
+            else:
+                return {"error": "Unknown action."}
+        except Exception as e:
+            return {"error": str(e)[:160]}
+        return {"error": r[7:]} if isinstance(r, str) and r.startswith("ERROR: ") else {"text": r}
+
     def hustle_get(self):
         w = hustle.week_balance_data()
         t = self._cfg.get("user_title", "sir")
