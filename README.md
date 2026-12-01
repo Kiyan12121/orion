@@ -1,5 +1,11 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.3: three handy free lookups (dictionary, currency, holidays)
+From the public-apis directory — all free, no key, no sign-up:
+- **Define a word** — "what does *ubiquitous* mean?" gives the meaning, part of speech and an example. Good for GCSE English.
+- **Currency convert** — "how much is $30 in £?" uses live European Central Bank rates. Handy for Fourthwall / merch payouts, which come in dollars.
+- **Next UK bank holiday** — "when's the next bank holiday?" from the official gov.uk list, for planning around school.
+
 ## 7.2: more free brains, and a network helper
 **ORION never runs out of free thinking.** Added **OVHcloud** as a built-in brain that needs *no key and no sign-up* — it's free, EU-hosted, and ORION falls back to it automatically when your other free providers (Groq etc.) have used up their daily allowance. So ORION keeps answering even on a day you've hammered it, still at £0. It's a touch slower (about 2 replies a minute), so it sits at the back of the queue behind your keyed providers. Nothing to set up.
 
