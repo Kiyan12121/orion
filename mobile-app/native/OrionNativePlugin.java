@@ -221,22 +221,6 @@ public class OrionNativePlugin extends Plugin {
         } catch (Exception e) { call.reject(e.getMessage()); }
     }
 
-    @PluginMethod
-    public void notifAccess(PluginCall call) {
-        JSObject ret = new JSObject();
-        try {
-            String f = Settings.Secure.getString(getContext().getContentResolver(), "enabled_notification_listeners");
-            ret.put("granted", f != null && f.contains(getContext().getPackageName()));
-        } catch (Exception e) { ret.put("granted", false); }
-        call.resolve(ret);
-    }
-
-    @PluginMethod
-    public void openNotifAccess(PluginCall call) {
-        try { launch(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); call.resolve(); }
-        catch (Exception e) { call.reject(e.getMessage()); }
-    }
-
     /** Show the floating Dynamic Island overlay (stays on top of other apps). Needs the overlay permission. */
     @PluginMethod
     public void islandShow(PluginCall call) {

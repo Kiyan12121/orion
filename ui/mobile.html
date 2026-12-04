@@ -2182,7 +2182,7 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
     if(k==="island"){ if(v){ if(Native&&Native.islandShow){ (async()=>{ try{ if(Native.canOverlay){ const r=await Native.canOverlay(); if(!(r&&r.granted)){ Native.requestOverlay&&Native.requestOverlay(); toast("Allow 'display over other apps', then turn it on again."); store.set("island","0"); render(); return; } } await Native.islandShow(); toast("Floating island on."); }catch(e){ toast("Couldn't start the island."); } })(); } else { toast("Install the ORION app for this."); } }
       else { Native&&Native.islandHide&&Native.islandHide().catch(()=>{}); toast("Floating island off."); } return; }
     if(k==="mute"){ toast(v?"ORION muted.":"ORION will speak."); return; }
-    if(k==="music"){ if(v){ if(Native&&Native.notifAccess){ (async()=>{ try{ const r=await Native.notifAccess(); if(!(r&&r.granted)){ Native.openNotifAccess&&Native.openNotifAccess(); toast("Allow ORION to read notifications, then it'll show your music."); } else toast("Now showing your phone's music."); }catch(e){} })(); } else toast("Install the ORION app for this."); } else toast("Music hidden from the island."); return; }
+    if(k==="music"){ if(v){ if(Native&&Native.notifStatus){ (async()=>{ try{ const r=await Native.notifStatus(); if(!(r&&r.enabled)){ Native.notifAccess&&Native.notifAccess(); toast("Allow ORION to read notifications, then it'll show your music."); } else toast("Now showing your phone's music."); }catch(e){} })(); } else toast("Install the ORION app for this."); } else toast("Music hidden from the island."); return; }
   }
   applyPrefs();
   // render when the Settings app opens, and once now
