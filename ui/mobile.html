@@ -610,6 +610,20 @@ body.osmode.home #osHomeBar,body.osmode.inapp #osHomeBar{display:block}
 .setSearch input{flex:1;background:none;border:0;outline:none;color:#fff;font:500 16px var(--ui)}
 .setSearch input::placeholder{color:var(--dim)}
 .iosR .ico{color:#fff}
+/* ===== 7.13 polish + Spotlight search ===== */
+body.osmode .oApp span{font-size:11.5px;text-shadow:0 1px 3px rgba(0,0,0,.65);letter-spacing:.1px}
+#osPager{height:calc(100% - 172px - env(safe-area-inset-bottom))!important}
+#osDots{bottom:calc(138px + env(safe-area-inset-bottom))!important}
+#osSearchPill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));z-index:31;display:none;align-items:center;gap:6px;padding:7px 18px;border-radius:17px;background:rgba(255,255,255,.14);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.14);color:#fff;font:600 13px var(--ui);cursor:pointer}
+body.osmode.home #osSearchPill{display:flex}
+#osSearchX{position:fixed;inset:0;z-index:62;display:none;flex-direction:column;padding:calc(22px + env(safe-area-inset-top)) 18px 0;background:rgba(6,8,14,.72);backdrop-filter:saturate(160%) blur(30px);-webkit-backdrop-filter:saturate(160%) blur(30px)}
+#osSearchX.on{display:flex}
+#osSearchX .qbar{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.14);border-radius:12px;padding:11px 14px;margin-bottom:22px;flex:none}
+#osSearchX .qbar input{flex:1;background:none;border:0;outline:none;color:#fff;font:500 17px var(--ui)}
+#osSearchX .qbar input::placeholder{color:var(--dim)}
+#osSearchX .qx{color:var(--a2);font:600 15px var(--ui);cursor:pointer}
+#osqr{display:grid;grid-template-columns:repeat(4,1fr);gap:24px 8px;overflow-y:auto;align-content:start;scrollbar-width:none;padding-bottom:30px}
+#osqr::-webkit-scrollbar{display:none}
 </style>
 </head>
 <body data-theme="standby">
@@ -910,7 +924,9 @@ body.osmode.home #osHomeBar,body.osmode.inapp #osHomeBar{display:block}
     <div class="ohSub" id="ohSub" hidden>Tap an app.</div>
     <div id="osPager"></div>
     <div id="osDots"></div>
+    <div id="osSearchPill">🔍 Search</div>
   </div>
+  <div id="osSearchX"><div class="qbar"><span>🔍</span><input id="osqi" placeholder="Search apps" autocomplete="off"><span class="qx" id="osqx">Cancel</span></div><div id="osqr"></div></div>
   <div id="osdock"></div>
   <div id="osapp"><button class="bk" id="osBack"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Home</button><span class="ttl" id="osTtl">ORION</span><div class="act" id="osAct"></div></div>
   <div id="di"><div class="diBar"><span class="dot"></span><b id="diT">ORION</b><span class="diR" id="diR"></span></div><div class="diX" id="diX"></div></div>
@@ -1738,8 +1754,8 @@ async function paintToday(){ const el=$("#today"); if(!el) return; const chips=[
 /* pull to refresh + swipe between tabs */
 (()=>{ const TABS=["home","sched","chat","jobs","more"]; let y0=null,x0=null,pulling=false,t0=0; const ptr=$("#ptr");
   document.addEventListener("touchstart",e=>{ const v=e.target.closest(".view"); y0=(v&&v.scrollTop<=0)?e.touches[0].clientY:null; x0=e.touches[0].clientX; t0=Date.now(); },{passive:true});
-  document.addEventListener("touchmove",e=>{ if(y0==null) return; const dy=e.touches[0].clientY-y0; if(dy>10){ pulling=dy>80; ptr.style.opacity=Math.min(1,dy/80); ptr.style.transform=`translate(-50%,${Math.min(dy,110)-60}px) rotate(${dy*3}deg)`; } },{passive:true});
-  document.addEventListener("touchend",e=>{ const dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-(y0??e.changedTouches[0].clientY);
+  document.addEventListener("touchmove",e=>{ if(document.body.classList.contains("osmode")) return; if(y0==null) return; const dy=e.touches[0].clientY-y0; if(dy>10){ pulling=dy>80; ptr.style.opacity=Math.min(1,dy/80); ptr.style.transform=`translate(-50%,${Math.min(dy,110)-60}px) rotate(${dy*3}deg)`; } },{passive:true});
+  document.addEventListener("touchend",e=>{ if(document.body.classList.contains("osmode")){ pulling=false; y0=null; return; } const dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-(y0??e.changedTouches[0].clientY);
     if(pulling){ buzz(15); ptr.classList.add("spin"); window._gl=0; Promise.resolve(refresh()).finally(()=>setTimeout(()=>{ ptr.classList.remove("spin"); ptr.style.opacity=0; ptr.style.transform="translate(-50%,-60px)"; },500)); }
     else { ptr.style.opacity=0; ptr.style.transform="translate(-50%,-60px)"; }
     pulling=false; y0=null;
@@ -2000,10 +2016,28 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
       const per=20,pages=[]; for(let i=0;i<icons.length;i+=per) pages.push(icons.slice(i,i+per)); if(!pages.length) pages.push([]);
       pager.innerHTML=pages.map(pg=>`<div class="osPage">${pg.map(iconHTML).join("")}</div>`).join(""); wire(pager);
       const dots=byId("osDots"); if(dots) dots.innerHTML=pages.length>1?pages.map((_,i)=>`<span${i===0?' class="on"':''}></span>`).join(""):"";
-      if(!pager._dw){ pager._dw=1; pager.addEventListener("scroll",()=>{ const i=Math.round(pager.scrollLeft/pager.clientWidth); const ds=byId("osDots"); if(ds) ds.querySelectorAll("span").forEach((s,n)=>s.classList.toggle("on",n===i)); },{passive:true}); } }
+      if(!pager._dw){ pager._dw=1;
+        pager.addEventListener("scroll",()=>{ const i=Math.round(pager.scrollLeft/pager.clientWidth); const ds=byId("osDots"); if(ds) ds.querySelectorAll("span").forEach((s,n)=>s.classList.toggle("on",n===i)); },{passive:true});
+        pager.addEventListener("touchstart",e=>{ pager._sx=e.touches[0].clientX; pager._sy=e.touches[0].clientY; pager._mv=false; },{passive:true});
+        pager.addEventListener("touchmove",e=>{ if(Math.abs(e.touches[0].clientX-pager._sx)>8||Math.abs(e.touches[0].clientY-pager._sy)>8) pager._mv=true; },{passive:true});
+        pager.addEventListener("click",e=>{ if(pager._mv){ e.stopPropagation(); e.preventDefault(); } },true);
+      } }
     const dk=byId("osdock"); if(dk){ dk.innerHTML=DOCK.map(iconHTML).join(""); wire(dk); }
   }
   window.__buildHome=render;
+
+  // Spotlight-style app search
+  function allIcons(){ let a=APPS.slice(); if(store.get("showapps","1")==="1"&&window.__realApps) a=a.concat(window.__realApps.map(x=>({pkg:x.package,label:x.label,img:x.icon}))); return a; }
+  function osSearch(q){ const r=byId("osqr"); if(!r) return; q=(q||"").toLowerCase().trim();
+    const list=allIcons().filter(a=>!q||(a.label||"").toLowerCase().includes(q));
+    r.innerHTML=list.map(iconHTML).join(""); wire(r);
+    r.querySelectorAll(".oApp").forEach(b=>b.addEventListener("click",closeSearch)); }
+  function openSearch(){ const o=byId("osSearchX"); if(!o) return; o.classList.add("on"); const i=byId("osqi"); if(i){ i.value=""; } osSearch(""); setTimeout(()=>{ const i=byId("osqi"); i&&i.focus(); },60); }
+  function closeSearch(){ const o=byId("osSearchX"); if(o) o.classList.remove("on"); }
+  (function(){ const sp=byId("osSearchPill"); if(sp) sp.onclick=openSearch;
+    const oq=byId("osqi"); if(oq) oq.oninput=()=>osSearch(oq.value);
+    const ox=byId("osqx"); if(ox) ox.onclick=closeSearch;
+    const o=byId("osSearchX"); if(o) o.addEventListener("click",e=>{ if(e.target===o) closeSearch(); }); })();
 
   function open(k,sub,label){ go(k); if(sub) goSub(sub); state("inapp"); byId("osTtl").textContent=label||TITLES[k]||"ORION"; const v=byId("v-"+k); if(v) v.scrollTop=0; }
   function home(){ state("home"); paintHome(); }

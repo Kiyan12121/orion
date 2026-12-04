@@ -1,5 +1,12 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.13: page-swipe fix + Spotlight search + polish
+- **Fixed:** swiping between home pages no longer opens an app (Jobs etc.) — the old tab-swipe is off in ORION OS, so the pages own left/right swipes, and a tap during a swipe is ignored.
+- **Spotlight-style search:** tap the **Search** pill above the dock, type, and every app (ORION + your phone apps) filters instantly — tap to open.
+- **Polish:** crisper app-label text, better page spacing, battery % in the status bar.
+
+(Web-only — self-updates.)
+
 ## 7.12: iPhone-style paged home, movable island, Apple-style Settings
 - **Home no longer scrolls** — apps are laid out in pages like an iPhone; swipe left/right between them, with page dots and a home-indicator bar. Your ORION apps and your phone apps flow across the pages; the dock stays put.
 - **Move the Dynamic Island** — Settings → Dynamic Island → Position (Left / Centre / Right) and a Height slider. It also sits right at the top now.
