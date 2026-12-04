@@ -541,6 +541,50 @@ body.osmode #ccHandle{display:flex}
 body.osmode.locked #ccHandle{display:none}
 #ccHandle i{display:block;width:4px;height:13px;border-radius:2px;background:var(--a2);opacity:.9}
 #ccHandle i:nth-child(2){height:9px;align-self:flex-start;margin-top:8px}
+/* ===== 7.11 full iOS pass ===== */
+#di{top:6px!important}
+#di .diBar{height:30px;padding:0 14px}
+body.osmode .oApp .ic{border-radius:14px}
+body.osmode .oApp .ic.real{border-radius:14px;overflow:hidden}
+body.osmode .oApp .ic.real img{border-radius:14px}
+body.nolabels .oApp span{display:none}
+body.noapps #ohAppsSec,body.noapps #oApps{display:none!important}
+body.osmode #osdock{border-radius:34px}
+/* iOS lock screen */
+#oslock{justify-content:flex-start;padding-top:calc(15% + env(safe-area-inset-top))}
+#oslock .lkc{display:none}
+#oslock .lkDate{order:-1;margin:0 0 2px;font-size:15px;letter-spacing:.04em;text-transform:none;color:#fff;opacity:.92;font-weight:600}
+#oslock .lkClock{font-size:88px;font-weight:600;letter-spacing:-2.5px;line-height:1.02;text-shadow:0 2px 46px rgba(var(--ar),.55)}
+#oslock .lkHi{margin-top:18px;opacity:.85}
+.lkBtns{position:absolute;left:30px;right:30px;bottom:calc(74px + env(safe-area-inset-bottom));display:flex;justify-content:space-between}
+.lkB{width:50px;height:50px;border-radius:50%;border:0;background:rgba(255,255,255,.15);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#fff;font-size:21px;display:grid;place-items:center;cursor:pointer}
+.lkB:active{background:rgba(255,255,255,.32)}
+/* wallpapers */
+body.osmode[data-wall="aurora"] #oshome,body.osmode[data-wall="aurora"].locked #oslock{background:radial-gradient(120% 70% at 18% -8%,rgba(63,216,255,.3),transparent 54%),radial-gradient(100% 60% at 102% 8%,rgba(123,92,255,.3),transparent 54%),radial-gradient(90% 60% at 50% 112%,rgba(150,110,255,.24),transparent 60%),#05060c}
+body.osmode[data-wall="sunset"] #oshome,body.osmode[data-wall="sunset"].locked #oslock{background:radial-gradient(120% 80% at 50% -12%,rgba(255,120,80,.4),transparent 56%),radial-gradient(90% 70% at 15% 112%,rgba(255,55,120,.3),transparent 60%),#0b0510}
+body.osmode[data-wall="ocean"] #oshome,body.osmode[data-wall="ocean"].locked #oslock{background:radial-gradient(120% 80% at 28% -12%,rgba(40,120,255,.4),transparent 56%),radial-gradient(90% 70% at 92% 112%,rgba(0,205,185,.3),transparent 60%),#02060f}
+body.osmode[data-wall="mono"] #oshome,body.osmode[data-wall="mono"].locked #oslock{background:radial-gradient(120% 80% at 50% -12%,rgba(255,255,255,.12),transparent 56%),#0a0a0c}
+body.osmode[data-wall="rose"] #oshome,body.osmode[data-wall="rose"].locked #oslock{background:radial-gradient(120% 80% at 70% -12%,rgba(255,110,180,.38),transparent 56%),radial-gradient(90% 70% at 10% 112%,rgba(150,80,255,.26),transparent 60%),#0a0510}
+/* iOS Settings */
+#v-settings{padding-top:8px}
+.setTitle{font:700 30px var(--ui);color:#fff;margin:4px 4px 18px;letter-spacing:-.6px}
+.iosH{font:600 12px var(--ui);color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin:0 0 7px 15px}
+.iosG{background:rgba(255,255,255,.07);backdrop-filter:saturate(160%) blur(16px);-webkit-backdrop-filter:saturate(160%) blur(16px);border:1px solid var(--glassb);border-radius:18px;overflow:hidden;margin-bottom:24px}
+.iosR{display:flex;align-items:center;gap:12px;padding:12px 15px;border-top:1px solid rgba(255,255,255,.07);min-height:50px}
+.iosR:first-child{border-top:0}
+.iosR .ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:15px;background:rgba(var(--ar),.2);flex:none}
+.iosR .lab{flex:1;color:#fff;font:500 15.5px var(--ui)}
+.iosR .lab small{display:block;color:var(--dim);font:500 12.5px var(--ui);margin-top:1px}
+.iosR .val{color:var(--dim);font:500 14px var(--ui);white-space:nowrap}
+.iosR.tap{cursor:pointer}
+.iosR .chev{color:var(--faint);font-size:17px;margin-left:2px}
+.sw{width:51px;height:31px;border-radius:16px;background:rgba(255,255,255,.18);position:relative;flex:none;transition:background .2s;cursor:pointer}
+.sw.on{background:#34c759}
+.sw i{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.sw.on i{left:22px}
+.swatches{display:flex;gap:12px;padding:14px 15px;flex-wrap:wrap}
+.swatch{width:30px;height:30px;border-radius:50%;cursor:pointer;border:2.5px solid transparent;box-shadow:inset 0 0 0 2px rgba(0,0,0,.2)}
+.swatch.on{border-color:#fff}
 </style>
 </head>
 <body data-theme="standby">
@@ -818,15 +862,22 @@ body.osmode.locked #ccHandle{display:none}
         <p class="empty" style="font-size:12.5px;margin-top:8px">ORION writes the code and hands it back ready to paste.</p>
       </div>
     </section>
+
+    <!-- iOS SETTINGS -->
+    <section class="view" id="v-settings">
+      <div class="setTitle">Settings</div>
+      <div id="setBody"></div>
+    </section>
   </div>
 
   <!-- ===== 7.6 ORION OS launcher ===== -->
   <div id="osbar"><span id="osTime">--:--</span><div class="r"><span class="pcd" id="osPc"><i></i>PC</span></div></div>
   <div id="oslock">
     <div class="lkc"><i></i><b></b></div>
-    <div class="lkClock" id="lkClock">--:--</div>
     <div class="lkDate" id="lkDate">—</div>
+    <div class="lkClock" id="lkClock">--:--</div>
     <div class="lkHi" id="lkHi">ORION online.</div>
+    <div class="lkBtns"><button class="lkB" id="lkTorch">🔦</button><button class="lkB" id="lkCam">📷</button></div>
     <div class="lkUp">Swipe up to open</div>
   </div>
   <div id="oshome">
@@ -1907,10 +1958,10 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
     {k:"more",sub:"games",label:"Gaming",ic:"🎮"},{k:"more",sub:"skills",label:"Skills",ic:"✨"},
     {k:"more",sub:"brain",label:"Brain",ic:"🧠"},{k:"more",sub:"local",label:"Local",ic:"📍"},
     {k:"more",sub:"health",label:"Health",ic:"🩺"},{k:"marks",label:"Marklets",ic:"🔖"},
-    {k:"__set",label:"Settings",ic:"⚙️"}
+    {k:"settings",label:"Settings",ic:"⚙️"}
   ];
   const DOCK=[APPS[0],APPS[1],APPS[3],APPS[APPS.length-1]];
-  const TITLES={home:"Today",chat:"ORION",sched:"Plan",jobs:"Jobs",pc:"PC",more:"More",marks:"Bookmarklets"};
+  const TITLES={home:"Today",chat:"ORION",sched:"Plan",jobs:"Jobs",pc:"PC",more:"More",marks:"Bookmarklets",settings:"Settings"};
 
   function state(s){ d.body.classList.remove("locked","home","inapp"); if(s) d.body.classList.add(s); }
   function appHTML(a){ return `<button class="oApp" data-k="${a.k}"${a.sub?` data-sub="${a.sub}"`:""}><span class="ic">${a.ic}</span>${a.badge?'<span class="bdg" data-bdg></span>':""}<span>${a.label}</span></button>`; }
@@ -1984,6 +2035,88 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
 })();
 </script>
 <script>
+/* ===== 7.11 iOS preferences + Settings app ===== */
+(function(){
+  const $id=id=>document.getElementById(id);
+  const ACCENTS={cyan:["#3fd8ff","#8af5ff","63,216,255"],violet:["#b48cff","#e0ccff","180,140,255"],
+    green:["#30d158","#7ff0a0","48,209,88"],rose:["#ff6fb5","#ffb3d6","255,111,181"],orange:["#ff9f43","#ffd9a8","255,159,67"]};
+  const WALLS=["aurora","sunset","ocean","rose","mono"];
+  const g=(k,d)=>store.get(k,d), on=(k,d)=>g(k,d)==="1";
+  function applyPrefs(){
+    document.body.classList.toggle("nolabels",!on("applabels","1"));
+    document.body.classList.toggle("noapps",!on("showapps","1"));
+    document.body.dataset.wall=g("wall","aurora");
+    const a=ACCENTS[g("accent","cyan")]||ACCENTS.cyan;
+    const r=document.documentElement.style; r.setProperty("--a",a[0]); r.setProperty("--a2",a[1]); r.setProperty("--ar",a[2]);
+  }
+  // haptics gate (safe if buzz is const)
+  try{ if(typeof buzz==="function"){ const _b=buzz; buzz=function(n){ if(!on("haptics","1")) return; return _b(n); }; } }catch(e){}
+
+  function sw(k,def){ return `<span class="sw ${on(k,def)?"on":""}" data-sw="${k}" data-def="${def}"><i></i></span>`; }
+  function row(ico,lab,right,extra){ return `<div class="iosR ${extra||''}">${ico?`<span class="ico">${ico}</span>`:""}<span class="lab">${lab}</span>${right||""}</div>`; }
+  function render(){ const b=$id("setBody"); if(!b) return;
+    const accents=Object.keys(ACCENTS).map(k=>`<span class="swatch ${g("accent","cyan")===k?"on":""}" data-accent="${k}" style="background:${ACCENTS[k][0]}"></span>`).join("");
+    const walls=WALLS.map(w=>`<span class="swatch ${g("wall","aurora")===w?"on":""}" data-wall="${w}" style="background:${{aurora:"linear-gradient(135deg,#3fd8ff,#7b5cff)",sunset:"linear-gradient(135deg,#ff7850,#ff3778)",ocean:"linear-gradient(135deg,#2878ff,#00cdb9)",rose:"linear-gradient(135deg,#ff6eb4,#9650ff)",mono:"linear-gradient(135deg,#888,#222)"}[w]}"></span>`).join("");
+    const running=(window.__ORION_LIVE||(window.APP_VERSION||""))||"";
+    b.innerHTML=
+      `<div class="iosH">Appearance</div><div class="iosG">`
+      + row("🎨","Accent colour")+`<div class="swatches" id="setAccent">${accents}</div>`
+      + row("🖼️","Wallpaper")+`<div class="swatches" id="setWall">${walls}</div>`
+      + row("🔖","App labels",sw("applabels","1"))
+      + `</div>`
+      + `<div class="iosH">Home screen</div><div class="iosG">`
+      + row("📱","Show your apps",sw("showapps","1"))
+      + row("🧩","Classic layout (tabs)",sw("classic","0"))
+      + `</div>`
+      + `<div class="iosH">Dynamic Island</div><div class="iosG">`
+      + row("⚫","Dynamic Island",sw("di_on","1"))
+      + row("🔋","Show battery",sw("di_batt","1"))
+      + row("🔄","Cycle info",sw("di_glance","1"))
+      + row("🟢",'Floating island<small>Stays over other apps</small>',sw("island","0"))
+      + `</div>`
+      + `<div class="iosH">Sounds & haptics</div><div class="iosG">`
+      + row("📳","Haptics",sw("haptics","1"))
+      + row("🔕","Mute ORION's voice",sw("mute","0"))
+      + `</div>`
+      + `<div class="iosH">Connection</div><div class="iosG">`
+      + row("🖥️",'PC connection<small id="setConn">Tap to set address & PIN</small>','<span class="chev">›</span>',"tap")
+      + `</div>`
+      + `<div class="iosH">About</div><div class="iosG">`
+      + row("ⓘ","Version",`<span class="val">v${running||"—"}</span>`)
+      + row("⬇️","Check for updates",'<span class="chev">›</span>',"tap")
+      + row("🏠",'Set ORION as home<small>Android → Default apps → Home</small>','<span class="chev">›</span>',"tap")
+      + `</div>`;
+    // switches
+    b.querySelectorAll("[data-sw]").forEach(s=>s.onclick=()=>{ const k=s.dataset.sw; const nv=!on(k,s.dataset.def); store.set(k,nv?"1":"0"); s.classList.toggle("on",nv); afterToggle(k,nv); });
+    b.querySelectorAll("#setAccent .swatch").forEach(s=>s.onclick=()=>{ store.set("accent",s.dataset.accent); applyPrefs(); render(); });
+    b.querySelectorAll("#setWall .swatch").forEach(s=>s.onclick=()=>{ store.set("wall",s.dataset.wall); applyPrefs(); render(); });
+    // taps
+    const rows=b.querySelectorAll(".iosR.tap");
+    if(rows[0]) rows[0].onclick=()=>{ const sb=$id("setBtn"); sb&&sb.click(); };
+    if(rows[1]) rows[1].onclick=()=>{ if(typeof checkUpdate==="function") checkUpdate(true); else toast("Open ORION to update."); };
+    if(rows[2]) rows[2].onclick=()=>{ if(Native&&Native.openPanel) Native.openPanel({which:"apps"}); else toast("On your phone: Settings → Apps → Default apps → Home → ORION."); };
+    try{ if(typeof pcOnline!=="undefined") $id("setConn").textContent=pcOnline?"Connected to your PC":"PC offline — tap to set up"; }catch(e){}
+  }
+  function afterToggle(k,v){ try{buzz(8);}catch(e){}
+    if(k==="applabels"||k==="showapps"){ applyPrefs(); return; }
+    if(k==="classic"){ store.set("osmode",v?"0":"1"); toast(v?"Switching to classic tabs…":"Switching to ORION OS…"); setTimeout(()=>location.reload(),500); return; }
+    if(k==="island"){ if(v){ if(Native&&Native.islandShow){ (async()=>{ try{ if(Native.canOverlay){ const r=await Native.canOverlay(); if(!(r&&r.granted)){ Native.requestOverlay&&Native.requestOverlay(); toast("Allow 'display over other apps', then turn it on again."); store.set("island","0"); render(); return; } } await Native.islandShow(); toast("Floating island on."); }catch(e){ toast("Couldn't start the island."); } })(); } else { toast("Install the ORION app for this."); } }
+      else { Native&&Native.islandHide&&Native.islandHide().catch(()=>{}); toast("Floating island off."); } return; }
+    if(k==="mute"){ toast(v?"ORION muted.":"ORION will speak."); return; }
+  }
+  applyPrefs();
+  // render when the Settings app opens, and once now
+  const navSettingsObs=()=>{ if(document.getElementById("v-settings") && document.getElementById("v-settings").classList.contains("on")) render(); };
+  document.addEventListener("click",e=>{ const b=e.target.closest(".oApp"); if(b&&b.dataset.k==="settings") setTimeout(render,60); });
+  try{ new MutationObserver(navSettingsObs).observe(document.getElementById("v-settings"),{attributes:true,attributeFilter:["class"]}); }catch(e){}
+  render();
+  // lock screen buttons
+  const lt=$id("lkTorch"); if(lt) lt.onclick=e=>{ e.stopPropagation(); window.__torch=!window.__torch; if(Native&&Native.torch) Native.torch({on:window.__torch}).catch(()=>{}); };
+  const lc=$id("lkCam"); if(lc) lc.onclick=e=>{ e.stopPropagation(); if(Native&&Native.openApp) Native.openApp({name:"camera"}).catch(()=>toast("No camera app found.")); };
+  window.__applyPrefs=applyPrefs;
+})();
+</script>
+<script>
 /* ===== 7.8 real apps · Dynamic Island · Control Centre ===== */
 (function(){
   const $id=id=>document.getElementById(id);
@@ -2024,14 +2157,17 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
     const now=new Date();
     out.push({txt:"ORION",right:now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})});
     out.push({txt:pcUp()?"All systems online":"PC offline · chat works",right:pcUp()?"●":""});
-    if(BATT.level!=null) out.push({txt:BATT.charging?"Charging":"Battery",right:(BATT.charging?"⚡ ":"")+BATT.level+"%"});
-    const tik=glText("#glTik"); if(tik) out.push({txt:"TikTok · 7d",right:tik});
-    const money=glText("#glMoney"); if(money) out.push({txt:"This month",right:money});
-    const study=glText("#glStudy"); if(study) out.push({txt:"Revision",right:study});
+    if(BATT.level!=null&&store.get("di_batt","1")==="1") out.push({txt:BATT.charging?"Charging":"Battery",right:(BATT.charging?"⚡ ":"")+BATT.level+"%"});
+    if(store.get("di_glance","1")==="1"){
+      const tik=glText("#glTik"); if(tik) out.push({txt:"TikTok · 7d",right:tik});
+      const money=glText("#glMoney"); if(money) out.push({txt:"This month",right:money});
+      const study=glText("#glStudy"); if(study) out.push({txt:"Revision",right:study});
+    }
     return out;
   }
   function diTick(){ if(!di) return;
     if(!osOn()||document.body.classList.contains("locked")){ di.classList.remove("on","exp"); return; }
+    if(store.get("di_on","1")!=="1"){ di.classList.remove("on","exp"); return; }
     di.classList.add("on");
     if(di.classList.contains("exp")) return;   // don't churn text while expanded
     const s=diState();

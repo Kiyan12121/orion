@@ -1,5 +1,18 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.11: full iOS makeover + a proper Settings app
+- **Looks like iOS now, everywhere:** iOS lock screen (date, big clock, flashlight + camera buttons, swipe up), squircle app icons, glass dock, glass Control Centre.
+- **Dynamic Island moved up** to the very top where it belongs (it was sitting too low).
+- **New iOS-style Settings app** (tap Settings on the home screen) with lots of options that actually work:
+  - Accent colour (5), Wallpaper (5), App labels on/off
+  - Show your apps, Classic layout (tabs)
+  - Dynamic Island on/off, show battery, cycle info, floating island
+  - Haptics, mute ORION's voice
+  - PC connection, check for updates, how to set ORION as Home
+- **Lock screen buttons:** flashlight (toggles the torch) and camera (opens your camera app).
+
+(Web-only — arrives by itself next time you open ORION. The floating-island toggle still needs the 7.10 app installed.)
+
 ## 7.10: iOS 26 "Liquid Glass" look + floating island over every app
 - **New look:** the whole launcher is reskinned in an iOS-26 Liquid Glass style — translucent frosted app icons, dock, Control Centre and app bars, with a richer wallpaper.
 - **Dynamic Island, Apple-style:** cleaner black pill that morphs; still always on, still taps to expand.
