@@ -1,5 +1,13 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.10: iOS 26 "Liquid Glass" look + floating island over every app
+- **New look:** the whole launcher is reskinned in an iOS-26 Liquid Glass style — translucent frosted app icons, dock, Control Centre and app bars, with a richer wallpaper.
+- **Dynamic Island, Apple-style:** cleaner black pill that morphs; still always on, still taps to expand.
+- **Floating island over other apps (new, native):** turn on **Control Centre → Island** and a small ORION pill (time + battery) stays pinned to the top of *every* app — tap it to jump back into ORION. Needs the one-off "display over other apps" permission (ORION asks).
+- **Opening Control Centre:** swipe down from the very top, tap the little control icon in the top-right, or tap the status bar on the home screen.
+
+**Needs a reinstall** for the floating-island part (native change). The new look and Control Centre handle arrive by self-update too.
+
 ## 7.9: Dynamic Island, always on (DynamicSpot-style)
 The Dynamic Island now stays up all the time and does a lot more:
 - **Idle:** quietly cycles through the time, battery, PC status, your TikTok 7-day change, this month's money and revision.

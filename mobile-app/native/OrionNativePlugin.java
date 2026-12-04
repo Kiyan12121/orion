@@ -165,6 +165,23 @@ public class OrionNativePlugin extends Plugin {
         call.resolve();
     }
 
+    /** Show the floating Dynamic Island overlay (stays on top of other apps). Needs the overlay permission. */
+    @PluginMethod
+    public void islandShow(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(getContext())) { call.reject("NEEDS_PERMISSION"); return; }
+        try {
+            Intent i = new Intent(getContext(), IslandService.class);
+            if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(i); else getContext().startService(i);
+            call.resolve();
+        } catch (Exception e) { call.reject(e.getMessage()); }
+    }
+
+    @PluginMethod
+    public void islandHide(PluginCall call) {
+        try { getContext().stopService(new Intent(getContext(), IslandService.class)); } catch (Exception e) { }
+        call.resolve();
+    }
+
     /** Open a system panel/toggle for the Control Centre (Android won't let an app flip these directly). */
     @PluginMethod
     public void openPanel(PluginCall call) {

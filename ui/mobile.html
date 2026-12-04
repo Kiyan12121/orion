@@ -517,6 +517,30 @@ body.osmode #di.on{display:flex}
 .ccMedia{display:flex;align-items:center;justify-content:space-around;gap:8px;padding:12px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid var(--line);margin-bottom:8px}
 .ccMedia button{background:none;border:0;color:#fff;font-size:24px;padding:8px 16px;cursor:pointer}
 #cc .ccPull{position:absolute;left:50%;transform:translateX(-50%);bottom:-26px;width:48px;height:5px;border-radius:3px;background:rgba(255,255,255,.3)}
+/* ===== 7.10 iOS 26 "Liquid Glass" ===== */
+body.osmode{--glass:rgba(255,255,255,.1);--glassb:rgba(255,255,255,.22);--lg:saturate(180%) blur(22px)}
+body.osmode #oshome{background:
+  radial-gradient(120% 70% at 18% -8%,rgba(var(--ar),.26),transparent 54%),
+  radial-gradient(100% 60% at 102% 8%,rgba(var(--b2r),.24),transparent 54%),
+  radial-gradient(90% 60% at 50% 112%,rgba(150,110,255,.2),transparent 60%),#05060c}
+body.osmode .oApp .ic{background:linear-gradient(150deg,rgba(255,255,255,.2),rgba(255,255,255,.045));border:1px solid var(--glassb);backdrop-filter:var(--lg);-webkit-backdrop-filter:var(--lg);box-shadow:0 8px 22px rgba(0,0,0,.36),inset 0 1.5px 0 rgba(255,255,255,.4),inset 0 -10px 18px rgba(0,0,0,.16)}
+body.osmode .oApp .ic.real{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.osmode #osdock{background:var(--glass);backdrop-filter:var(--lg);-webkit-backdrop-filter:var(--lg);border:1px solid var(--glassb);box-shadow:0 12px 36px rgba(0,0,0,.42),inset 0 1.5px 0 rgba(255,255,255,.34)}
+body.osmode #osapp{background:rgba(255,255,255,.08);backdrop-filter:var(--lg);-webkit-backdrop-filter:var(--lg);border-bottom:1px solid var(--glassb)}
+body.osmode.locked #oslock{background:radial-gradient(95% 65% at 50% 16%,rgba(var(--ar),.26),transparent 58%),radial-gradient(80% 50% at 50% 110%,rgba(var(--b2r),.2),transparent 60%),#05060c}
+#oslock .lkClock{text-shadow:0 2px 40px rgba(var(--ar),.6)}
+#cc .ccs{background:rgba(255,255,255,.09)!important;backdrop-filter:saturate(180%) blur(32px)!important;-webkit-backdrop-filter:saturate(180%) blur(32px)!important;border:1px solid var(--glassb)!important;box-shadow:0 26px 64px rgba(0,0,0,.52),inset 0 1.5px 0 rgba(255,255,255,.34)!important}
+.ccT .cic{background:var(--glass)!important;backdrop-filter:var(--lg);-webkit-backdrop-filter:var(--lg);border:1px solid var(--glassb)!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.32)}
+.ccMedia{background:var(--glass)!important;border:1px solid var(--glassb)!important;backdrop-filter:var(--lg);-webkit-backdrop-filter:var(--lg)}
+#di{background:rgba(0,0,0,.84)!important;backdrop-filter:blur(12px) saturate(160%);-webkit-backdrop-filter:blur(12px) saturate(160%);border:1px solid rgba(255,255,255,.14)!important}
+#di.exp{background:rgba(14,16,22,.7)!important;backdrop-filter:saturate(180%) blur(32px)!important;-webkit-backdrop-filter:saturate(180%) blur(32px)!important;border:1px solid var(--glassb)!important}
+#di.exp .diXrow button,#di.exp .diGl span{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+/* Control Centre handle (top-right) */
+#ccHandle{position:fixed;top:calc(8px + env(safe-area-inset-top));right:14px;z-index:53;display:none;width:40px;height:30px;border-radius:12px;align-items:center;justify-content:center;gap:3px;background:var(--glass);backdrop-filter:var(--lg);-webkit-backdrop-filter:var(--lg);border:1px solid var(--glassb);cursor:pointer}
+body.osmode #ccHandle{display:flex}
+body.osmode.locked #ccHandle{display:none}
+#ccHandle i{display:block;width:4px;height:13px;border-radius:2px;background:var(--a2);opacity:.9}
+#ccHandle i:nth-child(2){height:9px;align-self:flex-start;margin-top:8px}
 </style>
 </head>
 <body data-theme="standby">
@@ -815,6 +839,7 @@ body.osmode #di.on{display:flex}
   <div id="osdock"></div>
   <div id="osapp"><button class="bk" id="osBack"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Home</button><span class="ttl" id="osTtl">ORION</span><div class="act" id="osAct"></div></div>
   <div id="di"><div class="diBar"><span class="dot"></span><b id="diT">ORION</b><span class="diR" id="diR"></span></div><div class="diX" id="diX"></div></div>
+  <div id="ccHandle" title="Control Centre"><i></i><i></i></div>
   <div id="cc"><div class="ccs">
     <h4>Control Centre</h4>
     <div class="ccGrid">
@@ -829,6 +854,7 @@ body.osmode #di.on{display:flex}
       <button class="ccT" data-cc="dim"><span class="cic">🔅</span>Dim</button>
       <button class="ccT" data-cc="volume"><span class="cic">🔊</span>Volume</button>
       <button class="ccT" data-cc="location"><span class="cic">📍</span>Location</button>
+      <button class="ccT" data-cc="island"><span class="cic">🟢</span>Island</button>
       <button class="ccT" data-cc="settings"><span class="cic">⚙️</span>Settings</button>
     </div>
     <div class="ccMedia"><button data-cc="prev">⏮</button><button data-cc="playpause">⏯</button><button data-cc="next">⏭</button></div>
@@ -2045,7 +2071,8 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
   const cc=$id("cc"); let torchOn=false, dimOn=false;
   function ccSync(){ if(!cc) return; cc.querySelectorAll("[data-cc]").forEach(b=>{ const k=b.dataset.cc;
     if(k==="torch") b.classList.toggle("on",torchOn); if(k==="dim") b.classList.toggle("on",dimOn);
-    if(k==="game") b.classList.toggle("on",document.body.classList.contains("ghostpc")); }); }
+    if(k==="game") b.classList.toggle("on",document.body.classList.contains("ghostpc"));
+    if(k==="island") b.classList.toggle("on",store.get("island")==="1"); }); }
   function openCC(){ if(!cc||!osOn()||document.body.classList.contains("locked")) return; ccSync(); cc.classList.add("on"); try{buzz(10);}catch(e){} }
   function closeCC(){ cc&&cc.classList.remove("on"); }
   if(cc){ cc.addEventListener("click",e=>{ if(e.target===cc) closeCC(); });
@@ -2056,16 +2083,26 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
     if(["wifi","bluetooth","data","airplane","volume","location","settings"].indexOf(k)>=0){ if(Native&&Native.openPanel){ Native.openPanel({which:k}).catch(()=>toast("Couldn't open that.")); } else toast("Install the ORION app to use this."); closeCC(); return; }
     if(k==="game"){ try{ await api("/api/action",{action:"gaming"}); toast("Game mode toggled."); }catch(e){ toast("Needs your PC online."); } closeCC(); return; }
     if(k==="live"){ try{ const o=await api("/api/streams"); await api("/api/streams",{action:o.live?"stop":"start"}); toast(o.live?"Stream ended.":"You're live — good luck!"); }catch(e){ toast("Needs your PC online."); } closeCC(); return; }
+    if(k==="island"){ const turnOn=store.get("island")!=="1";
+      if(turnOn){ if(!Native||!Native.islandShow){ toast("Install the ORION app for this."); return; }
+        try{ if(Native.canOverlay){ const r=await Native.canOverlay(); if(!(r&&r.granted)){ if(Native.requestOverlay) Native.requestOverlay(); toast("Turn on 'display over other apps', then tap Island again."); return; } }
+          await Native.islandShow(); store.set("island","1"); toast("Floating island on — it stays over other apps."); }
+        catch(e){ if(String(e&&e.message||e).indexOf("NEEDS_PERMISSION")>=0){ if(Native.requestOverlay) Native.requestOverlay(); toast("Allow 'display over other apps', then tap Island again."); } else toast("Couldn't start the island."); } }
+      else { if(Native&&Native.islandHide) Native.islandHide().catch(()=>{}); store.set("island","0"); toast("Floating island off."); }
+      ccSync(); return; }
     if(k==="listen"){ closeCC(); if(typeof go==="function") go("chat"); setTimeout(()=>{ const m=$id("mic"); m&&m.click(); },250); return; }
     if(["prev","next","playpause"].indexOf(k)>=0){ try{ await api("/api/action",{action:k==="playpause"?"play":k}); }catch(e){ toast("Needs your PC online."); } return; }
   }
   // open from the status bar, or a swipe down from the very top edge
   const osbar=$id("osbar"); if(osbar){ osbar.style.pointerEvents="auto"; osbar.addEventListener("click",openCC); }
+  const ccH=$id("ccHandle"); if(ccH) ccH.addEventListener("click",e=>{ e.stopPropagation(); openCC(); });
+  window.__openCC=openCC;
   let ty=null;
   document.addEventListener("touchstart",e=>{ if(osOn()&&!document.body.classList.contains("locked")&&e.touches[0].clientY<34) ty=e.touches[0].clientY; },{passive:true});
   document.addEventListener("touchend",e=>{ if(ty!=null){ const y=(e.changedTouches[0]||{}).clientY; if(y-ty>50) openCC(); ty=null; } },{passive:true});
 
   loadRealApps(); diTick();
+  try{ if(store.get("island")==="1"&&Native&&Native.islandShow) Native.islandShow().catch(()=>{}); }catch(e){}
   setInterval(diTick,3000);
   try{ new MutationObserver(()=>diTick()).observe(document.body,{attributes:true,attributeFilter:["class"]}); }catch(e){}
   document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ diTick(); loadRealApps(); } });
