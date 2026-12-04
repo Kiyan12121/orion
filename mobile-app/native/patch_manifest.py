@@ -57,6 +57,10 @@ s = s.replace('<activity', '<activity android:launchMode="singleTask"', 1)
 # earbud / side-key assistant shortcut also opens ORION
 s = s.replace('</activity>', '    <intent-filter><action android:name="android.intent.action.ASSIST" />'
               '<category android:name="android.intent.category.DEFAULT" /></intent-filter>\n        </activity>', 1)
+# ORION can be set as the phone's Home launcher (user chooses it as default Home in Android settings)
+s = s.replace('</activity>', '    <intent-filter><action android:name="android.intent.action.MAIN" />'
+              '<category android:name="android.intent.category.HOME" />'
+              '<category android:name="android.intent.category.DEFAULT" /></intent-filter>\n        </activity>', 1)
 open(p, "w", encoding="utf-8").write(s)
 print("manifest patched")
 

@@ -10,10 +10,14 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.hardware.camera2.CameraManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.VibrationEffect;
+import android.util.Base64;
 import android.os.Vibrator;
 import android.provider.AlarmClock;
 import android.provider.Settings;
@@ -23,6 +27,7 @@ import androidx.core.content.FileProvider;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -108,16 +113,84 @@ public class OrionNativePlugin extends Plugin {
         call.resolve(ret);
     }
 
+    private String iconB64(PackageManager pm, String pkg) {
+        try {
+            Drawable d = pm.getApplicationIcon(pkg);
+            int w = 96, h = 96;
+            Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(bmp);
+            d.setBounds(0, 0, w, h);
+            d.draw(c);
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, bos);
+            return "data:image/png;base64," + Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Launchable apps for the ORION home screen: {label, package, icon?}. Pass icons:true for the (heavier) icons. */
     @PluginMethod
     public void listApps(PluginCall call) {
+        boolean icons = Boolean.TRUE.equals(call.getBoolean("icons", false));
         PackageManager pm = getContext().getPackageManager();
         Intent main = new Intent(Intent.ACTION_MAIN);
         main.addCategory(Intent.CATEGORY_LAUNCHER);
+        List<ResolveInfo> apps = pm.queryIntentActivities(main, 0);
+        try { java.util.Collections.sort(apps, new ResolveInfo.DisplayNameComparator(pm)); } catch (Exception e) { }
+        String self = getContext().getPackageName();
         JSArray arr = new JSArray();
-        for (ResolveInfo r : pm.queryIntentActivities(main, 0)) arr.put(String.valueOf(r.loadLabel(pm)));
+        for (ResolveInfo r : apps) {
+            String pkg = r.activityInfo.packageName;
+            if (pkg.equals(self)) continue;
+            JSObject o = new JSObject();
+            o.put("label", String.valueOf(r.loadLabel(pm)));
+            o.put("package", pkg);
+            if (icons) o.put("icon", iconB64(pm, pkg));
+            arr.put(o);
+        }
         JSObject ret = new JSObject();
         ret.put("apps", arr);
         call.resolve(ret);
+    }
+
+    /** Open one of the user's apps by exact package name (used by the ORION launcher grid). */
+    @PluginMethod
+    public void launchApp(PluginCall call) {
+        String pkg = call.getString("package", "");
+        PackageManager pm = getContext().getPackageManager();
+        Intent i = pm.getLaunchIntentForPackage(pkg);
+        if (i == null) { call.reject("That app can't be opened."); return; }
+        launch(i);
+        call.resolve();
+    }
+
+    /** Open a system panel/toggle for the Control Centre (Android won't let an app flip these directly). */
+    @PluginMethod
+    public void openPanel(PluginCall call) {
+        String w = call.getString("which", "settings");
+        boolean q = Build.VERSION.SDK_INT >= 29;
+        Intent i;
+        try {
+            switch (w) {
+                case "wifi": i = new Intent(q ? Settings.Panel.ACTION_WIFI : Settings.ACTION_WIFI_SETTINGS); break;
+                case "bluetooth": i = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS); break;
+                case "data": i = new Intent(q ? Settings.Panel.ACTION_INTERNET_CONNECTIVITY : Settings.ACTION_WIRELESS_SETTINGS); break;
+                case "airplane": i = new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS); break;
+                case "nfc": i = new Intent(Settings.ACTION_NFC_SETTINGS); break;
+                case "volume": i = new Intent(q ? Settings.Panel.ACTION_VOLUME : Settings.ACTION_SOUND_SETTINGS); break;
+                case "display": i = new Intent(Settings.ACTION_DISPLAY_SETTINGS); break;
+                case "location": i = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS); break;
+                case "battery": i = new Intent(Intent.ACTION_POWER_USAGE_SUMMARY); break;
+                case "apps": i = new Intent(Settings.ACTION_APPLICATION_SETTINGS); break;
+                default: i = new Intent(Settings.ACTION_SETTINGS);
+            }
+            launch(i);
+            call.resolve();
+        } catch (Exception e) {
+            try { launch(new Intent(Settings.ACTION_SETTINGS)); call.resolve(); }
+            catch (Exception e2) { call.reject("Can't open settings."); }
+        }
     }
 
     @PluginMethod

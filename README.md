@@ -1,5 +1,13 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.8: ORION as your phone's home screen (launcher) + Dynamic Island + Control Centre
+ORION can now **replace your Samsung home screen**. Set it as your default Home (Android asks which launcher to use) and ORION's home becomes your phone's home.
+- **Your real apps** sit on the ORION home under “Your apps”, with their real icons — tap to open any of them. The ORION feature apps stay up top.
+- **Dynamic Island** — a pill at the top that shows ORION's live activity (working on a job, on a call, game mode). Tap it to jump in.
+- **Control Centre** — swipe down from the very top (or tap the status bar): torch, game mode, go-live, listen, a media strip, a screen dimmer, and one-tap into the Wi-Fi / Bluetooth / Data / Airplane / Volume / Location panels. (Android won't let an app flip those directly, so ORION jumps you straight to the toggle.)
+
+**This update needs one reinstall** (it changes the Android app itself, not just the screens). After installing: long-press the home screen or go to Settings → Apps → Default apps → Home app, and pick ORION. To go back to Samsung's home, pick One UI Home there again.
+
 ## 7.7: real bookmarklets (Safari & Chrome)
 Replaced the in-app snippet runner with **actual bookmarklets** — the kind you install in your browser and run on any web page:
 - A library of handy ones (dark mode, pop-out video, set video speed, edit any page, count words, copy-as-link, reveal password boxes, unstick headers, save all images, QR of the page).

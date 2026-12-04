@@ -477,6 +477,32 @@ body.osmode.inapp .view{padding:12px 16px calc(28px + env(safe-area-inset-bottom
 .mkout{margin-top:10px;padding:12px 14px;border-radius:12px;background:#05080e;border:1px solid var(--line);font:500 13px var(--mono);color:var(--a2);white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto;display:none}
 .mkout.show{display:block}
 .mkout.err{color:#ff9fb6;border-color:rgba(255,120,150,.4)}
+/* ===== 7.8 Dynamic Island + Control Centre + real apps ===== */
+#di{position:fixed;top:calc(9px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:52;display:none;align-items:center;gap:9px;max-width:86vw;height:34px;padding:0 15px;border-radius:19px;background:#000;border:1px solid rgba(255,255,255,.1);color:#fff;font:600 12.5px var(--ui);box-shadow:0 7px 22px rgba(0,0,0,.6)}
+body.osmode #di.on{display:flex}
+#di .dot{width:8px;height:8px;border-radius:50%;background:var(--a);box-shadow:0 0 9px var(--a);flex:none;animation:pulse 2s ease-in-out infinite}
+#di.live .dot{background:#ff4d6a;box-shadow:0 0 9px #ff4d6a}
+#di b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#di small{color:var(--a2);font-weight:700;letter-spacing:.02em}
+/* real apps on the home */
+.ohSec{font:700 11px var(--hud);letter-spacing:.24em;color:var(--dim);text-transform:uppercase;margin:26px 2px 14px;display:flex;align-items:center;gap:8px}
+.ohSec::after{content:"";flex:1;height:1px;background:var(--line)}
+.oApp .ic img{width:58px;height:58px;border-radius:15px;display:block}
+.oApp .ic.real{background:none;border:0;box-shadow:none;padding:0;width:58px;height:58px}
+/* control centre */
+#cc{position:fixed;inset:0;z-index:70;display:none;background:rgba(2,6,12,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#cc.on{display:block}
+#cc .ccs{position:absolute;top:0;left:0;right:0;padding:calc(18px + env(safe-area-inset-top)) 16px 20px;background:linear-gradient(180deg,rgba(16,22,38,.98),rgba(9,13,24,.97));border:1px solid var(--edge);border-top:0;border-radius:0 0 30px 30px;box-shadow:0 20px 50px rgba(0,0,0,.6);transform:translateY(0);animation:ccin .28s cubic-bezier(.2,.9,.25,1)}
+@keyframes ccin{from{transform:translateY(-16px);opacity:.4}to{transform:translateY(0);opacity:1}}
+#cc h4{font:700 12px var(--hud);letter-spacing:.22em;color:var(--dim);text-transform:uppercase;margin:4px 4px 14px}
+.ccGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 10px;margin-bottom:18px}
+.ccT{display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:0;color:var(--dim);font:600 11px var(--ui);cursor:pointer;padding:0}
+.ccT .cic{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:23px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:#fff;transition:.18s}
+.ccT:active .cic{transform:scale(.9)}
+.ccT.on .cic{background:var(--a);color:#04121c;border-color:var(--a);box-shadow:0 0 18px rgba(var(--ar),.6)}
+.ccMedia{display:flex;align-items:center;justify-content:space-around;gap:8px;padding:12px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid var(--line);margin-bottom:8px}
+.ccMedia button{background:none;border:0;color:#fff;font-size:24px;padding:8px 16px;cursor:pointer}
+#cc .ccPull{position:absolute;left:50%;transform:translateX(-50%);bottom:-26px;width:48px;height:5px;border-radius:3px;background:rgba(255,255,255,.3)}
 </style>
 </head>
 <body data-theme="standby">
@@ -769,9 +795,32 @@ body.osmode.inapp .view{padding:12px 16px calc(28px + env(safe-area-inset-bottom
     <div class="ohHi" id="ohHi">Good day.</div>
     <div class="ohSub" id="ohSub">Tap an app.</div>
     <div class="oGrid" id="oGrid"></div>
+    <div class="ohSec" id="ohAppsSec" style="display:none">Your apps</div>
+    <div class="oGrid" id="oApps"></div>
   </div>
   <div id="osdock"></div>
   <div id="osapp"><button class="bk" id="osBack"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Home</button><span class="ttl" id="osTtl">ORION</span><div class="act" id="osAct"></div></div>
+  <div id="di"><span class="dot"></span><b id="diT">ORION</b></div>
+  <div id="cc"><div class="ccs">
+    <h4>Control Centre</h4>
+    <div class="ccGrid">
+      <button class="ccT" data-cc="torch"><span class="cic">🔦</span>Torch</button>
+      <button class="ccT" data-cc="game"><span class="cic">🎮</span>Game mode</button>
+      <button class="ccT" data-cc="live"><span class="cic">●</span>Go live</button>
+      <button class="ccT" data-cc="listen"><span class="cic">🎙️</span>Listen</button>
+      <button class="ccT" data-cc="wifi"><span class="cic">📶</span>Wi-Fi</button>
+      <button class="ccT" data-cc="bluetooth"><span class="cic">🔵</span>Bluetooth</button>
+      <button class="ccT" data-cc="data"><span class="cic">📡</span>Data</button>
+      <button class="ccT" data-cc="airplane"><span class="cic">✈️</span>Airplane</button>
+      <button class="ccT" data-cc="dim"><span class="cic">🔅</span>Dim</button>
+      <button class="ccT" data-cc="volume"><span class="cic">🔊</span>Volume</button>
+      <button class="ccT" data-cc="location"><span class="cic">📍</span>Location</button>
+      <button class="ccT" data-cc="settings"><span class="cic">⚙️</span>Settings</button>
+    </div>
+    <div class="ccMedia"><button data-cc="prev">⏮</button><button data-cc="playpause">⏯</button><button data-cc="next">⏭</button></div>
+    <div class="ccPull"></div>
+  </div></div>
+  <div id="dimveil" style="position:fixed;inset:0;z-index:45;background:#000;opacity:0;pointer-events:none;transition:opacity .3s"></div>
 
   <nav class="tabs" id="tabs">
     <button class="on" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
@@ -1892,6 +1941,66 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
   const mkHowBtn=byId("mkHowBtn"); if(mkHowBtn) mkHowBtn.onclick=()=>{ const h=byId("mkHow"); h.style.display=h.style.display==="none"?"block":"none"; };
   const mkAskGo=byId("mkAskGo"); if(mkAskGo) mkAskGo.onclick=()=>{ const q=byId("mkAsk").value.trim(); if(!q) return toast("Say what it should do."); go("chat"); send("make a bookmarklet that "+q); byId("mkAsk").value=""; };
   mkRender();
+})();
+</script>
+<script>
+/* ===== 7.8 real apps · Dynamic Island · Control Centre ===== */
+(function(){
+  const $id=id=>document.getElementById(id);
+  const isNative=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+  const osOn=()=>document.body.classList.contains("osmode");
+
+  /* ---- your real installed apps on the home ---- */
+  function renderApps(apps){ const sec=$id("ohAppsSec"), g=$id("oApps"); if(!g) return;
+    sec.style.display=apps.length?"flex":"none";
+    g.innerHTML=apps.map(a=>`<button class="oApp" data-pkg="${(a.package||'').replace(/"/g,'')}"><span class="ic real">${a.icon?`<img src="${a.icon}" alt="">`:'<span style="font-size:24px">📱</span>'}</span><span>${(a.label||'').replace(/</g,'&lt;')}</span></button>`).join("");
+    g.querySelectorAll(".oApp").forEach(b=>b.onclick=()=>{ try{buzz(8);}catch(e){} if(Native&&Native.launchApp) Native.launchApp({package:b.dataset.pkg}).catch(()=>toast("Couldn't open that app.")); });
+  }
+  async function loadRealApps(){ if(!$id("oApps")) return;
+    try{ const c=JSON.parse(localStorage.getItem("orion_apps")||"null"); if(c&&c.length) renderApps(c); }catch(e){}
+    if(!isNative()||!Native||!Native.listApps) return;
+    try{ const r=await Native.listApps({icons:true}); const apps=(r.apps||[]).filter(a=>a&&a.package);
+      if(apps.length){ try{ localStorage.setItem("orion_apps",JSON.stringify(apps)); }catch(e){} renderApps(apps); } }catch(e){}
+  }
+
+  /* ---- Dynamic Island: ORION's live activity ---- */
+  function diTick(){ const di=$id("di"), t=$id("diT"); if(!di) return; let txt="",live=false,show=false;
+    try{ if(typeof Call!=="undefined"&&Call&&Call.on){ txt="On call with ORION"; live=true; show=true; } }catch(e){}
+    if(!show){ try{ if(typeof state!=="undefined"&&state&&state.job_running){ txt="Working — "+state.job_running; show=true; } }catch(e){} }
+    if(!show&&document.body.classList.contains("ghostpc")){ txt="Game mode · ORION hidden on PC"; show=true; }
+    di.classList.toggle("live",live);
+    di.classList.toggle("on",show&&osOn()&&!document.body.classList.contains("locked"));
+    if(show){ t.textContent=txt; di._go=txt.startsWith("Working")?"jobs":"chat"; }
+  }
+  const di=$id("di"); if(di) di.onclick=()=>{ if(typeof go==="function") go(di._go||"chat"); };
+
+  /* ---- Control Centre ---- */
+  const cc=$id("cc"); let torchOn=false, dimOn=false;
+  function ccSync(){ if(!cc) return; cc.querySelectorAll("[data-cc]").forEach(b=>{ const k=b.dataset.cc;
+    if(k==="torch") b.classList.toggle("on",torchOn); if(k==="dim") b.classList.toggle("on",dimOn);
+    if(k==="game") b.classList.toggle("on",document.body.classList.contains("ghostpc")); }); }
+  function openCC(){ if(!cc||!osOn()||document.body.classList.contains("locked")) return; ccSync(); cc.classList.add("on"); try{buzz(10);}catch(e){} }
+  function closeCC(){ cc&&cc.classList.remove("on"); }
+  if(cc){ cc.addEventListener("click",e=>{ if(e.target===cc) closeCC(); });
+    cc.querySelectorAll("[data-cc]").forEach(b=>b.onclick=()=>ccDo(b.dataset.cc)); }
+  async function ccDo(k){ try{buzz(8);}catch(e){}
+    if(k==="torch"){ torchOn=!torchOn; if(Native&&Native.torch){ Native.torch({on:torchOn}).catch(()=>{torchOn=false;toast("Torch unavailable.");ccSync();}); } else { torchOn=false; toast("Install the ORION app for the torch."); } ccSync(); return; }
+    if(k==="dim"){ dimOn=!dimOn; const v=$id("dimveil"); if(v) v.style.opacity=dimOn?"0.55":"0"; ccSync(); return; }
+    if(["wifi","bluetooth","data","airplane","volume","location","settings"].indexOf(k)>=0){ if(Native&&Native.openPanel){ Native.openPanel({which:k}).catch(()=>toast("Couldn't open that.")); } else toast("Install the ORION app to use this."); closeCC(); return; }
+    if(k==="game"){ try{ await api("/api/action",{action:"gaming"}); toast("Game mode toggled."); }catch(e){ toast("Needs your PC online."); } closeCC(); return; }
+    if(k==="live"){ try{ const o=await api("/api/streams"); await api("/api/streams",{action:o.live?"stop":"start"}); toast(o.live?"Stream ended.":"You're live — good luck!"); }catch(e){ toast("Needs your PC online."); } closeCC(); return; }
+    if(k==="listen"){ closeCC(); if(typeof go==="function") go("chat"); setTimeout(()=>{ const m=$id("mic"); m&&m.click(); },250); return; }
+    if(["prev","next","playpause"].indexOf(k)>=0){ try{ await api("/api/action",{action:k==="playpause"?"play":k}); }catch(e){ toast("Needs your PC online."); } return; }
+  }
+  // open from the status bar, or a swipe down from the very top edge
+  const osbar=$id("osbar"); if(osbar){ osbar.style.pointerEvents="auto"; osbar.addEventListener("click",openCC); }
+  let ty=null;
+  document.addEventListener("touchstart",e=>{ if(osOn()&&!document.body.classList.contains("locked")&&e.touches[0].clientY<34) ty=e.touches[0].clientY; },{passive:true});
+  document.addEventListener("touchend",e=>{ if(ty!=null){ const y=(e.changedTouches[0]||{}).clientY; if(y-ty>50) openCC(); ty=null; } },{passive:true});
+
+  loadRealApps(); diTick();
+  setInterval(diTick,4000);
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ diTick(); loadRealApps(); } });
 })();
 </script>
 </body>
