@@ -1,5 +1,12 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.15: the island shows your phone's music
+- The Dynamic Island now shows **what's playing on your phone** — Spotify, YouTube Music, anything — as "♪ Song — Artist". Tap it to jump into that app.
+- **Control Centre's media buttons** (⏮ ⏯ ⏭) now control your phone's music when something's playing (and still your PC otherwise).
+- Turn it on in **Settings → Dynamic Island → Phone music** — it'll ask for notification access once (that's how Android lets an app see what's playing). Nothing leaves your phone.
+
+**Needs a reinstall** (native change).
+
 ## 7.14: edge-to-edge (Dynamic Island reaches the camera)
 - The app now draws **edge-to-edge, under the camera cutout**, so the Dynamic Island can sit right around the hole-punch like a real iPhone.
 - The island **Height** slider now goes all the way to the top (0).

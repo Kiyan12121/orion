@@ -2149,6 +2149,7 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
           row("⚫","#1c1c1e","Dynamic Island",sw("di_on","1")),
           row("🔋","#34c759","Show battery",sw("di_batt","1")),
           row("🔄","#007aff","Cycle info",sw("di_glance","1")),
+          row("🎵","#fa2d48",'Phone music<small>Show what\'s playing (needs notification access)</small>',sw("music","1")),
           row("🧭","#00c7be","Position",`<span class="seg" id="setPos"><b data-pos="left" class="${pos==="left"?"on":""}">Left</b><b data-pos="center" class="${pos==="center"?"on":""}">Centre</b><b data-pos="right" class="${pos==="right"?"on":""}">Right</b></span>`),
           row("↕️","#5ac8fa","Height",`<input type="range" id="setY" min="0" max="90" value="${g("di_y","6")}">`),
           row("🟢","#30d158",'Floating island<small>Stays over other apps</small>',sw("island","0"))])
@@ -2181,6 +2182,7 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
     if(k==="island"){ if(v){ if(Native&&Native.islandShow){ (async()=>{ try{ if(Native.canOverlay){ const r=await Native.canOverlay(); if(!(r&&r.granted)){ Native.requestOverlay&&Native.requestOverlay(); toast("Allow 'display over other apps', then turn it on again."); store.set("island","0"); render(); return; } } await Native.islandShow(); toast("Floating island on."); }catch(e){ toast("Couldn't start the island."); } })(); } else { toast("Install the ORION app for this."); } }
       else { Native&&Native.islandHide&&Native.islandHide().catch(()=>{}); toast("Floating island off."); } return; }
     if(k==="mute"){ toast(v?"ORION muted.":"ORION will speak."); return; }
+    if(k==="music"){ if(v){ if(Native&&Native.notifAccess){ (async()=>{ try{ const r=await Native.notifAccess(); if(!(r&&r.granted)){ Native.openNotifAccess&&Native.openNotifAccess(); toast("Allow ORION to read notifications, then it'll show your music."); } else toast("Now showing your phone's music."); }catch(e){} })(); } else toast("Install the ORION app for this."); } else toast("Music hidden from the island."); return; }
   }
   applyPrefs();
   // render when the Settings app opens, and once now
@@ -2214,11 +2216,17 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
   const di=$id("di"), diT=$id("diT"), diR=$id("diR"), diX=$id("diX");
   const BATT={level:null,charging:false};
   try{ if(navigator.getBattery) navigator.getBattery().then(b=>{ const u=()=>{BATT.level=Math.round(b.level*100);BATT.charging=b.charging;}; u(); b.addEventListener("levelchange",u); b.addEventListener("chargingchange",u); }); }catch(e){}
+  let MEDIA=null;
+  async function pollMedia(){ try{
+      if(store.get("music","1")!=="1"||!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())||!Native||!Native.nowPlaying){ MEDIA=null; return; }
+      const r=await Native.nowPlaying(); MEDIA=(r&&r.ok)?{title:r.title,artist:r.artist,app:r.app,playing:r.playing}:null;
+    }catch(e){ MEDIA=null; } }
   function pcUp(){ try{ return typeof pcOnline!=="undefined"&&pcOnline; }catch(e){ return false; } }
   function glText(id){ const el=$id(id); const v=el?el.textContent.trim():""; return (v&&v!=="–"&&v!=="—")?v:""; }
   // priority state when something's happening, else null (idle)
   function diState(){
     try{ if(typeof Call!=="undefined"&&Call&&Call.on) return {k:"call",txt:"On call with ORION",live:true,go:"chat"}; }catch(e){}
+    if(MEDIA&&MEDIA.title) return {k:"music",txt:"♪ "+MEDIA.title+(MEDIA.artist?" — "+MEDIA.artist:""),live:true,go:"__music"};
     try{ if(typeof state!=="undefined"&&state&&state.job_running) return {k:"job",txt:"Working — "+state.job_running,go:"jobs"}; }catch(e){}
     if(document.body.classList.contains("ghostpc")) return {k:"game",txt:"Game mode",right:"ORION hidden",go:"home"};
     if(glText("#msGo")==="■ END STREAM") return {k:"live",txt:"You're LIVE",live:true,go:"more:streams"};
@@ -2274,7 +2282,7 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
     if(k==="game"){ try{ await api("/api/action",{action:"gaming"}); toast("Game mode toggled."); }catch(e){ toast("Needs your PC online."); } return; }
     if(["prev","next","play"].indexOf(k)>=0){ try{ await api("/api/action",{action:k}); }catch(e){ toast("Needs your PC online."); } return; }
   }
-  if(di){ di.addEventListener("click",()=>{ try{buzz(8);}catch(e){} if(typeof go==="function") go(di._go||"chat"); }); }
+  if(di){ di.addEventListener("click",()=>{ try{buzz(8);}catch(e){} if(di._go==="__music"){ if(MEDIA&&MEDIA.app&&Native&&Native.launchApp) Native.launchApp({package:MEDIA.app}).catch(()=>{}); return; } if(typeof go==="function") go(di._go||"chat"); }); }
 
   /* ---- Control Centre ---- */
   const cc=$id("cc"); let torchOn=false, dimOn=false;
@@ -2300,7 +2308,7 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
       else { if(Native&&Native.islandHide) Native.islandHide().catch(()=>{}); store.set("island","0"); toast("Floating island off."); }
       ccSync(); return; }
     if(k==="listen"){ closeCC(); if(typeof go==="function") go("chat"); setTimeout(()=>{ const m=$id("mic"); m&&m.click(); },250); return; }
-    if(["prev","next","playpause"].indexOf(k)>=0){ try{ await api("/api/action",{action:k==="playpause"?"play":k}); }catch(e){ toast("Needs your PC online."); } return; }
+    if(["prev","next","playpause"].indexOf(k)>=0){ if(MEDIA&&Native&&Native.mediaKey){ Native.mediaKey({action:k}).catch(()=>{}); } else { try{ await api("/api/action",{action:k==="playpause"?"play":k}); }catch(e){ toast("Needs your PC online."); } } return; }
   }
   // open from the status bar, or a swipe down from the very top edge
   const osbar=$id("osbar"); if(osbar){ osbar.style.pointerEvents="auto"; osbar.addEventListener("click",openCC); }
@@ -2312,7 +2320,7 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
 
   loadRealApps(); diTick();
   try{ if(store.get("island")==="1"&&Native&&Native.islandShow) Native.islandShow().catch(()=>{}); }catch(e){}
-  setInterval(diTick,3000);
+  setInterval(diTick,3000); pollMedia(); setInterval(pollMedia,4000);
   try{ new MutationObserver(()=>diTick()).observe(document.body,{attributes:true,attributeFilter:["class"]}); }catch(e){}
   document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ diTick(); loadRealApps(); } });
 })();

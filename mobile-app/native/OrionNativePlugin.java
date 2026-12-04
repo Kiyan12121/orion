@@ -13,7 +13,12 @@ import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
+import android.content.ComponentName;
 import android.hardware.camera2.CameraManager;
+import android.media.MediaMetadata;
+import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
+import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.Build;
 import android.os.VibrationEffect;
@@ -163,6 +168,73 @@ public class OrionNativePlugin extends Plugin {
         if (i == null) { call.reject("That app can't be opened."); return; }
         launch(i);
         call.resolve();
+    }
+
+    private MediaController pickController() {
+        MediaSessionManager msm = (MediaSessionManager) getContext().getSystemService(Context.MEDIA_SESSION_SERVICE);
+        java.util.List<MediaController> cs = msm.getActiveSessions(new ComponentName(getContext(), OrionNotifyService.class));
+        MediaController any = null;
+        for (MediaController c : cs) {
+            PlaybackState ps = c.getPlaybackState();
+            if (ps != null && ps.getState() == PlaybackState.STATE_PLAYING) return c;
+            if (any == null) any = c;
+        }
+        return any;
+    }
+
+    /** What's playing on the phone right now (Spotify, YouTube Music, etc.). Needs notification access. */
+    @PluginMethod
+    public void nowPlaying(PluginCall call) {
+        JSObject ret = new JSObject();
+        try {
+            MediaController c = pickController();
+            if (c != null) {
+                MediaMetadata m = c.getMetadata();
+                PlaybackState ps = c.getPlaybackState();
+                String title = m != null ? m.getString(MediaMetadata.METADATA_KEY_TITLE) : null;
+                String artist = m != null ? m.getString(MediaMetadata.METADATA_KEY_ARTIST) : null;
+                if (artist == null && m != null) artist = m.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST);
+                ret.put("title", title != null ? title : "");
+                ret.put("artist", artist != null ? artist : "");
+                ret.put("app", c.getPackageName());
+                ret.put("playing", ps != null && ps.getState() == PlaybackState.STATE_PLAYING);
+                ret.put("ok", title != null && !title.isEmpty());
+            } else ret.put("ok", false);
+        } catch (Exception e) { ret.put("ok", false); }
+        call.resolve(ret);
+    }
+
+    /** Control whatever's playing: action = play | pause | playpause | next | prev. */
+    @PluginMethod
+    public void mediaKey(PluginCall call) {
+        String a = call.getString("action", "playpause");
+        try {
+            MediaController c = pickController();
+            if (c == null) { call.reject("No media"); return; }
+            MediaController.TransportControls tc = c.getTransportControls();
+            if ("next".equals(a)) tc.skipToNext();
+            else if ("prev".equals(a)) tc.skipToPrevious();
+            else if ("play".equals(a)) tc.play();
+            else if ("pause".equals(a)) tc.pause();
+            else { PlaybackState ps = c.getPlaybackState(); if (ps != null && ps.getState() == PlaybackState.STATE_PLAYING) tc.pause(); else tc.play(); }
+            call.resolve();
+        } catch (Exception e) { call.reject(e.getMessage()); }
+    }
+
+    @PluginMethod
+    public void notifAccess(PluginCall call) {
+        JSObject ret = new JSObject();
+        try {
+            String f = Settings.Secure.getString(getContext().getContentResolver(), "enabled_notification_listeners");
+            ret.put("granted", f != null && f.contains(getContext().getPackageName()));
+        } catch (Exception e) { ret.put("granted", false); }
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void openNotifAccess(PluginCall call) {
+        try { launch(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); call.resolve(); }
+        catch (Exception e) { call.reject(e.getMessage()); }
     }
 
     /** Show the floating Dynamic Island overlay (stays on top of other apps). Needs the overlay permission. */
