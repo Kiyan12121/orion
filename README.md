@@ -1,5 +1,11 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.18: Telegram link
+Link ORION to Telegram (free): make a bot with @BotFather, tell ORION "set up telegram" and paste the token, then press Start in your bot. After that:
+- **ORION pings your Telegram** with the same alerts it sends your phone (Vinted finds, jobs done, reminders).
+- **You can chat to ORION from Telegram** anywhere — "what's my week looking?", "is a Nike tech fleece worth flipping?", "flips report" — it runs on your PC and replies in Telegram.
+- Locked to **your** chat only; ignores anyone else who finds the bot. Your bot token stays in your local config and is never uploaded.
+
 ## 7.17: reselling pro pack
 A batch of reselling upgrades (ask ORION, or say them by voice):
 - **Net-margin profit:** marking a flip sold now auto-deducts postage/fees and shows your net £ and margin % (Vinted takes nothing from sellers, so usually just postage).
