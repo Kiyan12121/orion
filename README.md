@@ -1,5 +1,12 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.7: real bookmarklets (Safari & Chrome)
+Replaced the in-app snippet runner with **actual bookmarklets** — the kind you install in your browser and run on any web page:
+- A library of handy ones (dark mode, pop-out video, set video speed, edit any page, count words, copy-as-link, reveal password boxes, unstick headers, save all images, QR of the page).
+- **On the PC app** (Brain & Memory page): **drag** one onto your bookmarks bar, or **Copy** it.
+- **On the phone** (Bookmarklets app): **Copy**, then paste it as a bookmark's address — with step-by-step "how to add" for Safari and Chrome.
+- **Ask ORION for a custom one:** "make a bookmarklet that highlights every link" — it writes the JavaScript and hands you the ready `javascript:` to paste.
+
 ## 7.6: the phone app is now ORION OS
 The whole phone app has been rebuilt as its own little **operating system**:
 - **Lock screen** — big clock, the ORION orb, your status; swipe up (or tap) to open.

@@ -70,6 +70,7 @@ GROUPS = {
     "orionos": ({"os_open_app", "os_volume", "os_wifi", "os_lock_screen", "os_screenshot", "os_power_off", "os_sky"}, r"lock|screenshot|screen ?shot|shut ?down|restart|reboot|sleep|sky|aurora|wi-?fi|volume|louder|quieter|mute|open (the )?(browser|files|terminal|editor|app)|network"),
     "streams": ({"tiktok_stats", "stream_mark", "go_live_prep"}, r"tik ?tok|stream|go(?:ing)? live|i'?m live|follower|viewer|gift|diamond|rivals"),
     "merch": ({"merch_log", "merch_summary", "merch_shop", "currency_convert"}, r"merch|fourthwall|hoodie|t-?shirt|tee\b|shop|order|design idea|sold a|payout|dollars?|usd|in £|convert"),
+    "bookmarklet": ({"make_bookmarklet"}, r"bookmarklet|book ?mark|javascript:|js snippet|run on (the|a) page|browser button"),
     "lookup": ({"define", "currency_convert", "holidays_next", "domain_check", "web_archive"}, r"defin|meaning of|what does .* mean|synonym|convert|exchange rate|in (gbp|usd|eur|£|\$)|how much is|bank holiday|holiday|days off|domain|\.co\.uk|\.com\b|is .* (taken|available)|wayback|archived|old version of"),
     "balance": ({"week_balance", "focus_start", "exam_add"}, r"balance|my week|this week|how much (have i|did i) (play|game|revis|stream)|too much|revis|wasted"),
     "resell": ({"vinted_watch", "vinted_watches", "vinted_unwatch", "vinted_now", "vinted_research",

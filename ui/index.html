@@ -1196,6 +1196,16 @@ body.embed #dock{display:none!important}body.embed .main>header{visibility:hidde
 body.embed .shell{grid-template-columns:minmax(0,1fr)}body.embed .main{grid-template-rows:0 minmax(0,1fr) 82px;padding-top:14px}
 body.embed:not(.on-comms) .main>footer{visibility:hidden;overflow:hidden;height:0;min-height:0;padding:0;margin:0}body.embed:not(.on-comms) .main{grid-template-rows:0 minmax(0,1fr) 0}
 body.embed .shell::before,body.embed .shell::after{display:none}
+/* bookmarklets */
+.bmkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.bmkC{display:flex;flex-direction:column;gap:10px;padding:13px 14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.bmkC .bi b{display:block;font-size:14.5px;color:#fff}
+.bmkC .bi small{color:var(--dim);font-size:12.5px}
+.bmkC .brow{display:flex;gap:8px}
+.bmkC a.drag{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:grab;text-decoration:none;background:linear-gradient(140deg,rgba(var(--ar),.24),rgba(var(--b2r),.18));border:1px solid var(--edge);color:var(--a2);border-radius:10px;padding:8px 11px;font:600 12.5px var(--ui);white-space:nowrap}
+.bmkC a.drag:active{cursor:grabbing}
+.bmkC button.cp{background:none;border:1px solid var(--line);color:var(--dim);border-radius:10px;padding:8px 14px;font:600 12.5px var(--ui);cursor:pointer}
+.bmkC button.cp:hover{color:var(--a2);border-color:var(--edge)}
 </style>
 <link rel="stylesheet" href="looks7.css">
 </head>
@@ -1772,6 +1782,9 @@ body.embed .shell::before,body.embed .shell::after{display:none}
                 <div class="sub2" style="margin-top:6px">Anything that looks like a password or key is never saved.</div></div>
               <div class="tile s12"><h5>HOW THE BRAIN WORKS</h5><div class="sub2" id="brHow"></div>
                 <div class="rowbtns"><button class="btn small" id="brClear">CLEAR CHAT HISTORY</button><button class="btn small" data-go="skills">SKILLS ›</button></div></div>
+              <div class="tile s12"><h5>BOOKMARKLETS <i>REAL ONES FOR YOUR BROWSER</i></h5>
+                <div class="sub2" style="margin-bottom:10px"><b>Drag</b> one onto your browser's bookmarks bar (⌘/Ctrl-Shift-B to show it) — or hit <b>Copy</b> and paste it as a new bookmark's URL. Then click it on any web page. Want a custom one? Ask in chat: “make a bookmarklet that…”.</div>
+                <div class="bmkGrid" id="bmkGrid"></div></div>
             </div>
           </div>
         </div>
@@ -3723,5 +3736,29 @@ setTimeout(()=>{ if(api||window.pywebview||(EMBED&&!window.parent.OS_PREVIEW)) r
 <div id="hud"><i></i><i></i><i></i><i></i><div class="scanl"></div></div>
 <div id="pdown"><div class="shade"></div><div class="pdring"></div><div class="pdmsg"></div></div>
 <script src="looks7.js"></script>
+<script>
+/* 7.7: real bookmarklets — drag to the bookmarks bar, or copy */
+(function(){
+  const LIB=[
+   {n:"Dark mode",d:"Invert the page's colours",c:"javascript:(function(){var d=document.documentElement;d.style.filter=d.style.filter?'':'invert(1) hue-rotate(180deg)';})();void 0"},
+   {n:"Pop out video",d:"Picture-in-picture the first video",c:"javascript:(function(){var v=document.querySelector('video');if(v&&v.requestPictureInPicture){v.requestPictureInPicture();}else{alert('No video here');}})();void 0"},
+   {n:"Set video speed",d:"Speed up or slow any video",c:"javascript:(function(){var v=document.querySelector('video');if(!v){alert('No video here');return;}var s=prompt('Playback speed? e.g. 2',v.playbackRate);if(s)v.playbackRate=parseFloat(s);})();void 0"},
+   {n:"Edit this page",d:"Type directly onto any page",c:"javascript:(function(){document.designMode=document.designMode==='on'?'off':'on';})();void 0"},
+   {n:"Count words",d:"Words & characters in your selection",c:"javascript:(function(){var s=(''+window.getSelection()).trim();alert(s?s.split(' ').filter(Boolean).length+' words, '+s.length+' characters':'Select some text first');})();void 0"},
+   {n:"Copy as link",d:"Copy title + URL as a Markdown link",c:"javascript:(function(){var t='['+document.title+']('+location.href+')';navigator.clipboard.writeText(t).then(function(){alert('Copied: '+t);});})();void 0"},
+   {n:"Show passwords",d:"Reveal password boxes on the page",c:"javascript:(function(){document.querySelectorAll('input[type=password]').forEach(function(i){i.type='text';});})();void 0"},
+   {n:"Unstick headers",d:"Free fixed/sticky bars that follow you",c:"javascript:(function(){document.querySelectorAll('*').forEach(function(e){var p=getComputedStyle(e).position;if(p==='fixed'||p==='sticky')e.style.position='static';});})();void 0"},
+   {n:"Save all images",d:"Download every image on the page",c:"javascript:(function(){document.querySelectorAll('img').forEach(function(im){try{var a=document.createElement('a');a.href=im.src;a.download='';document.body.appendChild(a);a.click();a.remove();}catch(e){}});})();void 0"},
+   {n:"QR of this page",d:"Big QR code of the current link",c:"javascript:(function(){window.open('https://api.qrserver.com/v1/create-qr-code/?size=320x320&data='+encodeURIComponent(location.href));})();void 0"}
+  ];
+  function esc(s){return String(s).replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));}
+  function render(){ const g=document.getElementById("bmkGrid"); if(!g||g.dataset.done) return; g.dataset.done="1";
+    g.innerHTML=LIB.map(m=>`<div class="bmkC"><div class="bi"><b>${esc(m.n)}</b><small>${esc(m.d)}</small></div><div class="brow"><a class="drag" href="${esc(m.c)}" title="Drag me onto your bookmarks bar" onclick="return false">⠿ Drag to install</a><button class="cp" data-c="${esc(m.c)}">Copy</button></div></div>`).join("");
+    g.querySelectorAll("button.cp").forEach(b=>b.onclick=async()=>{ try{ await navigator.clipboard.writeText(b.dataset.c); const o=b.textContent; b.textContent="Copied ✓"; setTimeout(()=>b.textContent=o,1300);}catch(e){ prompt("Copy this, then paste as a bookmark's URL:",b.dataset.c);} });
+  }
+  const nav=document.querySelector('[data-page="brain"]'); if(nav) nav.addEventListener("click",()=>setTimeout(render,50));
+  setTimeout(render,1200);
+})();
+</script>
 </body>
 </html>
