@@ -218,6 +218,76 @@ def vinted_research(query, target_profit=8):
             f"Heads up: this is a rough read off current listings, not sold prices.")
 
 
+# ---- trend / opportunity finder ---------------------------------------------
+TREND_BASKETS = {
+    "sneakers": ["nike tn", "jordan 1", "air max 95", "yeezy", "new balance 550", "adidas samba", "salomon xt-6"],
+    "menswear": ["stone island", "the north face jacket", "carhartt jacket", "ralph lauren jumper",
+                 "nike tech fleece", "corteiz", "trapstar", "arc'teryx"],
+    "womenswear": ["lululemon leggings", "north face puffer", "uggs", "zara dress",
+                   "brandy melville", "adanola", "gymshark"],
+    "y2k": ["ed hardy", "von dutch", "juicy couture", "true religion jeans", "evisu", "affliction"],
+    "tech": ["airpods pro", "nintendo switch", "kindle", "gopro", "ipad", "apple watch"],
+    "designer": ["moncler", "canada goose", "burberry", "cp company", "palm angels", "amiri"],
+}
+_ALL_BASKET = "sneakers"
+
+@tool("RESELL IDEAS: find what's worth flipping right now. Scans popular reselling niches on Vinted, "
+      "reads live demand (how many people are liking listings) and typical prices, and ranks the best "
+      "things to buy-low-sell-high. Use for 'what should I sell', 'what's trending', 'what's hot to flip', "
+      "'good reselling ideas'.",
+      {"category": ("string", "Which niche: sneakers, menswear, womenswear, y2k, tech, or designer "
+                    "(optional — defaults to sneakers). Or pass your own thing to gauge, e.g. 'football shirts'.", False)})
+def resell_ideas(category=""):
+    import statistics
+    cat = (category or "").strip().lower()
+    if cat in TREND_BASKETS:
+        keywords, label = TREND_BASKETS[cat], cat
+    elif cat:
+        keywords, label = [cat], cat          # user named their own thing to gauge
+    else:
+        keywords, label = TREND_BASKETS[_ALL_BASKET], _ALL_BASKET
+    sess = _session()
+    rows = []
+    for kw in keywords:
+        try:
+            items = search(kw, None, per_page=25, session=sess)
+        except Exception:
+            continue
+        prices = sorted([it["price"] for it in items if it["price"]])
+        if len(prices) < 4:
+            continue
+        med = statistics.median(prices)
+        avg_fav = sum(it["fav"] for it in items) / len(items)
+        rows.append({"kw": kw, "med": med, "fav": avg_fav, "n": len(prices)})
+        time.sleep(0.6)                        # be gentle on Vinted
+    if not rows:
+        return f"Couldn't read Vinted just now, {_title()} — give it a minute and try again."
+    # score = demand, but nudge toward items with enough value to be worth the effort
+    for r in rows:
+        r["hot"] = "🔥 hot" if r["fav"] >= 10 else "steady" if r["fav"] >= 4 else "slow"
+        r["buy_under"] = max(0.0, r["med"] - 8 - 3)        # ~£8 profit after ~£3 postage
+        r["score"] = r["fav"] * (1 if r["med"] >= 12 else 0.5)
+    rows.sort(key=lambda r: r["score"], reverse=True)
+    top = rows[:6]
+    card = [f"{r['kw'].title()} — usual £{r['med']:.0f}, {r['hot']} (~{r['fav']:.0f}♥), buy under £{r['buy_under']:.0f}"
+            for r in top]
+    try:
+        from .holo import emit_card
+        emit_card("points", f"Flip ideas: {label}", items=card)
+    except Exception:
+        pass
+    best = top[0]
+    lines = [f"Best flip bets in {label} right now, {_title()} (ranked by how hard people are liking listings):", ""]
+    for i, r in enumerate(top, 1):
+        lines.append(f"{i}. {r['kw'].title()} — usually ~£{r['med']:.0f}, demand {r['hot']} "
+                     f"(~{r['fav']:.0f} likes/listing). Buy under £{r['buy_under']:.0f} to clear ~£8.")
+    lines.append("")
+    lines.append(f"Top pick: {best['kw'].title()}. Want me to watch it for deals? Just say "
+                 f"\"track {best['kw']} at 70%\".")
+    lines.append("(Demand is read off current listings' likes, not confirmed sold prices — treat as a steer.)")
+    return chr(10).join(lines)
+
+
 class VintedWatcher:
     """Background: polls each saved search and alerts on genuinely new listings. Never buys."""
 

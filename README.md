@@ -1,5 +1,11 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.20: flip-idea finder (what's worth selling)
+ORION can now tell you *what to sell*, not just track things you already picked. Ask "what should I sell?" or "what's trending to flip?" and it scans popular reselling niches on Vinted, reads live demand (how hard people are liking listings) and typical prices, and ranks the best buy-low-sell-high bets with a "buy under £X" target.
+- Niches: sneakers, menswear, womenswear, y2k, tech, designer — or name your own ("football shirts").
+- Each idea shows usual price, demand (🔥 hot / steady / slow), and the max to pay for ~£8 profit.
+- Offers to start a deal-watch on the top pick in one tap.
+
 ## 7.19: deal-tracking watches (sneakers etc.)
 Vinted watches can now spot a **deal**, not just a new listing. Set one with a deal threshold and ORION learns the item's usual price and only pings you when one's listed well under it:
 - "track Jordan 1 Mids and alert me at 70% of the usual price" → ORION watches, learns the going rate, and pings you when a bargain appears ("£24 — 40% under the usual £40").
