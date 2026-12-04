@@ -1,5 +1,13 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.6: the phone app is now ORION OS
+The whole phone app has been rebuilt as its own little **operating system**:
+- **Lock screen** — big clock, the ORION orb, your status; swipe up (or tap) to open.
+- **Home screen** — a grid of app icons, one per feature (Today, Talk, Plan, Jobs, PC, Streams, Money, Study, Automate, Gaming, Skills, Brain, Local, Health, Bookmarklets, Settings), with a dock for the ones you use most.
+- **Apps** open full-screen with a title bar and a Home button. Every existing feature is still here — nothing lost, just a proper OS feel. Prefer the old layout? Settings → *ORION OS home screen* turns it off for classic tabs.
+
+**Bookmarklets (new).** A little app for saving JavaScript snippets you run with a tap — like old Safari bookmarklets. They run in a safe sandbox on the phone (great for quick tools and testing code; they can't touch other apps or sites — phones don't allow that). Comes with a couple of examples (dice roll, tip splitter).
+
 ## 7.5: reselling tools + a smarter Root
 **Reselling (new Ventures tools) — for flipping on Vinted.**
 - **Vinted watch** — set a search ("north face puffer under £20") and ORION pings your phone the moment a match is listed, with the link. It *alerts*, it never buys — ORION won't spend your money unattended, and auto-checkout bots are what get accounts banned.
