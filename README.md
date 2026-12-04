@@ -1,5 +1,11 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.14: edge-to-edge (Dynamic Island reaches the camera)
+- The app now draws **edge-to-edge, under the camera cutout**, so the Dynamic Island can sit right around the hole-punch like a real iPhone.
+- The island **Height** slider now goes all the way to the top (0).
+
+**Needs a reinstall** (native change). Set the Height to 0 in Settings → Dynamic Island to tuck it around the camera.
+
 ## 7.13: page-swipe fix + Spotlight search + polish
 - **Fixed:** swiping between home pages no longer opens an app (Jobs etc.) — the old tab-swipe is off in ORION OS, so the pages own left/right swipes, and a tap during a swipe is ignored.
 - **Spotlight-style search:** tap the **Search** pill above the dock, type, and every app (ORION + your phone apps) filters instantly — tap to open.

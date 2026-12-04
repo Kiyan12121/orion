@@ -2150,7 +2150,7 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
           row("🔋","#34c759","Show battery",sw("di_batt","1")),
           row("🔄","#007aff","Cycle info",sw("di_glance","1")),
           row("🧭","#00c7be","Position",`<span class="seg" id="setPos"><b data-pos="left" class="${pos==="left"?"on":""}">Left</b><b data-pos="center" class="${pos==="center"?"on":""}">Centre</b><b data-pos="right" class="${pos==="right"?"on":""}">Right</b></span>`),
-          row("↕️","#5ac8fa","Height",`<input type="range" id="setY" min="2" max="80" value="${g("di_y","6")}">`),
+          row("↕️","#5ac8fa","Height",`<input type="range" id="setY" min="0" max="90" value="${g("di_y","6")}">`),
           row("🟢","#30d158",'Floating island<small>Stays over other apps</small>',sw("island","0"))])
       + sec("Sounds & Haptics",[
           row("📳","#ff2d55","Haptics",sw("haptics","1")),

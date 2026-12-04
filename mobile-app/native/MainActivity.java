@@ -15,6 +15,17 @@ public class MainActivity extends BridgeActivity {
         try {   // let ORION's voice play without a tap first (needed when a call opens the app)
             getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
         } catch (Exception ignored) { }
+        try {   // edge-to-edge so the ORION OS home + Dynamic Island draw right up under the camera cutout
+            android.view.Window w = getWindow();
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(w, false);
+            w.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+            w.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+            if (Build.VERSION.SDK_INT >= 28) {
+                android.view.WindowManager.LayoutParams lp = w.getAttributes();
+                lp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                w.setAttributes(lp);
+            }
+        } catch (Exception ignored) { }
         wakeForCall(getIntent());
     }
 
