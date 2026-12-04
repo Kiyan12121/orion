@@ -1,5 +1,14 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.9: Dynamic Island, always on (DynamicSpot-style)
+The Dynamic Island now stays up all the time and does a lot more:
+- **Idle:** quietly cycles through the time, battery, PC status, your TikTok 7-day change, this month's money and revision.
+- **Live states:** charging (with %), game mode, on a call, working on a job, and when you're live.
+- **Tap to expand:** opens a card with quick actions (Listen, Game mode, Torch, Talk), a media strip (⏮ ⏯ ⏭ for your PC), and live glance chips. Tap away to collapse.
+- Battery/charging comes straight from the phone; everything else from ORION.
+
+(Web-only update — it arrives by itself next time you open ORION, no reinstall.)
+
 ## 7.8: ORION as your phone's home screen (launcher) + Dynamic Island + Control Centre
 ORION can now **replace your Samsung home screen**. Set it as your default Home (Android asks which launcher to use) and ORION's home becomes your phone's home.
 - **Your real apps** sit on the ORION home under “Your apps”, with their real icons — tap to open any of them. The ORION feature apps stay up top.

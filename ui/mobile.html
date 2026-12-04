@@ -478,12 +478,26 @@ body.osmode.inapp .view{padding:12px 16px calc(28px + env(safe-area-inset-bottom
 .mkout.show{display:block}
 .mkout.err{color:#ff9fb6;border-color:rgba(255,120,150,.4)}
 /* ===== 7.8 Dynamic Island + Control Centre + real apps ===== */
-#di{position:fixed;top:calc(9px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:52;display:none;align-items:center;gap:9px;max-width:86vw;height:34px;padding:0 15px;border-radius:19px;background:#000;border:1px solid rgba(255,255,255,.1);color:#fff;font:600 12.5px var(--ui);box-shadow:0 7px 22px rgba(0,0,0,.6)}
+#di{position:fixed;top:calc(9px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:52;display:none;flex-direction:column;max-width:88vw;border-radius:19px;background:#000;border:1px solid rgba(255,255,255,.1);color:#fff;font:600 12.5px var(--ui);box-shadow:0 7px 22px rgba(0,0,0,.6);cursor:pointer;overflow:hidden;transition:border-radius .28s,max-width .28s}
 body.osmode #di.on{display:flex}
+#di .diBar{display:flex;align-items:center;gap:9px;height:34px;padding:0 15px}
 #di .dot{width:8px;height:8px;border-radius:50%;background:var(--a);box-shadow:0 0 9px var(--a);flex:none;animation:pulse 2s ease-in-out infinite}
 #di.live .dot{background:#ff4d6a;box-shadow:0 0 9px #ff4d6a}
-#di b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-#di small{color:var(--a2);font-weight:700;letter-spacing:.02em}
+#di b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;max-width:60vw}
+#di .diR{margin-left:auto;color:var(--a2);font-weight:700;font-size:12px;white-space:nowrap;padding-left:6px}
+#di .diX{display:none;padding:2px 14px 12px}
+#di.exp{max-width:92vw;width:340px;border-radius:24px}
+#di.exp .diX{display:block}
+#di.exp b{max-width:76vw}
+.diCtx{font:600 13px var(--ui);color:#fff;margin:2px 2px 2px}
+.diXrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.diXrow button{background:rgba(255,255,255,.08);border:1px solid var(--line);color:#fff;border-radius:13px;padding:10px 4px;font:600 10.5px var(--ui);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}
+.diXrow button em{font-size:19px;font-style:normal}
+.diXrow button:active{transform:scale(.93)}
+.diMedia{display:flex;align-items:center;justify-content:space-around;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08)}
+.diMedia button{background:none;border:0;color:#fff;font-size:21px;padding:6px 16px;cursor:pointer}
+.diGl{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.diGl span{background:rgba(var(--ar),.1);border:1px solid var(--edge);border-radius:10px;padding:5px 9px;font:600 11px var(--ui);color:var(--a2)}
 /* real apps on the home */
 .ohSec{font:700 11px var(--hud);letter-spacing:.24em;color:var(--dim);text-transform:uppercase;margin:26px 2px 14px;display:flex;align-items:center;gap:8px}
 .ohSec::after{content:"";flex:1;height:1px;background:var(--line)}
@@ -800,7 +814,7 @@ body.osmode #di.on{display:flex}
   </div>
   <div id="osdock"></div>
   <div id="osapp"><button class="bk" id="osBack"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Home</button><span class="ttl" id="osTtl">ORION</span><div class="act" id="osAct"></div></div>
-  <div id="di"><span class="dot"></span><b id="diT">ORION</b></div>
+  <div id="di"><div class="diBar"><span class="dot"></span><b id="diT">ORION</b><span class="diR" id="diR"></span></div><div class="diX" id="diX"></div></div>
   <div id="cc"><div class="ccs">
     <h4>Control Centre</h4>
     <div class="ccGrid">
@@ -1963,16 +1977,69 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
       if(apps.length){ try{ localStorage.setItem("orion_apps",JSON.stringify(apps)); }catch(e){} renderApps(apps); } }catch(e){}
   }
 
-  /* ---- Dynamic Island: ORION's live activity ---- */
-  function diTick(){ const di=$id("di"), t=$id("diT"); if(!di) return; let txt="",live=false,show=false;
-    try{ if(typeof Call!=="undefined"&&Call&&Call.on){ txt="On call with ORION"; live=true; show=true; } }catch(e){}
-    if(!show){ try{ if(typeof state!=="undefined"&&state&&state.job_running){ txt="Working — "+state.job_running; show=true; } }catch(e){} }
-    if(!show&&document.body.classList.contains("ghostpc")){ txt="Game mode · ORION hidden on PC"; show=true; }
-    di.classList.toggle("live",live);
-    di.classList.toggle("on",show&&osOn()&&!document.body.classList.contains("locked"));
-    if(show){ t.textContent=txt; di._go=txt.startsWith("Working")?"jobs":"chat"; }
+  /* ---- Dynamic Island: always on, DynamicSpot-style ---- */
+  const di=$id("di"), diT=$id("diT"), diR=$id("diR"), diX=$id("diX");
+  const BATT={level:null,charging:false};
+  try{ if(navigator.getBattery) navigator.getBattery().then(b=>{ const u=()=>{BATT.level=Math.round(b.level*100);BATT.charging=b.charging;}; u(); b.addEventListener("levelchange",u); b.addEventListener("chargingchange",u); }); }catch(e){}
+  function pcUp(){ try{ return typeof pcOnline!=="undefined"&&pcOnline; }catch(e){ return false; } }
+  function glText(id){ const el=$id(id); const v=el?el.textContent.trim():""; return (v&&v!=="–"&&v!=="—")?v:""; }
+  // priority state when something's happening, else null (idle)
+  function diState(){
+    try{ if(typeof Call!=="undefined"&&Call&&Call.on) return {k:"call",txt:"On call with ORION",live:true,go:"chat"}; }catch(e){}
+    try{ if(typeof state!=="undefined"&&state&&state.job_running) return {k:"job",txt:"Working — "+state.job_running,go:"jobs"}; }catch(e){}
+    if(document.body.classList.contains("ghostpc")) return {k:"game",txt:"Game mode",right:"ORION hidden",go:"home"};
+    if(glText("#msGo")==="■ END STREAM") return {k:"live",txt:"You're LIVE",live:true,go:"more:streams"};
+    if(BATT.charging&&BATT.level!=null) return {k:"charge",txt:"Charging",right:"⚡ "+BATT.level+"%",go:"home"};
+    return null;
   }
-  const di=$id("di"); if(di) di.onclick=()=>{ if(typeof go==="function") go(di._go||"chat"); };
+  let idleI=0;
+  function idleItems(){
+    const out=[]; const t=(function(){try{return title();}catch(e){return "sir";}})();
+    const now=new Date();
+    out.push({txt:"ORION",right:now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})});
+    out.push({txt:pcUp()?"All systems online":"PC offline · chat works",right:pcUp()?"●":""});
+    if(BATT.level!=null) out.push({txt:BATT.charging?"Charging":"Battery",right:(BATT.charging?"⚡ ":"")+BATT.level+"%"});
+    const tik=glText("#glTik"); if(tik) out.push({txt:"TikTok · 7d",right:tik});
+    const money=glText("#glMoney"); if(money) out.push({txt:"This month",right:money});
+    const study=glText("#glStudy"); if(study) out.push({txt:"Revision",right:study});
+    return out;
+  }
+  function diTick(){ if(!di) return;
+    if(!osOn()||document.body.classList.contains("locked")){ di.classList.remove("on","exp"); return; }
+    di.classList.add("on");
+    if(di.classList.contains("exp")) return;   // don't churn text while expanded
+    const s=diState();
+    if(s){ diT.textContent=s.txt; diR.textContent=s.right||""; di.classList.toggle("live",!!s.live); di._key=s.k; di._go=s.go||"chat"; }
+    else { const it=idleItems(); const x=it[idleI%it.length]; idleI++; diT.textContent=x.txt; diR.textContent=x.right||""; di.classList.remove("live"); di._key="idle"; di._go="chat"; }
+  }
+  function buildX(){ const s=diState(); const ctx=s?s.txt:"ORION";
+    let html=`<div class="diCtx">${(""+ctx).replace(/</g,'&lt;')}</div>`;
+    html+=`<div class="diXrow">`
+      +`<button data-dx="listen"><em>🎙️</em>Listen</button>`
+      +`<button data-dx="game"><em>🎮</em>Game</button>`
+      +`<button data-dx="torch"><em>🔦</em>Torch</button>`
+      +`<button data-dx="talk"><em>💬</em>Talk</button></div>`;
+    html+=`<div class="diMedia"><button data-dx="prev">⏮</button><button data-dx="play">⏯</button><button data-dx="next">⏭</button></div>`;
+    const chips=[]; const now=new Date();
+    chips.push(now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}));
+    if(BATT.level!=null) chips.push((BATT.charging?"⚡":"🔋")+" "+BATT.level+"%");
+    chips.push(pcUp()?"PC online":"PC offline");
+    const tik=glText("#glTik"); if(tik) chips.push("TikTok "+tik);
+    const money=glText("#glMoney"); if(money) chips.push("£ "+money);
+    html+=`<div class="diGl">`+chips.map(c=>`<span>${(""+c).replace(/</g,'&lt;')}</span>`).join("")+`</div>`;
+    diX.innerHTML=html;
+    diX.querySelectorAll("[data-dx]").forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); dxDo(b.dataset.dx); });
+  }
+  async function dxDo(k){ try{buzz(8);}catch(e){}
+    if(k==="talk"){ di.classList.remove("exp"); if(typeof go==="function") go("chat"); return; }
+    if(k==="listen"){ di.classList.remove("exp"); if(typeof go==="function") go("chat"); setTimeout(()=>{ const m=$id("mic"); m&&m.click(); },250); return; }
+    if(k==="torch"){ window.__torch=!window.__torch; if(Native&&Native.torch){ Native.torch({on:window.__torch}).then(()=>toast(window.__torch?"Torch on":"Torch off")).catch(()=>{window.__torch=false;toast("Torch unavailable.");}); } else { window.__torch=false; toast("Install the ORION app for the torch."); } return; }
+    if(k==="game"){ try{ await api("/api/action",{action:"gaming"}); toast("Game mode toggled."); }catch(e){ toast("Needs your PC online."); } return; }
+    if(["prev","next","play"].indexOf(k)>=0){ try{ await api("/api/action",{action:k}); }catch(e){ toast("Needs your PC online."); } return; }
+  }
+  if(di){ di.addEventListener("click",()=>{ const wasExp=di.classList.contains("exp"); if(!wasExp){ buildX(); di.classList.add("exp"); } else { di.classList.remove("exp"); } });
+    document.addEventListener("click",e=>{ if(di.classList.contains("exp")&&!di.contains(e.target)) di.classList.remove("exp"); },true);
+  }
 
   /* ---- Control Centre ---- */
   const cc=$id("cc"); let torchOn=false, dimOn=false;
@@ -1999,7 +2066,8 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
   document.addEventListener("touchend",e=>{ if(ty!=null){ const y=(e.changedTouches[0]||{}).clientY; if(y-ty>50) openCC(); ty=null; } },{passive:true});
 
   loadRealApps(); diTick();
-  setInterval(diTick,4000);
+  setInterval(diTick,3000);
+  try{ new MutationObserver(()=>diTick()).observe(document.body,{attributes:true,attributeFilter:["class"]}); }catch(e){}
   document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ diTick(); loadRealApps(); } });
 })();
 </script>
