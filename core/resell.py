@@ -104,23 +104,29 @@ def _fmt(it):
     return " · ".join(bits)
 
 
-@tool("VINTED WATCH: set a saved search so ORION pings your phone when a matching item is newly listed (for reselling). "
-      "It alerts you with the link — it never buys anything.",
-      {"query": ("string", "What to look for, e.g. 'nike tech fleece'", True),
-       "max_price": ("number", "Only alert items at or under this price in £ (optional)", False),
-       "label": ("string", "A short name for this search (optional)", False)})
-def vinted_watch(query, max_price=0, label=""):
+@tool("VINTED WATCH: track an item (sneakers, jackets, anything) and get pinged for new listings — or only for DEALS. "
+      "Set deal_under to, say, 70 and ORION learns the item's usual price and only alerts when one's listed at or "
+      "under 70% of it (a flip). It never buys anything.",
+      {"query": ("string", "What to track, e.g. 'jordan 1 mid' or 'nike tech fleece'", True),
+       "max_price": ("number", "Only alert at or under this price in £ (optional)", False),
+       "deal_under": ("number", "Only alert when it's this %% (or less) of the usual price, e.g. 70 (optional)", False),
+       "label": ("string", "A short name for this watch (optional)", False)})
+def vinted_watch(query, max_price=0, deal_under=0, label=""):
     if not (query or "").strip():
         return "ERROR: tell me what to watch for."
     d = _load()
     if len(d["watches"]) >= MAX_WATCHES:
-        return f"You've already got {MAX_WATCHES} Vinted searches running, {_title()} — remove one first."
+        return f"You've already got {MAX_WATCHES} Vinted watches running, {_title()} — remove one first."
     w = {"id": uuid.uuid4().hex[:5], "query": query.strip()[:80], "price_to": float(max_price) or None,
+         "under": float(deal_under) or None, "typical": None, "hist": [],
          "label": (label or query).strip()[:40], "seen": [], "added": time.time(), "baselined": False}
     d["watches"].append(w)
     _save(d)
+    if w["under"]:
+        return (f"Tracking \"{w['query']}\" for deals — I'll learn the usual price and ping you when one's listed at "
+                f"{w['under']:.0f}% of it or less, {_title()}.")
     cap = f" under £{w['price_to']:.0f}" if w["price_to"] else ""
-    return f"Watching Vinted for \"{w['query']}\"{cap}. I'll ping your phone the second one's listed, {_title()}."
+    return f"Watching Vinted for \"{w['query']}\"{cap}. I'll ping you the second one's listed, {_title()}."
 
 
 @tool("List your Vinted saved searches.")
@@ -128,8 +134,14 @@ def vinted_watches():
     d = _load()
     if not d["watches"]:
         return "No Vinted searches yet. Say e.g. 'watch Vinted for north face puffer under £20'."
-    return "Vinted searches: " + "; ".join(
-        f"{w['label']}" + (f" (≤£{w['price_to']:.0f})" if w.get("price_to") else "") for w in d["watches"])
+    parts = []
+    for w in d["watches"]:
+        extra = []
+        if w.get("under"): extra.append(f"deals ≤{w['under']:.0f}% of usual")
+        if w.get("price_to"): extra.append(f"≤£{w['price_to']:.0f}")
+        if w.get("typical"): extra.append(f"usual ~£{w['typical']:.0f}")
+        parts.append(w["label"] + (f" ({', '.join(extra)})" if extra else ""))
+    return "Vinted watches: " + "; ".join(parts)
 
 
 @tool("Stop a Vinted saved search.", {"which": ("string", "The search name or id to remove", True)})
@@ -233,20 +245,47 @@ class VintedWatcher:
             time.sleep(self._poll())
 
     def _check(self, w, sess):
+        import statistics
         try:
-            items = search(w["query"], w.get("price_to"), per_page=20, session=sess)
+            items = search(w["query"], None, per_page=25, session=sess)
         except Exception:
             return False
+        prices = sorted([it["price"] for it in items if it["price"] is not None])
+        if prices:
+            w["typical"] = round(statistics.median(prices), 2)
+            today = time.strftime("%Y-%m-%d")
+            hist = w.get("hist", [])
+            if hist and hist[-1][0] == today:
+                hist[-1][1] = w["typical"]
+            else:
+                hist.append([today, w["typical"]])
+            w["hist"] = hist[-30:]
         seen = set(w.get("seen", []))
         fresh = [it for it in items if it["id"] not in seen]
         w["seen"] = ([it["id"] for it in items] + list(seen))[:200]
         if not w.get("baselined"):
             w["baselined"] = True            # first pass just records what's already there
             return True
-        for it in fresh[:3]:                 # cap alerts so one busy search can't spam
-            self.emit("card", kind="points", title="Vinted find", items=[_fmt(it), it["url"]],
+        typ = w.get("typical")
+        thresh = w.get("price_to")
+        if w.get("under") and typ:
+            t2 = typ * float(w["under"]) / 100.0
+            thresh = min(thresh, t2) if thresh is not None else t2
+        alerts = 0
+        for it in fresh:
+            if alerts >= 3:
+                break
+            if thresh is not None and (it["price"] is None or it["price"] > thresh):
+                continue                     # a deal/max watch: skip anything that isn't a bargain
+            deal = ""
+            if typ and it["price"] is not None and it["price"] < typ:
+                off = round((1 - it["price"] / typ) * 100)
+                if off >= 15:
+                    deal = f" — {off}% under the usual £{typ:.0f}"
+            self.emit("card", kind="points", title="Vinted find", items=[_fmt(it) + deal, it["url"]],
                       actions=[{"label": "Open on Vinted", "url": it["url"]}])
-            self.notify(f"Vinted — {w['label']}: {_fmt(it)}  {it['url']}", True)
+            self.notify(f"Vinted — {w['label']}: {_fmt(it)}{deal}  {it['url']}", True)
+            alerts += 1
         return True
 
 

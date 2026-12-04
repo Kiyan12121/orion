@@ -1,5 +1,11 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.19: deal-tracking watches (sneakers etc.)
+Vinted watches can now spot a **deal**, not just a new listing. Set one with a deal threshold and ORION learns the item's usual price and only pings you when one's listed well under it:
+- "track Jordan 1 Mids and alert me at 70% of the usual price" → ORION watches, learns the going rate, and pings you when a bargain appears ("£24 — 40% under the usual £40").
+- Works for anything — sneakers, jackets, tech. Plain watches (no threshold) still alert every new listing.
+- Your watch list now shows each item's learned "usual" price.
+
 ## 7.18: Telegram link
 Link ORION to Telegram (free): make a bot with @BotFather, tell ORION "set up telegram" and paste the token, then press Start in your bot. After that:
 - **ORION pings your Telegram** with the same alerts it sends your phone (Vinted finds, jobs done, reminders).

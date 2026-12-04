@@ -79,7 +79,7 @@ GROUPS = {
                 "flips_export", "postage_estimate"},
                r"vinted|resell|re-?sell|flip|flipping|snipe|sniper|bought .* for|sold .* for|in stock|depop|ebay|thrift|car ?boot|"
                r"worth (flipping|it)|how much (is|could|would)|price check|what.s .* worth|popular|in demand|sells? for|going for|profit on|"
-               r"budget|listing|write .* (listing|description)|postage|shipping|export|dashboard|report|margin|net profit|how much (have|did) i (make|made)"),
+               r"budget|listing|write .* (listing|description)|postage|shipping|export|dashboard|report|margin|net profit|how much (have|did) i (make|made)|track|deal|sneaker|trainers|shoes|jordan|watch for|keep an eye|alert me"),
     "automation": ({"automation_add", "automation_list", "automation_remove", "automation_budget", "routine_add", "routine_list"},
                    r"when(ever)? i |every time|automat|whenever|if i (open|close|start|haven)|rule|trigger|routine"),
     "computer": ({"type_text", "press_keys", "mouse_click", "scroll", "read_screen", "find_on_screen",
