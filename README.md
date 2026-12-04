@@ -1,5 +1,18 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.17: reselling pro pack
+A batch of reselling upgrades (ask ORION, or say them by voice):
+- **Net-margin profit:** marking a flip sold now auto-deducts postage/fees and shows your net £ and margin % (Vinted takes nothing from sellers, so usually just postage).
+- **£10 budget tracker:** ORION warns when a buy would put you over your budget and always shows what's left. Change it with "set my reselling budget to £X".
+- **AI listing writer:** "write me a Vinted listing for a Nike tech fleece" → a ready title + description + suggested price to paste (ORION never posts to Vinted for you).
+- **Flips dashboard:** "flips report" → total profit, average margin, this week/month, best flip, as a chart.
+- **CSV export:** "export my flips" → Documents/ORION/flips.csv for accounting or your parents.
+- **UK postage estimator:** "postage for a small parcel" → a rough price to factor into a flip.
+
+Already there from before: live Vinted auto-refresh + phone alerts, price/worth check, mark-as-sold, dark themes, cloud backup. Not building: auto-posting to Vinted (against their rules / needs your account — I draft, you post).
+
+(Web + logic — self-updates; no reinstall.)
+
 ## 7.16: fixed the mic freeze
 The app could freeze when using the microphone if "Hey ORION" was on — the wake-word listener kept the mic open, so the chat mic/calls couldn't get it and hung. Fixes:
 - Pausing the wake-word now **fully releases the microphone** (and restarts it afterwards), so the chat mic and calls always get it.

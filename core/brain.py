@@ -74,9 +74,11 @@ GROUPS = {
     "lookup": ({"define", "currency_convert", "holidays_next", "domain_check", "web_archive"}, r"defin|meaning of|what does .* mean|synonym|convert|exchange rate|in (gbp|usd|eur|£|\$)|how much is|bank holiday|holiday|days off|domain|\.co\.uk|\.com\b|is .* (taken|available)|wayback|archived|old version of"),
     "balance": ({"week_balance", "focus_start", "exam_add"}, r"balance|my week|this week|how much (have i|did i) (play|game|revis|stream)|too much|revis|wasted"),
     "resell": ({"vinted_watch", "vinted_watches", "vinted_unwatch", "vinted_now", "vinted_research",
-                "flip_add", "flip_sold", "flips_summary"},
+                "flip_add", "flip_sold", "flips_summary", "resell_budget", "listing_draft", "flips_report",
+                "flips_export", "postage_estimate"},
                r"vinted|resell|re-?sell|flip|flipping|snipe|sniper|bought .* for|sold .* for|in stock|depop|ebay|thrift|car ?boot|"
-               r"worth (flipping|it)|how much (is|could|would)|price check|what.s .* worth|popular|in demand|sells? for|going for|profit on"),
+               r"worth (flipping|it)|how much (is|could|would)|price check|what.s .* worth|popular|in demand|sells? for|going for|profit on|"
+               r"budget|listing|write .* (listing|description)|postage|shipping|export|dashboard|report|margin|net profit|how much (have|did) i (make|made)"),
     "automation": ({"automation_add", "automation_list", "automation_remove", "automation_budget", "routine_add", "routine_list"},
                    r"when(ever)? i |every time|automat|whenever|if i (open|close|start|haven)|rule|trigger|routine"),
     "computer": ({"type_text", "press_keys", "mouse_click", "scroll", "read_screen", "find_on_screen",

@@ -261,7 +261,7 @@ def flip_add(item, cost, where=""):
         return "ERROR: give me the item and what you paid."
     d = _load()
     f = {"id": uuid.uuid4().hex[:5], "item": item.strip()[:60], "cost": round(float(cost), 2),
-         "where": (where or "").strip()[:30], "bought": time.strftime("%Y-%m-%d"), "sold": None, "sale": None, "fees": 0}
+         "where": (where or "").strip()[:30], "bought": time.strftime("%Y-%m-%d"), "sold": None, "sale": None, "fees": 0, "ship": 0}
     d["flips"].append(f)
     _save(d)
     try:
@@ -269,15 +269,26 @@ def flip_add(item, cost, where=""):
         expense_add("Reselling", f["cost"], f"Bought {f['item']}")
     except Exception:
         pass
-    n = len([x for x in d["flips"] if not x["sold"]])
-    return f"Logged: bought {f['item']} for £{f['cost']:.2f}. You've got {n} item(s) in stock to sell, {_title()}."
+    stock = [x for x in d["flips"] if not x["sold"]]
+    cfg = CTX.get("config", {})
+    budget = float(cfg.get("resell_budget", 10) or 10)
+    tied = sum(x["cost"] for x in stock)
+    left = budget - tied
+    msg = f"Logged: bought {f['item']} for £{f['cost']:.2f}. {len(stock)} item(s) in stock."
+    if left < 0:
+        msg += f" ⚠ That's £{-left:.2f} over your £{budget:.0f} budget, {_title()} — sell something before buying more."
+    else:
+        msg += f" £{left:.2f} of your £{budget:.0f} budget left."
+    return msg
 
 
-@tool("RESELL: mark a flip as SOLD. Records your profit and adds it to your reselling money.",
+@tool("RESELL: mark a flip as SOLD. Auto-works out net profit after fees + postage and your margin, and adds it to your money. "
+      "(On Vinted the seller pays no fee — the buyer does — so usually just your postage comes off.)",
       {"item": ("string", "Which item (name or id)", True),
        "price": ("number", "What it sold for in £", True),
-       "fees": ("number", "Platform/postage fees in £ (optional)", False)})
-def flip_sold(item, price, fees=0):
+       "fees": ("number", "Any selling fee in £ (0 on Vinted) (optional)", False),
+       "ship": ("number", "Postage you paid in £ (optional)", False)})
+def flip_sold(item, price, fees=0, ship=0):
     d = _load()
     q = (item or "").lower().strip()
     match = next((f for f in d["flips"] if not f["sold"] and (q in f["item"].lower() or q == f["id"])), None)
@@ -286,18 +297,22 @@ def flip_sold(item, price, fees=0):
     match["sold"] = time.strftime("%Y-%m-%d")
     match["sale"] = round(float(price), 2)
     match["fees"] = round(float(fees) or 0, 2)
+    match["ship"] = round(float(ship) or 0, 2)
     _save(d)
-    profit = match["sale"] - match["cost"] - match["fees"]
+    out = match["fees"] + match["ship"]
+    net = match["sale"] - match["cost"] - out
+    roi = (net / (match["cost"] + out) * 100) if (match["cost"] + out) > 0 else 0
     try:
         from .ventures import earn_add
         earn_add("Reselling", match["sale"], f"Sold {match['item']}")
-        if match["fees"]:
+        if out:
             from .ceo import expense_add
-            expense_add("Reselling", match["fees"], f"Fees on {match['item']}")
+            expense_add("Reselling", out, f"Fees/postage on {match['item']}")
     except Exception:
         pass
-    verdict = "nice flip" if profit > 0 else "about even" if profit == 0 else "small loss on that one"
-    return f"Sold {match['item']} for £{match['sale']:.2f} — profit £{profit:.2f} ({verdict}), {_title()}."
+    verdict = "nice flip" if net > 0 else "about even" if net == 0 else "small loss on that one"
+    extra = f" (after £{out:.2f} fees/postage)" if out else ""
+    return f"Sold {match['item']} for £{match['sale']:.2f}{extra} — net £{net:.2f}, {roi:+.0f}% margin ({verdict}), {_title()}."
 
 
 @tool("RESELL: your flips — what's in stock, what you've sold, and total reselling profit. Shows a card.")
@@ -309,9 +324,20 @@ def flips_summary():
     stock = [f for f in flips if not f["sold"]]
     sold = [f for f in flips if f["sold"]]
     spent_stock = sum(f["cost"] for f in stock)
-    profit = sum(f["sale"] - f["cost"] - f["fees"] for f in sold)
+    def _net(f): return f["sale"] - f["cost"] - f.get("fees", 0) - f.get("ship", 0)
+    profit = sum(_net(f) for f in sold)
+    month = time.strftime("%Y-%m")
+    mprofit = sum(_net(f) for f in sold if (f.get("sold") or "").startswith(month))
+    margins = [(_net(f) / (f["cost"] + f.get("fees", 0) + f.get("ship", 0)) * 100)
+               for f in sold if (f["cost"] + f.get("fees", 0) + f.get("ship", 0)) > 0]
+    avg = sum(margins) / len(margins) if margins else 0
+    cfg = CTX.get("config", {})
+    budget = float(cfg.get("resell_budget", 10) or 10)
+    left = budget - spent_stock
     items = [f"In stock: {len(stock)} item(s), £{spent_stock:.2f} tied up",
-             f"Sold: {len(sold)} item(s)", f"Total reselling profit: £{profit:.2f}"]
+             f"Budget: £{left:.2f} of £{budget:.0f} left",
+             f"Sold: {len(sold)} · profit £{profit:.2f} (avg {avg:+.0f}% margin)",
+             f"This month: £{mprofit:.2f}"]
     if stock:
         items.append("To sell: " + ", ".join(f["item"] for f in stock[:5]))
     try:
@@ -320,3 +346,132 @@ def flips_summary():
     except Exception:
         pass
     return " | ".join(items)
+
+
+@tool("RESELL: set or show your buying budget (how much you'll tie up in stock at once). "
+      "Say an amount to set it, or nothing to check what's left.",
+      {"amount": ("number", "New budget in £ (optional)", False)})
+def resell_budget(amount=0):
+    cfg = CTX.get("config", {})
+    if amount and float(amount) > 0:
+        cfg["resell_budget"] = round(float(amount), 2)
+        try:
+            from . import config as config_mod
+            config_mod.save(cfg)
+        except Exception:
+            pass
+    budget = float(cfg.get("resell_budget", 10) or 10)
+    d = _load()
+    tied = sum(f["cost"] for f in d["flips"] if not f["sold"])
+    left = budget - tied
+    return (f"Reselling budget: £{budget:.2f}. You've £{tied:.2f} tied up in stock, so £{left:.2f} left to spend"
+            + ("." if left >= 0 else f" — you're £{-left:.2f} over, {_title()}."))
+
+
+@tool("RESELL: write a ready-to-paste Vinted listing (title + description) and suggest a price from what similar items sell for. "
+      "ORION does NOT post it — you paste it into Vinted yourself.",
+      {"item": ("string", "What it is, e.g. 'Nike tech fleece'", True),
+       "brand": ("string", "Brand (optional)", False), "size": ("string", "Size (optional)", False),
+       "condition": ("string", "Condition, e.g. 'worn twice, like new' (optional)", False),
+       "notes": ("string", "Anything else — colour, flaws, bought-for (optional)", False)})
+def listing_draft(item, brand="", size="", condition="", notes=""):
+    import statistics
+    price = None
+    try:
+        items = search(f"{brand} {item}".strip(), None, per_page=40)
+        ps = sorted(x["price"] for x in items if x["price"])
+        if len(ps) >= 3:
+            price = statistics.median(ps)
+    except Exception:
+        pass
+    title = " ".join(x for x in [brand, item, size and f"size {size}"] if x).strip()[:70]
+    cond = condition or "Good used condition"
+    lines = [f"{brand + ' ' if brand else ''}{item}".strip() + (f" — size {size}" if size else ""),
+             f"Condition: {cond}."]
+    if notes:
+        lines.append(notes)
+    lines += ["Smoke-free home. Bundle with my other items to save on postage!",
+              "Fast dispatch. Any questions, just ask 😊"]
+    tags = " ".join("#" + w.lower() for w in (brand + " " + item).split() if len(w) > 2)[:120]
+    nl = chr(10)
+    out = "TITLE:" + nl + title + nl + nl + "DESCRIPTION:" + nl + nl.join(lines)
+    if tags:
+        out += nl + nl + tags
+    if price:
+        out += nl + nl + ("SUGGESTED PRICE: around £%.0f (typical Vinted price for similar — list a touch higher to leave room for offers)." % price)
+    else:
+        out += nl + nl + "(Couldn't fetch a price — use 'what's X worth' once you're online.)"
+    out += nl + nl + "Copy this into a new Vinted listing — I don't post it for you."
+    return out
+
+
+@tool("RESELL: flips dashboard — total profit, average margin, this week/month, best flip, as a chart card.")
+def flips_report():
+    d = _load()
+    sold = [f for f in d["flips"] if f["sold"]]
+    if not sold:
+        return "No sold flips yet to report on, {t}.".format(t=_title())
+    def _net(f): return f["sale"] - f["cost"] - f.get("fees", 0) - f.get("ship", 0)
+    import datetime as dt
+    today = dt.date.today()
+    wk = (today - dt.timedelta(days=7)).isoformat()
+    mn = time.strftime("%Y-%m")
+    total = sum(_net(f) for f in sold)
+    week = sum(_net(f) for f in sold if (f.get("sold") or "") >= wk)
+    month = sum(_net(f) for f in sold if (f.get("sold") or "").startswith(mn))
+    margins = [(_net(f) / (f["cost"] + f.get("fees", 0) + f.get("ship", 0)) * 100)
+               for f in sold if (f["cost"] + f.get("fees", 0) + f.get("ship", 0)) > 0]
+    avg = sum(margins) / len(margins) if margins else 0
+    best = max(sold, key=_net)
+    items = [f"Total: £{total:.2f} from {len(sold)} flips", f"Avg margin: {avg:+.0f}%",
+             f"This week: £{week:.2f} · this month: £{month:.2f}",
+             f"Best: {best['item']} (£{_net(best):.2f})"]
+    try:
+        from .holo import emit_card
+        recent = sorted(sold, key=lambda f: f.get("sold") or "")[-8:]
+        emit_card("chart", "Flip profit", items=items,
+                  text=f"Net profit per flip (last {len(recent)}).",
+                  points=[[f["item"][:10], round(_net(f), 2)] for f in recent])
+    except Exception:
+        pass
+    return " | ".join(items)
+
+
+@tool("RESELL: export all your flips to a CSV file (for accounting or to show your parents).")
+def flips_export():
+    import csv
+    d = _load()
+    flips = d["flips"]
+    if not flips:
+        return "No flips to export yet."
+    folder = os.path.join(os.path.expanduser("~"), "Documents", "ORION")
+    try:
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, "flips.csv")
+        with open(path, "w", newline="", encoding="utf-8") as fh:
+            w = csv.writer(fh)
+            w.writerow(["item", "bought", "cost", "where", "sold", "sale", "fees", "postage", "net"])
+            for f in flips:
+                net = (f["sale"] - f["cost"] - f.get("fees", 0) - f.get("ship", 0)) if f["sold"] else ""
+                w.writerow([f["item"], f.get("bought", ""), f["cost"], f.get("where", ""),
+                            f.get("sold") or "", f.get("sale") or "", f.get("fees", 0), f.get("ship", 0), net])
+        return f"Exported {len(flips)} flips to Documents/ORION/flips.csv, {_title()}."
+    except Exception as e:
+        return f"Couldn't write the CSV: {str(e)[:120]}"
+
+
+# Rough UK postage (2nd class, approx — check at the counter). Keyed by rough size.
+_POST = {"letter": ("Large letter (≤2cm thick, ≤750g)", 1.55),
+         "small": ("Small parcel (≤45×35×16cm, ≤2kg)", 3.45),
+         "medium": ("Medium parcel (≤61×46×46cm, ≤2kg)", 6.55),
+         "vinted": ("Vinted (Evri/InPost small)", 2.99)}
+
+
+@tool("RESELL: rough UK postage estimate so you can price a flip. size = letter | small | medium | vinted.",
+      {"size": ("string", "letter (thin, like a t-shirt in a bag) | small | medium | vinted", False)})
+def postage_estimate(size="small"):
+    k = (size or "small").lower().strip()
+    k = "small" if k not in _POST else k
+    name, cost = _POST[k]
+    others = "; ".join(f"{_POST[o][0].split('(')[0].strip()} ~£{_POST[o][1]:.2f}" for o in _POST if o != k)
+    return f"{name}: about £{cost:.2f} (UK 2nd class, approx). Others: {others}. Check the exact price when you post, {_title()}."
