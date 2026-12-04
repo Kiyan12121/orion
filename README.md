@@ -1,5 +1,14 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.12: iPhone-style paged home, movable island, Apple-style Settings
+- **Home no longer scrolls** — apps are laid out in pages like an iPhone; swipe left/right between them, with page dots and a home-indicator bar. Your ORION apps and your phone apps flow across the pages; the dock stays put.
+- **Move the Dynamic Island** — Settings → Dynamic Island → Position (Left / Centre / Right) and a Height slider. It also sits right at the top now.
+- **Island behaves like Apple's** — tapping it opens the relevant thing instead of a pop-up panel.
+- **Settings looks like Apple's** — a search bar and coloured icon tiles in grouped lists.
+- Status bar now shows battery %.
+
+(Web-only — self-updates, no reinstall.)
+
 ## 7.11: full iOS makeover + a proper Settings app
 - **Looks like iOS now, everywhere:** iOS lock screen (date, big clock, flashlight + camera buttons, swipe up), squircle app icons, glass dock, glass Control Centre.
 - **Dynamic Island moved up** to the very top where it belongs (it was sitting too low).
