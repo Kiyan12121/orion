@@ -32,6 +32,7 @@ import java.util.zip.ZipInputStream;
 public class HotwordService extends Service implements RecognitionListener {
     static final String PAUSE = "dev.kiyan.orion.HOTWORD_PAUSE", RESUME = "dev.kiyan.orion.HOTWORD_RESUME";
     private static final String MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip";
+    private static final String GRAMMAR = "[\"hey orion\", \"ok orion\", \"hey jarvis\", \"ok jarvis\", \"jarvis\", \"[unk]\"]";
     private SpeechService speech;
     private Model model;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -55,9 +56,9 @@ public class HotwordService extends Service implements RecognitionListener {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && speech != null) {
-            if (PAUSE.equals(intent.getAction())) speech.setPause(true);
-            if (RESUME.equals(intent.getAction())) speech.setPause(LinkService.atSchool(this));
+        if (intent != null && intent.getAction() != null) {
+            if (PAUSE.equals(intent.getAction())) release();            // free the mic so the chat mic / calls can use it
+            if (RESUME.equals(intent.getAction()) && !LinkService.atSchool(this)) relisten();
         }
         return START_STICKY;
     }
@@ -67,7 +68,8 @@ public class HotwordService extends Service implements RecognitionListener {
             try {
                 android.os.BatteryManager bm = (android.os.BatteryManager) getSystemService(BATTERY_SERVICE);
                 int pct = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
-                if (speech != null) speech.setPause(LinkService.atSchool(HotwordService.this) || (pct > 0 && pct < 25 && !bm.isCharging()));
+                boolean idle = LinkService.atSchool(HotwordService.this) || (pct > 0 && pct < 25 && !bm.isCharging());
+                if (idle) release(); else relisten();
             } catch (Exception ignored) { }
             h.postDelayed(this, 60000);
         }
@@ -79,13 +81,25 @@ public class HotwordService extends Service implements RecognitionListener {
             File mdir = new File(dir, "vosk-model-small-en-us-0.15");
             if (!new File(mdir, "conf").exists()) download(dir);
             model = new Model(mdir.getAbsolutePath());
-            Recognizer rec = new Recognizer(model, 16000.0f, "[\"hey orion\", \"ok orion\", \"hey jarvis\", \"ok jarvis\", \"jarvis\", \"[unk]\"]");
-            speech = new SpeechService(rec, 16000.0f);
-            speech.startListening(this);
-            speech.setPause(LinkService.atSchool(this));
+            if (!LinkService.atSchool(this)) relisten();
         } catch (Exception e) {
             stopSelf();
         }
+    }
+
+    /** Stops the wake-word listener and RELEASES the microphone (so getUserMedia in the app can grab it). */
+    private synchronized void release() {
+        if (speech != null) { try { speech.stop(); } catch (Exception e) { } speech = null; }
+    }
+
+    /** Restarts the wake-word listener with a fresh recognizer (after the mic was released). */
+    private synchronized void relisten() {
+        if (speech != null || model == null) return;
+        try {
+            Recognizer rec = new Recognizer(model, 16000.0f, GRAMMAR);
+            speech = new SpeechService(rec, 16000.0f);
+            speech.startListening(this);
+        } catch (Exception e) { }
     }
 
     private void download(File dir) throws Exception {
@@ -112,12 +126,12 @@ public class HotwordService extends Service implements RecognitionListener {
     private void fire() {
         if (System.currentTimeMillis() - lastFire < 4000) return;
         lastFire = System.currentTimeMillis();
-        if (speech != null) speech.setPause(true);       // free the mic for the app
+        release();       // free the mic for the app
         Intent i = new Intent(this, MainActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         i.putExtra("orion_action", "listen");
         startActivity(i);
-        h.postDelayed(() -> { if (speech != null) speech.setPause(LinkService.atSchool(this)); }, 45000);
+        h.postDelayed(() -> { if (!LinkService.atSchool(this)) relisten(); }, 45000);
     }
 
     // only a clear "hey orion" / "ok orion" / "hey jarvis" counts — never a stray word in your mates' chat

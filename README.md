@@ -1,5 +1,13 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.16: fixed the mic freeze
+The app could freeze when using the microphone if "Hey ORION" was on — the wake-word listener kept the mic open, so the chat mic/calls couldn't get it and hung. Fixes:
+- Pausing the wake-word now **fully releases the microphone** (and restarts it afterwards), so the chat mic and calls always get it.
+- The mic now has a **timeout** — if it ever can't start, you get a clear "close any app using the mic" message instead of a freeze.
+- The wake-word restarts cleanly after a voice note or a call.
+
+**Needs a reinstall** (native change).
+
 ## 7.15: the island shows your phone's music
 - The Dynamic Island now shows **what's playing on your phone** — Spotify, YouTube Music, anything — as "♪ Song — Artist". Tap it to jump into that app.
 - **Control Centre's media buttons** (⏮ ⏯ ⏭) now control your phone's music when something's playing (and still your PC otherwise).

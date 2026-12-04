@@ -1269,10 +1269,13 @@ function smartListen(stream,{isLive=()=>true,onPartial=()=>{},startTimeout=12000
       if(t&&(SENDW.test(t)||!unfinished(t))) return finish(t.replace(SENDW,"").trim()); }
     if(quiet>=longMs) finish(); },100); }); }
 let listening=false;
+async function freeMicFromHotword(){ try{ if(Native&&Native.hotword&&store.get("hot")==="1"){ await Native.hotword({action:"pause"}); await new Promise(r=>setTimeout(r,350)); } }catch(e){} }
+function resumeHotword(){ try{ if(Native&&Native.hotword&&store.get("hot")==="1") Native.hotword({action:"resume"}); }catch(e){} }
+function micStream(){ return Promise.race([ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}), new Promise((_,rej)=>setTimeout(()=>rej(new Error("mic-timeout")),9000)) ]); }
 $("#mic").onclick=async()=>{ if(listening){ smartListen.finish&&smartListen.finish(); return; }
-  try{ Native&&Native.hotword&&store.get("hot")==="1"&&await Native.hotword({action:"pause"}); }catch(e){}
-  let s; try{ s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}); }
-  catch(e){ add("s","Microphone blocked — allow mic access for ORION in Android settings."); return; }
+  await freeMicFromHotword();
+  let s; try{ s=await micStream(); }
+  catch(e){ resumeHotword(); add("s", e&&e.message==="mic-timeout" ? "The mic didn't start — close any app using it and try again." : "Microphone blocked — allow mic access for ORION in Android settings."); return; }
   listening=true; $("#mic").classList.add("rec"); const ph=$("#in").placeholder; $("#in").placeholder="Listening… just talk — I'll send it when you finish";
   const r=await smartListen(s,{startTimeout:10000,onPartial:t=>{ $("#in").placeholder="“"+t+"”"; }});
   s.getTracks().forEach(t=>t.stop()); listening=false; $("#mic").classList.remove("rec"); $("#in").placeholder=ph;
@@ -1352,12 +1355,13 @@ async function acceptCall(){
   clearTimeout(Call.ringTimeout); ringtone(false); $("#call").classList.remove("ringing");
   $("#cRingBtns").style.display="none"; $("#cLiveBtns").style.display=""; $("#cLabel").textContent="ON CALL";
   Call.live=true; Call.t0=Date.now(); Call.started=Date.now(); Call.followUntil=Date.now()+20000; Call.timer=setInterval(()=>{ const s=Math.floor((Date.now()-Call.t0)/1000); $("#cTime").textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; },1000);
-  try{ Call.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  await freeMicFromHotword();
+  try{ Call.stream=await micStream();
     Call.ctx=new (window.AudioContext||window.webkitAudioContext)(); const src=Call.ctx.createMediaStreamSource(Call.stream);
     Call.an=Call.ctx.createAnalyser(); Call.an.fftSize=1024; src.connect(Call.an); Call.data=new Uint8Array(Call.an.fftSize); orbLoop();
     try{ await Call.ctx.resume(); }catch(e){}
     setSpeaker(store.get("callSpeaker","1")==="1"); }
-  catch(e){ cSet("NO MICROPHONE","Allow microphone access for ORION in Android settings."); return; }
+  catch(e){ resumeHotword(); cSet("NO MICROPHONE", e&&e.message==="mic-timeout" ? "Mic didn't start — close any app using it and try again." : "Allow microphone access for ORION in Android settings."); return; }
   const greet=await callReply(Call.reason||"",true); if(!Call.live) return; await say(greet.reply,greet.audio); listenLoop();
 }
 function level(){ if(!Call.an) return 0; Call.an.getByteTimeDomainData(Call.data); let s=0; for(const v of Call.data){ const x=(v-128)/128; s+=x*x; } return Math.sqrt(s/Call.data.length); }
@@ -1419,6 +1423,7 @@ async function setSpeaker(on){ Call.speaker=on; store.set("callSpeaker",on?"1":"
 function endCall(msg){ try{ if(Native&&Native.setSpeaker) Native.setSpeaker({on:false,reset:true}); }catch(e){} const was=Call.live; Call.on=Call.live=false; clearTimeout(Call.ringTimeout); clearInterval(Call.timer); ringtone(false);
   try{ Call.audio&&Call.audio.pause(); Native&&Native.stopSpeaking&&Native.stopSpeaking(); speechSynthesis.cancel(); }catch(e){} try{ Call.stream&&Call.stream.getTracks().forEach(t=>t.stop()); Call.ctx&&Call.ctx.close(); }catch(e){}
   Call.stream=Call.ctx=Call.an=null; $("#call").classList.remove("show","ringing");
+  resumeHotword();
   if(msg){ toast(msg); if(document.hidden) notify("ORION","Missed call from ORION"); } else if(was) toast("Call ended."); }
 $("#cAccept").onclick=acceptCall; $("#cDecline").onclick=()=>endCall("Declined.");
 $("#cHang").onclick=()=>endCall(); $("#cSpk").onclick=()=>setSpeaker(!Call.speaker); $("#cMute").onclick=()=>{ Call.muted=!Call.muted; $("#cMute").classList.toggle("on",Call.muted); };
