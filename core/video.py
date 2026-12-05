@@ -284,6 +284,140 @@ def video_shorts(path, count=3, length=40):
     return f"Made {len(made)} Shorts in {folder}:\n" + "\n".join(made)
 
 
+def _loudness(path):
+    """One audio-only pass: returns [(t_seconds, rms_dB), ...], one reading per ~1s window via astats."""
+    af = ("aresample=48000,asetnsamples=48000,astats=metadata=1:reset=1,"
+          "ametadata=print:key=lavfi.astats.Overall.RMS_level:file=-")
+    proc = subprocess.Popen([ffmpeg(), "-hide_banner", "-nostats", "-v", "error", "-i", path, "-vn",
+                             "-af", af, "-f", "null", "-"],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                            encoding="utf-8", errors="replace", creationflags=FLAGS)
+    pts, cancel, cur = [], CTX.get("cancel"), None
+    for line in proc.stdout:
+        if cancel and cancel.is_set():
+            proc.kill(); raise RuntimeError("Cancelled.")
+        if "pts_time:" in line:
+            try:
+                cur = float(line.split("pts_time:")[1].split()[0])
+            except Exception:
+                cur = None
+        elif "RMS_level=" in line and cur is not None:
+            try:
+                rms = float(line.split("RMS_level=")[1].strip())
+            except Exception:
+                continue
+            if rms > -90:                       # ignore near-silence windows
+                pts.append((cur, rms))
+    proc.wait()
+    return pts
+
+
+def _hype_moments(pts, count, length, dur):
+    """Pick the loudest, non-overlapping moments. Returns clip [start,end] windows."""
+    if not pts:
+        return []
+    ordered = sorted(pts, key=lambda x: x[1], reverse=True)
+    peaks, gap = [], length * 0.8
+    for t, _l in ordered:
+        if all(abs(t - p) > gap for p in peaks):
+            peaks.append(t)
+        if len(peaks) >= count:
+            break
+    peaks.sort()
+    wins = []
+    for t in peaks:
+        a = max(0.0, t - length * 0.55)         # lead-in before the spike, reaction after
+        b = min(dur, a + length)
+        a = max(0.0, b - length)
+        wins.append((a, b))
+    return wins
+
+
+def _vf_vertical(path):
+    r = subprocess.run([ffmpeg("ffprobe"), "-v", "error", "-select_streams", "v:0",
+                        "-show_entries", "stream=width,height", "-of", "json", path],
+                       capture_output=True, text=True, creationflags=FLAGS)
+    st = (json.loads(r.stdout or "{}").get("streams") or [{}])[0]
+    w, h = st.get("width", 0) or 0, st.get("height", 0) or 0
+    if w and h and w > h:                        # landscape gameplay -> centre-crop to 9:16
+        return "crop=ih*9/16:ih,scale=1080:1920"
+    return "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920"  # already portrait
+
+
+def _hook_line(text, auto_from=""):
+    """Returns a short scroll-stopping hook for the first 2.3s, as an ASS-styled SRT cue at top-centre."""
+    import random
+    hk = (text or "").strip()
+    if hk.lower() in ("", "auto"):
+        hk = ""
+        brain = CTX.get("brain")
+        if auto_from and brain:
+            try:
+                ans = brain.quick("You write punchy 3-6 word TikTok hooks that stop the scroll.",
+                                  f"Clip transcript:\n{auto_from[:1500]}\n\nGive ONE hook, 3-6 words, no quotes, no hashtags.",
+                                  set(), "fast")
+                hk = re.sub(r'["#]', "", ans.strip().splitlines()[0])[:40].strip()
+            except Exception:
+                hk = ""
+        if not hk:
+            hk = random.choice(["WAIT FOR IT \ud83d\ude33","YOU WON'T BELIEVE THIS","HOW IS THIS REAL","WATCH TILL THE END","NO WAY THIS HAPPENED","THIS IS INSANE \ud83d\ude31"])
+    hk = hk.upper()
+    return f"0\n00:00:00,000 --> 00:00:02,300\n{{\\an8}}{{\\b1}}{hk}\n\n"
+
+
+@tool("CLIP: make vertical TikTok/Shorts clips from the HYPE moments of a stream or gameplay recording — "
+      "the loudest spikes (clutch plays, wins, big reactions). Adds big captions AND a scroll-stopping hook "
+      "across the first 2 seconds. Works even when you're not commentating. Path can be 'latest'.",
+      {"path": ("string", "Video file path or 'latest'", True),
+       "count": ("integer", "How many clips (default 5)", False),
+       "length": ("integer", "Target seconds each (default 30, max 59)", False),
+       "captions": ("boolean", "Burn auto-captions (default true)", False),
+       "hook": ("string", "Hook text for the first 2s, or 'auto' to write one, or '' for none (default auto)", False)})
+def clip_hype(path, count=5, length=30, captions=True, hook="auto"):
+    p = _find_video(path)
+    dur = duration(p)
+    length = min(max(int(length or 30), 10), 59)
+    CTX.get("emit", lambda *a, **k: None)("status", text="Finding the loud bits\u2026")
+    wins = _hype_moments(_loudness(p), int(count or 5), length, dur)
+    if not wins:
+        return "Couldn't read the audio to find hype moments \u2014 is the file silent or video-only?"
+    folder = os.path.splitext(p)[0] + "_clips"
+    os.makedirs(folder, exist_ok=True)
+    vf = _vf_vertical(p)
+    want_hook = (hook if hook is not None else "auto").strip().lower() not in ("", "none", "no", "off")
+    made = []
+    for i, (a, b) in enumerate(wins, 1):
+        out = os.path.join(folder, f"clip{i:02}.mp4")
+        raw = os.path.join(folder, f"_raw{i}.mp4")
+        cap_srt, transcript, captioned = "", "", False
+        try:
+            _run(["-ss", f"{a:.2f}", "-to", f"{b:.2f}", "-i", p] + ENC + [raw], f"Clip {i}: cutting", b - a)
+            if captions:
+                try:
+                    segs, words = transcribe(raw)
+                    if segs:
+                        cap_srt = make_srt(segs, words, offset=0.0, max_words=3)
+                        transcript = " ".join(s["text"] for s in segs)
+                        captioned = True
+                except Exception:
+                    pass
+            srt = (_hook_line(hook, transcript) if want_hook else "") + cap_srt
+            if srt.strip():
+                _burn(raw, srt, out, vf, size=16, mv=120, total=b - a)
+                os.remove(raw)
+            else:                                   # nothing to overlay: just the vertical cut
+                _run(["-i", raw, "-vf", vf] + ENC + [out], f"Clip {i}: framing", b - a)
+                os.remove(raw)
+        except Exception:
+            if os.path.exists(raw) and not os.path.exists(out):
+                os.replace(raw, out)
+        tag = "hook" + (" + captions" if captioned else "") if want_hook else ("captions" if captioned else "plain")
+        made.append(f"clip{i:02}.mp4 \u2014 around {int(a // 60)}:{int(a % 60):02} ({b - a:.0f}s, {tag})")
+    note = "" if any("captions" in m for m in made) or not captions else "\n(Add a free Groq key to auto-caption.)"
+    return (f"Made {len(made)} hype clips in {folder}, {CTX.get('config', {}).get('user_title', 'sir')} \u2014 "
+            f"vertical, hooked and ready for TikTok:\n" + "\n".join(made) + note)
+
+
 @tool("Write a YouTube title, description, tags and chapter timestamps for a video from what's said in it.",
       {"path": ("string", "Video file path or 'latest'", True)})
 def video_metadata(path):

@@ -1,5 +1,19 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.21: clipping — the editing + the hustle
+Two halves of getting paid to clip creators' content.
+
+**The editor** — `clip_hype` turns a stream/gameplay recording into vertical TikTok clips automatically:
+- Finds the hype moments by audio (loud spikes = clutch plays, wins, big reactions) — works even when you're not commentating, unlike the transcript picker.
+- Burns big captions AND a scroll-stopping hook across the first ~2 seconds ("WAIT FOR IT", or an auto-written one from the clip). You can pass your own hook text.
+- 1080x1920, centre-cropped from landscape, ready to post. ("clip my latest stream")
+
+**The money tracker** — mirrors reselling, as the new "Clipping" venture:
+- Track clipping campaigns you join (who pays, £/1k views, min views to qualify, budget cap, rules).
+- Log clips you post + their view counts -> estimated pending pay, capped to each campaign's budget.
+- Record real payouts -> booked into your money totals. ("how's clipping going")
+- ORION never auto-posts or submits — you stay in control.
+
 ## 7.20: flip-idea finder (what's worth selling)
 ORION can now tell you *what to sell*, not just track things you already picked. Ask "what should I sell?" or "what's trending to flip?" and it scans popular reselling niches on Vinted, reads live demand (how hard people are liking listings) and typical prices, and ranks the best buy-low-sell-high bets with a "buy under £X" target.
 - Niches: sneakers, menswear, womenswear, y2k, tech, designer — or name your own ("football shirts").

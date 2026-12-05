@@ -16,7 +16,7 @@ from .tools import CTX, tool
 
 DEV = os.path.join(DATA_DIR, "devqueue.json")
 EARN = os.path.join(DATA_DIR, "earnings.json")
-VENTURES = ["Hatchlands", "Content / YouTube", "Automation services", "Root bot", "Dropshipping", "Reselling", "Other"]
+VENTURES = ["Hatchlands", "Content / YouTube", "Automation services", "Root bot", "Dropshipping", "Reselling", "Clipping", "Other"]
 _lock = threading.Lock()
 
 LUAU_RULES = """You are writing Roblox Luau for the game "{project}" (a pet hatching / rebirth idle game).
