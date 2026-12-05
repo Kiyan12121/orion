@@ -23,6 +23,7 @@ from .paths import DATA_DIR
 from .safeio import write_json
 from .tools import CTX, tool
 from . import video as V
+from . import assets as A
 
 STATE = os.path.join(DATA_DIR, "edit_state.json")
 VIDEO_EXT = V.VIDEO_EXT
@@ -109,7 +110,85 @@ def _render(p, keep, out, total):
         os.unlink(tf.name)
 
 
-def _do_edit(p, target_min, out=None):
+def _dims(p):
+    import subprocess
+    r = subprocess.run([V.ffmpeg("ffprobe"), "-v", "error", "-select_streams", "v:0",
+                        "-show_entries", "stream=width,height", "-of", "json", p],
+                       capture_output=True, text=True, creationflags=V.FLAGS)
+    import json as _j
+    s = (_j.loads(r.stdout or "{}").get("streams") or [{}])[0]
+    return int(s.get("width") or 1920), int(s.get("height") or 1080)
+
+
+def _punch_set(p, keep):
+    """Pick which kept segments to zoom-punch: the highest-energy (loudest) ~third, min 3s long."""
+    try:
+        pts = V._loudness(p)
+    except Exception:
+        pts = []
+    scored = []
+    for i, (a, b) in enumerate(keep):
+        if b - a < 2.5:
+            continue
+        inwin = [l for t, l in pts if a <= t <= b]
+        scored.append((i, max(inwin) if inwin else -90))
+    scored.sort(key=lambda x: x[1], reverse=True)
+    return {i for i, _ in scored[:max(1, len(scored) // 3)]}
+
+
+def _render_styled(p, keep, out, total, music, sfx_files):
+    """Concat the kept ranges, zoom-punch the high-energy ones, then lay a ducked music bed + SFX hits."""
+    W, H = _dims(p)
+    punch = _punch_set(p, keep)
+    parts, voff, sfx_at = [], 0.0, []
+    for i, (a, b) in enumerate(keep):
+        vfx = f"trim={a:.3f}:{b:.3f},setpts=PTS-STARTPTS"
+        if i in punch:
+            vfx += f",scale=iw*1.22:ih*1.22,crop={W}:{H}"      # centre zoom-punch, back to frame size
+            sfx_at.append(voff)                                 # a hit lands as the zoom pops in
+        vfx += ",setsar=1,format=yuv420p"                       # keep every segment concat-compatible
+        parts.append(f"[0:v]{vfx}[v{i}];[0:a]atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS[a{i}];")
+        voff += b - a
+    graph = "".join(parts) + "".join(f"[v{i}][a{i}]" for i in range(len(keep))) + \
+            f"concat=n={len(keep)}:v=1:a=1[v][a]"
+    import tempfile
+    tmpvid = out + ".base.mp4"
+    tf = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8")
+    tf.write(graph)
+    tf.close()
+    try:
+        V._run(["-i", p, "-filter_complex_script", tf.name, "-map", "[v]", "-map", "[a]"] + V.ENC + [tmpvid],
+               "Editing (hype)", voff)
+    finally:
+        os.unlink(tf.name)
+
+    # audio sweetening pass (video copied, so it's fast): music bed + SFX hits
+    hits = sfx_at[:12]
+    if not music and not (sfx_files and hits):
+        os.replace(tmpvid, out)
+        return
+    inputs = ["-i", tmpvid]
+    fg, mixl = [], ["[0:a]"]
+    idx = 1
+    if music:
+        inputs += ["-stream_loop", "-1", "-i", music]
+        fg.append(f"[{idx}:a]volume=0.14[mus]")
+        mixl.append("[mus]")
+        idx += 1
+    for k, t in enumerate(hits):
+        sf = sfx_files[k % len(sfx_files)]
+        inputs += ["-i", sf]
+        fg.append(f"[{idx}:a]volume=0.8,adelay={int(t*1000)}|{int(t*1000)}[sx{k}]")
+        mixl.append(f"[sx{k}]")
+        idx += 1
+    fg.append("".join(mixl) + f"amix=inputs={len(mixl)}:duration=first:normalize=0[a]")
+    V._run(inputs + ["-filter_complex", ";".join(fg), "-map", "0:v", "-map", "[a]",
+                     "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", out], "Adding music/SFX", voff)
+    if os.path.exists(tmpvid):
+        os.remove(tmpvid)
+
+
+def _do_edit(p, target_min, out=None, style="clean"):
     total = V.duration(p)
     target_sec = max(60, float(target_min) * 60)
     if target_sec >= total - 30:
@@ -121,22 +200,39 @@ def _do_edit(p, target_min, out=None):
     if not keep:
         return None, "Couldn't work out an edit plan from the transcript."
     out = out or V._out(p, "edited")
-    _render(p, keep, out, total)
+    extra = ""
+    if (style or "clean").lower() == "hype":
+        music = A.pick("music")
+        sfx = A.list_assets("sfx")
+        _render_styled(p, keep, out, total, music, sfx)
+        bits = ["zoom punches"]
+        if music:
+            bits.append("music bed")
+        if sfx:
+            bits.append("SFX hits")
+        extra = " + " + ", ".join(bits)
+        if not music:
+            extra += " (no music yet — drop YouTube-safe tracks in your assets 'music' folder)"
+    else:
+        _render(p, keep, out, total)
     kept = sum(b - a for a, b in keep)
     return out, (f"Edited {total/60:.0f} min down to {kept/60:.0f} min ({(1-kept/total)*100:.0f}% cut) "
-                 f"across {len(keep)} kept sections, {_title()}. Saved: {out}")
+                 f"across {len(keep)} kept sections{extra}, {_title()}. Saved: {out}")
 
 
 @tool("LONG EDIT: cut a long raw video (e.g. an hour) down to a tight edit at a target length, by keeping the "
-      "good talking and dropping dead air, rambling, retakes and tangents. Keeps your raw file. Needs a Groq key.",
+      "good talking and dropping dead air, rambling, retakes and tangents. style='hype' adds gaming-style zoom "
+      "punches on the energetic bits + a royalty-free music bed and SFX from your assets folder. Keeps your raw "
+      "file. Needs a Groq key.",
       {"path": ("string", "Video file path or 'latest'", True),
-       "target_minutes": ("number", "Roughly how long the finished edit should be (default 20)", False)})
-def video_edit(path, target_minutes=20):
+       "target_minutes": ("number", "Roughly how long the finished edit should be (default 20)", False),
+       "style": ("string", "'clean' (plain trim, default) or 'hype' (zoom punches + music + SFX)", False)})
+def video_edit(path, target_minutes=20, style="clean"):
     p = V._find_video(path)
     emit = CTX.get("emit", lambda *a, **k: None)
     emit("status", text="Transcribing to plan the edit…")
     try:
-        out, msg = _do_edit(p, target_minutes or 20)
+        out, msg = _do_edit(p, target_minutes or 20, style=style or "clean")
     except RuntimeError as e:
         return f"{e} The long editor needs a free Groq key set in ORION, {_title()}."
     return msg
@@ -177,9 +273,10 @@ class EditWatcher:
                             continue
                         os.makedirs(outdir, exist_ok=True)
                         out = os.path.join(outdir, os.path.splitext(name)[0] + "_edited.mp4")
+                        style = self.cfg.get("edit_style", "clean")
                         self.notify(f"Editing your raw video '{name}' down to ~{target:.0f} min…", False)
                         try:
-                            res, msg = _do_edit(fp, target, out=out)
+                            res, msg = _do_edit(fp, target, out=out, style=style)
                             done[key] = {"out": res, "at": time.time()}
                             _save_state(st)
                             self.notify(msg if res else f"Couldn't edit '{name}': {msg}", bool(res))
@@ -195,8 +292,9 @@ class EditWatcher:
 @tool("AUTO-EDIT FOLDER: watch a folder so any raw video you drop in gets auto-edited down to a target length, "
       "saved in an 'edited' subfolder. Set it once and forget it.",
       {"folder": ("string", "Full path to the folder to watch (e.g. the one you dump raw recordings in)", True),
-       "target_minutes": ("number", "Roughly how long each finished edit should be (default 20)", False)})
-def edit_auto(folder, target_minutes=20):
+       "target_minutes": ("number", "Roughly how long each finished edit should be (default 20)", False),
+       "style": ("string", "'clean' (plain trim, default) or 'hype' (zoom punches + music + SFX)", False)})
+def edit_auto(folder, target_minutes=20, style="clean"):
     from .tools import _expand
     f = _expand(folder)
     if not os.path.isdir(f):
@@ -207,9 +305,11 @@ def edit_auto(folder, target_minutes=20):
     cfg = CTX.get("config", {})
     cfg["edit_watch_dir"] = f
     cfg["edit_target_min"] = float(target_minutes or 20)
+    cfg["edit_style"] = (style or "clean").lower()
     save = CTX.get("save_config")
     save and save()
-    return (f"Watching '{f}', {_title()} — drop any raw video in there and I'll edit it down to about "
+    sty = " with hype effects (zoom punches + music/SFX)" if cfg["edit_style"] == "hype" else ""
+    return (f"Watching '{f}'{sty}, {_title()} — drop any raw video in there and I'll edit it down to about "
             f"{cfg['edit_target_min']:.0f} min, saved in the 'edited' subfolder. Your raws stay untouched.")
 
 

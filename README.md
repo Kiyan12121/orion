@@ -1,5 +1,13 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.24: "hype" edit style (zooms, music, SFX) + free assets
+The long editor gets a gaming-YouTuber mode (ChiefXD-style), plus a safe way to get assets.
+- `video_edit <file> 20 hype` (or set the auto-edit folder to hype): adds **zoom punch-ins** on the highest-energy moments (detected by audio), lays a **royalty-free music bed** (ducked under your voice) and drops **SFX hits** as the zooms pop. Stays landscape.
+- **Assets folder** (`assets_folder <path>`): music / sfx / memes subfolders. ORION places whatever's in them.
+- **Music, the safe way**: fill the music folder from YouTube Studio's Audio Library or Pixabay — both free and cleared for monetised YouTube. ORION won't auto-download music, because licence terms vary track-by-track and the wrong one gets your video claimed.
+- **SFX**: `sfx_find boom` pulls CC0 (public-domain, monetisation-safe) sounds from Freesound (free API key).
+- **On memes**: ORION won't scrape copyrighted meme images/sounds — they get monetised videos claimed or struck. Drop your own cleared ones in the memes/sfx folders and it'll use them.
+
 ## 7.23: long-form auto-editor (raw hour -> tight edit)
 Turn a long raw recording into a finished edit at a target length, hands-off.
 - `video_edit <file> 20` — transcribes the video, the AI keeps the good talking and cuts dead air, rambling, retakes, "ums" and tangents to hit ~20 min, then stitches it into one re-encoded video. Your raw file is never touched.
