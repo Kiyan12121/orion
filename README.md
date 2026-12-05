@@ -1,5 +1,13 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.22: talk-clipping (podcasts & interviews)
+Clipping podcasts/interviews is different from gameplay — the gold is in what's *said*, not loud moments. New `clip_talk`:
+- Transcribes the video and picks the best bits by content (hot takes, stories, funny lines), not by audio volume.
+- Same output as the hype clipper: vertical 1080x1920, big captions, and a hook — using each moment's own catchy line as the hook.
+- "clip this podcast" / "make clips from this interview". Needs a free Groq key (for the transcript).
+
+Under the hood the hype-clipper and talk-clipper now share one renderer, so captions/hook/framing behave identically; they only differ in how they pick moments (loudness vs transcript).
+
 ## 7.21: clipping — the editing + the hustle
 Two halves of getting paid to clip creators' content.
 

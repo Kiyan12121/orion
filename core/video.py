@@ -387,35 +387,82 @@ def clip_hype(path, count=5, length=30, captions=True, hook="auto"):
     want_hook = (hook if hook is not None else "auto").strip().lower() not in ("", "none", "no", "off")
     made = []
     for i, (a, b) in enumerate(wins, 1):
-        out = os.path.join(folder, f"clip{i:02}.mp4")
-        raw = os.path.join(folder, f"_raw{i}.mp4")
-        cap_srt, transcript, captioned = "", "", False
-        try:
-            _run(["-ss", f"{a:.2f}", "-to", f"{b:.2f}", "-i", p] + ENC + [raw], f"Clip {i}: cutting", b - a)
-            if captions:
-                try:
-                    segs, words = transcribe(raw)
-                    if segs:
-                        cap_srt = make_srt(segs, words, offset=0.0, max_words=3)
-                        transcript = " ".join(s["text"] for s in segs)
-                        captioned = True
-                except Exception:
-                    pass
-            srt = (_hook_line(hook, transcript) if want_hook else "") + cap_srt
-            if srt.strip():
-                _burn(raw, srt, out, vf, size=16, mv=120, total=b - a)
-                os.remove(raw)
-            else:                                   # nothing to overlay: just the vertical cut
-                _run(["-i", raw, "-vf", vf] + ENC + [out], f"Clip {i}: framing", b - a)
-                os.remove(raw)
-        except Exception:
-            if os.path.exists(raw) and not os.path.exists(out):
-                os.replace(raw, out)
-        tag = "hook" + (" + captions" if captioned else "") if want_hook else ("captions" if captioned else "plain")
-        made.append(f"clip{i:02}.mp4 \u2014 around {int(a // 60)}:{int(a % 60):02} ({b - a:.0f}s, {tag})")
+        made.append(_render_moment(p, a, b, folder, i, vf, hook, want_hook, captions))
     note = "" if any("captions" in m for m in made) or not captions else "\n(Add a free Groq key to auto-caption.)"
     return (f"Made {len(made)} hype clips in {folder}, {CTX.get('config', {}).get('user_title', 'sir')} \u2014 "
             f"vertical, hooked and ready for TikTok:\n" + "\n".join(made) + note)
+
+
+def _render_moment(p, a, b, folder, i, vf, hook, want_hook, captions, hook_from=""):
+    """Cut [a,b] from p into a vertical, captioned, hooked clip. Returns a one-line summary."""
+    out = os.path.join(folder, f"clip{i:02}.mp4")
+    raw = os.path.join(folder, f"_raw{i}.mp4")
+    cap_srt, transcript, captioned = "", hook_from, False
+    try:
+        _run(["-ss", f"{a:.2f}", "-to", f"{b:.2f}", "-i", p] + ENC + [raw], f"Clip {i}: cutting", b - a)
+        if captions:
+            try:
+                segs, words = transcribe(raw)
+                if segs:
+                    cap_srt = make_srt(segs, words, offset=0.0, max_words=3)
+                    if not transcript:
+                        transcript = " ".join(s["text"] for s in segs)
+                    captioned = True
+            except Exception:
+                pass
+        srt = (_hook_line(hook, transcript) if want_hook else "") + cap_srt
+        if srt.strip():
+            _burn(raw, srt, out, vf, size=16, mv=120, total=b - a)
+            os.remove(raw)
+        else:                                       # nothing to overlay: just the vertical cut
+            _run(["-i", raw, "-vf", vf] + ENC + [out], f"Clip {i}: framing", b - a)
+            os.remove(raw)
+    except Exception:
+        if os.path.exists(raw) and not os.path.exists(out):
+            os.replace(raw, out)
+    tag = "hook" + (" + captions" if captioned else "") if want_hook else ("captions" if captioned else "plain")
+    return f"clip{i:02}.mp4 \u2014 around {int(a // 60)}:{int(a % 60):02} ({b - a:.0f}s, {tag})"
+
+
+@tool("CLIP TALK: make vertical TikTok/Shorts clips from a PODCAST, INTERVIEW or any talking video \u2014 picks "
+      "the best moments by what's actually SAID (hot takes, stories, funny lines), not by loudness. Adds big "
+      "captions and a scroll-stopping hook (uses each moment's own catchy line). Needs a Groq key for the "
+      "transcript. Path can be 'latest'.",
+      {"path": ("string", "Video file path or 'latest'", True),
+       "count": ("integer", "How many clips (default 4)", False),
+       "length": ("integer", "Target seconds each (default 40, max 59)", False),
+       "hook": ("string", "Hook text, or 'auto' to use each moment's catchy line (default auto), or '' for none", False)})
+def clip_talk(path, count=4, length=40, hook="auto"):
+    p = _find_video(path)
+    emit = CTX.get("emit", lambda *a, **k: None)
+    emit("status", text="Transcribing to find the best bits\u2026")
+    try:
+        segs, _words = transcribe(p)
+    except Exception as e:
+        return (f"Talk clips pick moments from the transcript, so they need a free Groq key for Whisper "
+                f"({e}). Set one in ORION and try again, {CTX.get('config', {}).get('user_title', 'sir')}.")
+    if not segs:
+        return "No speech found to pick moments from \u2014 is this a talking video?"
+    length = min(max(int(length or 40), 10), 59)
+    picks = _pick_moments(segs, int(count or 4), length)
+    if not picks:
+        return "Couldn't pick standout moments from the talk."
+    folder = os.path.splitext(p)[0] + "_clips"
+    os.makedirs(folder, exist_ok=True)
+    vf = _vf_vertical(p)
+    want_hook = (hook if hook is not None else "auto").strip().lower() not in ("", "none", "no", "off")
+    custom = (hook or "auto").strip().lower() not in ("auto", "")
+    made, titles = [], []
+    for i, pk in enumerate(picks, 1):
+        a, b = float(pk["start"]), min(float(pk["end"]), float(pk["start"]) + length)
+        ttl = (pk.get("title") or "").strip()
+        titles.append(ttl)
+        # hook: the user's text if they gave one, else this moment's own catchy title
+        hk = hook if custom else (ttl or "auto")
+        made.append(_render_moment(p, a, b, folder, i, hk, want_hook, True, hook_from=ttl))
+    lines = [f"{m}" + (f" \u2014 {t}" if t else "") for m, t in zip(made, titles)]
+    return (f"Made {len(made)} clips from the talk in {folder}, {CTX.get('config', {}).get('user_title', 'sir')} "
+            f"\u2014 picked by what's said, vertical, captioned and hooked:\n" + "\n".join(lines))
 
 
 @tool("Write a YouTube title, description, tags and chapter timestamps for a video from what's said in it.",
