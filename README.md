@@ -1,5 +1,11 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.23: long-form auto-editor (raw hour -> tight edit)
+Turn a long raw recording into a finished edit at a target length, hands-off.
+- `video_edit <file> 20` — transcribes the video, the AI keeps the good talking and cuts dead air, rambling, retakes, "ums" and tangents to hit ~20 min, then stitches it into one re-encoded video. Your raw file is never touched.
+- **Drop-folder watcher**: "auto-edit folder <path>" — dump any raw video into that folder and ORION edits it automatically, saving the result in an 'edited' subfolder. Set once, forget.
+- Stays landscape (for long-form YouTube), unlike the vertical clippers. Needs a free Groq key (for the transcript); CPU-only render on the GT 710 takes a while, runs in the background and pings you when done.
+
 ## 7.22: talk-clipping (podcasts & interviews)
 Clipping podcasts/interviews is different from gameplay — the gold is in what's *said*, not loud moments. New `clip_talk`:
 - Transcribes the video and picks the best bits by content (hot takes, stories, funny lines), not by audio volume.

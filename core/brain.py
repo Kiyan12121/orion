@@ -69,6 +69,8 @@ CORE = {"plan_show", "plan_tick", "recall", "show_card", "close_popups", "skill_
 GROUPS = {
     "orionos": ({"os_open_app", "os_volume", "os_wifi", "os_lock_screen", "os_screenshot", "os_power_off", "os_sky"}, r"lock|screenshot|screen ?shot|shut ?down|restart|reboot|sleep|sky|aurora|wi-?fi|volume|louder|quieter|mute|open (the )?(browser|files|terminal|editor|app)|network"),
     "streams": ({"tiktok_stats", "stream_mark", "go_live_prep"}, r"tik ?tok|stream|go(?:ing)? live|i'?m live|follower|viewer|gift|diamond|rivals"),
+    "editing": ({"video_edit", "edit_auto", "edit_auto_off", "edit_auto_status", "video_autocut", "video_captions"},
+                r"edit (?:my|the|this|a) (?:raw|long|hour|video|recording)|cut (?:it |this )?down|trim (?:the|my) video|auto-?edit|edited version|hour long|drop (?:it|the vid|videos?) in|watch(?:ed)? folder|shorten (?:my|the) video|raw (?:video|footage|recording)"),
     "clipping": ({"clip_campaign_add", "clip_campaigns", "clip_post_add", "clip_views", "clip_paid", "clips_summary", "clip_hype", "clip_talk", "video_shorts"},
                  r"clip(?:ping|s)?\b|clipper|whop|campaign|per 1,?000|per 1k|pay per view|cut (?:a )?clip|hook|caption|went viral|views? (?:on|hit)|edit (?:my|the) (?:stream|clip|video)|short-?form|podcast|interview|talk(?:ing)?|episode"),
     "merch": ({"merch_log", "merch_summary", "merch_shop", "currency_convert"}, r"merch|fourthwall|hoodie|t-?shirt|tee\b|shop|order|design idea|sold a|payout|dollars?|usd|in £|convert"),
