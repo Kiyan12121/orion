@@ -5,7 +5,7 @@ import os
 
 from .paths import CONFIG_PATH
 
-VERSION = "7.24.0"
+VERSION = "7.25.0"
 
 # Any OpenAI-compatible service can be added here. Each has its OWN free allowance,
 # so ORION spreads work across all providers that have a key.
@@ -94,6 +94,9 @@ NEURAL_VOICES = [
     ("en-GB-SoniaNeural", "Sonia — British, polished"),
     ("en-GB-LibbyNeural", "Libby — British, warm"),
     ("en-GB-MaisieNeural", "Maisie — British, young"),
+    ("en-GB-RyanNeural", "Ryan — British male, authoritative (CEO)"),
+    ("en-GB-ThomasNeural", "Thomas — British male, calm"),
+    ("en-US-GuyNeural", "Guy — American male, confident"),
     ("en-US-AvaNeural", "Ava — American, natural"),
     ("en-US-JennyNeural", "Jenny — American, friendly"),
     ("en-AU-NatashaNeural", "Natasha — Australian"),

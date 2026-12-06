@@ -1,5 +1,8 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.25: Scholar voice -> mature/CEO
+Scholar (tutor) mode sounded like a kid (en-GB-Maisie). Switched it to **en-GB-Ryan** — a mature, authoritative British male voice, slightly lowered for gravitas. Added Ryan, Thomas and Guy (male voices) to the selectable list in voice settings, so you can pick a different one any time, or set a custom per-mode voice.
+
 ## 7.24: "hype" edit style (zooms, music, SFX) + free assets
 The long editor gets a gaming-YouTuber mode (ChiefXD-style), plus a safe way to get assets.
 - `video_edit <file> 20 hype` (or set the auto-edit folder to hype): adds **zoom punch-ins** on the highest-energy moments (detected by audio), lays a **royalty-free music bed** (ducked under your voice) and drops **SFX hits** as the zooms pop. Stays landscape.

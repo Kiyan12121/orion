@@ -54,7 +54,7 @@ MODES = {
                   "exam command words and mark-scheme language. Connect explanations to things they like (gaming, "
                   "coding, business) when it helps."),
         "groups": {"study", "scholar", "life"},
-        "voice": ("en-GB-MaisieNeural", "+4%", "+0Hz"),
+        "voice": ("en-GB-RyanNeural", "+0%", "-2Hz"),   # mature, authoritative — CEO-style, not a kid
     },
     "hacker": {
         "label": "Hacker", "colour": "#2bff88",
