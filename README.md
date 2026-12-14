@@ -1,5 +1,12 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.30: ORION Lite — browser/iPad/extension (use ORION with your PC off)
+A standalone, browser-only ORION for school etc., when the PC is off. Talks straight to the free Gemini API with a key stored only on your device — no backend.
+- **One app, three homes**: `web/orion.html` (add to iPad Home Screen), a Safari/Chrome **bookmarklet** that pops it up over any page, and a **Chrome extension** (`extension/`).
+- Chat (homework/ideas/reselling), a Tools tab (quick asks, notepad, calculator), and a Games tab (reaction test, tap rush, guess the number).
+- Loaded free via jsDelivr from this public repo; see `web/README.md` for the bookmarklet + setup.
+- Honest limit: this is ORION *Lite* — it can't control your PC (there's nothing to control when it's off); it's your pocket assistant + fun, not the full desktop ORION.
+
 ## 7.29: the brain is now 3D
 The Living Brain map is a real rotating 3D volume now (pure canvas, no WebGL — stays smooth on the GT 710):
 - Nodes live in a 3D brain shell that slowly rotates on its own; **drag to orbit** it, **scroll to zoom**, **click a node to focus** its branch, double-click to reset.

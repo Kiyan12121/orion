@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "ORION Lite",
+  "version": "1.0.0",
+  "description": "Your pocket ORION — chat, tools and games powered by a free Gemini key. No PC needed.",
+  "action": { "default_popup": "popup.html", "default_title": "ORION Lite", "default_icon": "icon.png" },
+  "icons": { "128": "icon.png" }
+}
