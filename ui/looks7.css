@@ -275,3 +275,10 @@ body.look7 .panel,body.look7 .tile{-webkit-backdrop-filter:none!important;backdr
   background:#eef6fb;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .sw input:checked+span{background:linear-gradient(90deg,#2bb6e6,#3fd8ff)}
 .sw input:checked+span::after{transform:translateX(20px)}
+
+/* ---- brain zoom controls ---- */
+.brainzoom{position:absolute;right:12px;bottom:30px;display:flex;flex-direction:column;gap:5px;z-index:4}
+.brainzoom button{width:30px;height:30px;border-radius:9px;border:1px solid rgba(120,180,210,.28);
+  background:rgba(8,20,30,.72);color:#cfe9f5;font:600 16px ui-sans-serif,system-ui;cursor:pointer;line-height:1;
+  display:flex;align-items:center;justify-content:center;transition:.14s}
+.brainzoom button:hover{background:rgba(63,216,255,.18);border-color:rgba(63,216,255,.5);color:#eafbff}

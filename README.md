@@ -1,5 +1,12 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.28: brain map — now an actual brain, with zoom
+Big upgrade to the Living Brain map:
+- **Looks like a brain**: nodes now live inside a glowing brain silhouette with two hemispheres, a central fissure and sulci wrinkles; the six lobes sit in anatomical spots.
+- **Zoom & pan**: scroll to zoom toward your cursor (or use the +/−/• buttons), drag empty space to pan, double-click a node to zoom straight to it.
+- **Readable hover**: the overview now shows only the lobe names (no more a wall of overlapping labels). Hover any node for a clean tooltip, or zoom in and every label appears full-size and legible.
+- Nodes are kept inside the brain outline, so it always holds its shape while it breathes and fires.
+
 ## 7.27: master Root ON/OFF switch
 Added a big toggle at the top of the ROOT page: **Let ORION use Root**. Turn it off and ORION never opens, reads or replies on Root — and crucially won't take over your mouse/keyboard to do it. Fixes Root auto-reply grabbing control of your PC mid-game when you didn't want it. The rest of the Root controls grey out while it's off, and Root message-sending is blocked at the tool level too, so nothing can drive your PC for Root while the switch is off.
 
