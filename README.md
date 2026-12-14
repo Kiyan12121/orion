@@ -1,5 +1,8 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.27: master Root ON/OFF switch
+Added a big toggle at the top of the ROOT page: **Let ORION use Root**. Turn it off and ORION never opens, reads or replies on Root — and crucially won't take over your mouse/keyboard to do it. Fixes Root auto-reply grabbing control of your PC mid-game when you didn't want it. The rest of the Root controls grey out while it's off, and Root message-sending is blocked at the tool level too, so nothing can drive your PC for Root while the switch is off.
+
 ## 7.26: the Living Brain map
 The BRAIN & MEMORY page now opens with a living neural map of everything ORION holds — like Obsidian's graph view, but a glowing brain that's actually alive.
 - ORION sits at the core; six colour-coded lobes branch off: **Memory** (facts + notes), **Reminders** (schedule + homework), **Money** (ventures, goals, flips), **Skills**, **Reflexes** (shortcuts) and **Vitals** (live CPU/RAM/disk/battery).

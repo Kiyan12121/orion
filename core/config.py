@@ -5,7 +5,7 @@ import os
 
 from .paths import CONFIG_PATH
 
-VERSION = "7.26.0"
+VERSION = "7.27.0"
 
 # Any OpenAI-compatible service can be added here. Each has its OWN free allowance,
 # so ORION spreads work across all providers that have a key.
@@ -67,6 +67,7 @@ DEFAULTS = {
     "briefing_time": "07:30",
     "hotkey": "ctrl+alt+space",     # global push-to-talk, works inside games
     "root": {
+        "enabled": True,             # master switch — off = ORION never touches Root or controls your PC for it
         "watch": True,               # notice new Root DMs in the background (only when Root is open)
         "gaming_autoreply": True,    # answer DMs while you're in a game
         "gaming_reply": "instant",   # instant = flick to Root and send (≈1s) | queue = send after the game

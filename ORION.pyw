@@ -1007,7 +1007,7 @@ class Api:
 
     def root_settings(self, s):
         rc = self._cfg.setdefault("root", {})
-        for k in ("watch", "gaming_autoreply"):
+        for k in ("enabled", "watch", "gaming_autoreply"):
             if k in s:
                 rc[k] = bool(s[k])
         if s.get("gaming_reply") in ("instant", "queue"):

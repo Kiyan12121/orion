@@ -1429,6 +1429,11 @@ body.embed .shell::before,body.embed .shell::after{display:none}
         <div class="page" id="page-root">
           <div class="ph">ROOT <span><span class="pill" id="rootRun">—</span></span></div>
           <div class="scroll">
+            <div class="card" style="border-color:rgba(255,160,90,.3)">
+              <h4>LET ORION USE ROOT <label class="sw"><input type="checkbox" id="rEnabled"><span></span></label></h4>
+              <p>Master switch. When this is <b>off</b>, ORION never opens, reads or replies on Root, and won't take over your mouse/keyboard for it. Turn it off if it's controlling your PC when you don't want it to.</p>
+            </div>
+            <div id="rootBody">
             <div class="card">
               <h4>AFK MODE <button class="btn small" id="afkBtn">TURN ON</button></h4>
               <p>While AFK, ORION answers your DMs as <b>your assistant</b>, tells friends when you're back and books games into your schedule. Friends can't make it do anything else.</p>
@@ -1444,6 +1449,7 @@ body.embed .shell::before,body.embed .shell::after{display:none}
               <select class="inp" id="rGameMode"><option value="instant">Instantly (flicks to Root for ~1 second)</option><option value="queue">After the game ends</option></select></div>
             <div class="lbl sp">ACTIVITY</div>
             <div id="rootlog"><div class="empty">Nothing yet.</div></div>
+            </div>
           </div>
         </div>
         <!-- STUDIO -->
@@ -2194,6 +2200,7 @@ async function loadSkills(){ loadSkillLib(); const s=await api.skills_get(); $("
 /* ================= root ================= */
 async function loadRoot(){ const r=await api.root_state(); $("#rootRun").textContent=r.running?"ROOT OPEN":"ROOT CLOSED"; $("#rootRun").className="pill "+(r.running?"ok":"warn");
   paintAfk(r.afk,r.note); $("#afkNote").value=r.note||""; $("#rWatch").checked=r.settings.watch!==false; $("#rGame").checked=r.settings.gaming_autoreply!==false; $("#rGameMode").value=r.settings.gaming_reply||"instant";
+  { const en=r.settings.enabled!==false; $("#rEnabled").checked=en; const b=$("#rootBody"); if(b){ b.style.opacity=en?"1":".4"; b.style.pointerEvents=en?"":"none"; } $("#rootRun").style.opacity=en?"1":".5"; }
   $("#rootlog").innerHTML=""; (r.log||[]).slice().reverse().forEach(addRootLog); if(!(r.log||[]).length) $("#rootlog").innerHTML='<div class="empty">Nothing yet.</div>'; }
 function renderDMs(d){ if(!d) return; let h="";
   if(d.view==="conversation"){ h=`<div class="lbl">OPEN CHAT · ${esc(d.with)}</div>`+(d.messages||[]).slice(-10).map(m=>`<div class="dm"><div class="ic">${esc((m.from||"?")[0]).toUpperCase()}</div><div class="tx"><b>${esc(m.from)}</b><small style="white-space:normal">${esc(m.text)}</small></div><span class="tm">${esc(m.time||"")}</span></div>`).join(""); }
@@ -2205,6 +2212,7 @@ function addRootLog(e){ if(!e) return; const ph=$("#rootlog .empty"); if(ph) ph.
 $("#rootCheck").onclick=()=>{ $("#dmlist").innerHTML='<div class="empty">Reading Root…</div>'; api.root_check(); };
 $("#afkBtn").onclick=async()=>{ const on=!$("#afkchip").classList.contains("show"); toast(await api.root_afk(on,$("#afkNote").value)); };
 ["rWatch","rGame","rGameMode"].forEach(id=>$("#"+id).onchange=()=>api.root_settings({watch:$("#rWatch").checked,gaming_autoreply:$("#rGame").checked,gaming_reply:$("#rGameMode").value}));
+$("#rEnabled").onchange=async()=>{ await api.root_settings({enabled:$("#rEnabled").checked}); toast($("#rEnabled").checked?"Root is back on.":"Root off — ORION won't touch it or control your PC for it."); loadRoot(); };
 
 /* ================= night shift ================= */
 const ago=t=>{ if(!t) return ""; const s=Date.now()/1000-t; return s<60?"just now":s<3600?Math.floor(s/60)+"m ago":s<86400?Math.floor(s/3600)+"h ago":Math.floor(s/86400)+"d ago"; };

@@ -494,6 +494,8 @@ class RootWatcher:
         return bool(g and g.active)
 
     def active(self):
+        if not self.rc.get("enabled", True):     # master switch off → ORION never touches Root
+            return False
         return self.afk or (self.gaming() and self.rc.get("gaming_autoreply", True)) or self.rc.get("watch", True)
 
     def _loop(self):
@@ -632,6 +634,8 @@ def root_read_chat(name):
       {"name": ("string", "Recipient's Root name", True), "message": ("string", "Message text", True)},
       dangerous=True)
 def root_send_message(name, message):
+    if not CTX.get("config", {}).get("root", {}).get("enabled", True):
+        return "ERROR: Root is turned off in settings, so ORION won't control your PC to send messages."
     try:
         return send_message(name, message)
     except Exception as e:
