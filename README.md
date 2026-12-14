@@ -1,5 +1,11 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.31: ORION Lite — pick your provider + a 10-game arcade
+Big upgrade to the browser/iPad ORION Lite:
+- **Not tied to Gemini anymore**: choose **Groq** (default), **OpenRouter**, **Cerebras**, or any custom OpenAI-compatible endpoint in settings. Key stored per-device.
+- **10-game arcade** (high scores saved): 2048, Snake, Memory match, Simon, Tic-Tac-Toe vs ORION, Whack-a-dot, Reaction, Tap Rush, Guess the number, Rock Paper Scissors — all touch-first.
+- **Way nicer iPad UI**: bigger touch targets, animated orb, provider pill, safe-area insets, smoother tabs, polished game tiles with a back button + live score.
+
 ## 7.30: ORION Lite — browser/iPad/extension (use ORION with your PC off)
 A standalone, browser-only ORION for school etc., when the PC is off. Talks straight to the free Gemini API with a key stored only on your device — no backend.
 - **One app, three homes**: `web/orion.html` (add to iPad Home Screen), a Safari/Chrome **bookmarklet** that pops it up over any page, and a **Chrome extension** (`extension/`).
