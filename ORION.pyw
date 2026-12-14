@@ -1593,6 +1593,104 @@ class Api:
                 "toast", level="info", text=f"🧠 Learned {self._memory.learn_from_chat(self._brain)} new thing(s).")).start()
         return self.brain_get()
 
+    def brain_graph(self):
+        """Everything ORION holds — memory, reminders, money, skills, vitals — as one living graph."""
+        nodes, links, seen = [], [], set()
+
+        def add(nid, label, group, val=1, meta=""):
+            if nid in seen:
+                return nid
+            seen.add(nid)
+            nodes.append({"id": nid, "label": (str(label) or "")[:60], "group": group,
+                          "val": round(float(val), 2), "meta": str(meta)[:90]})
+            return nid
+
+        def link(a, b):
+            if a and b and a in seen and b in seen:
+                links.append({"a": a, "b": b})
+
+        add("orion", "ORION", "core", 9)
+        for g, lbl in (("memory", "Memory"), ("reminders", "Reminders"), ("money", "Money"),
+                       ("skills", "Skills"), ("shortcuts", "Reflexes"), ("system", "Vitals")):
+            add("hub_" + g, lbl, g, 5)
+            link("orion", "hub_" + g)
+
+        try:
+            for f in self.brain_get().get("facts", [])[:70]:
+                nid = add("f%d" % f["i"], f["text"], "memory", 1 + (len(f["text"]) > 45), f.get("cat", ""))
+                link("hub_memory", nid)
+        except Exception:
+            pass
+        try:
+            for n in list(reversed(life.notes()))[:22]:
+                nid = add("nt%s" % n.get("id"), n.get("text", ""), "memory", 1, "note")
+                link("hub_memory", nid)
+        except Exception:
+            pass
+        try:
+            for i, s in enumerate(learning.shortcuts()[:30]):
+                nid = add("sc%d" % i, s.get("phrase", ""), "shortcuts", 2, "→ " + s.get("does", ""))
+                link("hub_shortcuts", nid)
+        except Exception:
+            pass
+        try:
+            for e in self.schedule_get(21).get("items", [])[:30]:
+                nid = add("ev%s" % e["id"], e["title"], "reminders", 2, (e.get("day", "") + " " + e.get("time", "")).strip())
+                link("hub_reminders", nid)
+        except Exception:
+            pass
+        try:
+            for h in life.homework()[:25]:
+                if h.get("done"):
+                    continue
+                nid = add("hw%s" % h["id"], "%s: %s" % (h.get("subject", ""), h.get("task", "")), "reminders", 2, "homework")
+                link("hub_reminders", nid)
+        except Exception:
+            pass
+        try:
+            for v, amt in ventures.earn_summary().get("by_venture", [])[:12]:
+                nid = add("ven_%s" % v, "%s · £%g" % (v, amt), "money", 2 + min(4, amt / 50.0), "venture")
+                link("hub_money", nid)
+        except Exception:
+            pass
+        try:
+            for i, g in enumerate(money.goals()[:8]):
+                name = g.get("name") or g.get("label") or g.get("venture") or "goal"
+                nid = add("goal%d" % i, "%s · %d%%" % (name, g.get("pct", 0)), "money", 3, "goal")
+                link("hub_money", nid)
+        except Exception:
+            pass
+        try:
+            for f in self.resell_get().get("stock", [])[:20]:
+                nid = add("flip%s" % f["id"], f["item"], "money", 2, "flip £%g" % f.get("cost", 0))
+                link("hub_money", nid)
+        except Exception:
+            pass
+        try:
+            sk = skills.all_skills()
+            items = sk if isinstance(sk, list) else (sk.get("skills", []) if isinstance(sk, dict) else [])
+            for i, s in enumerate(items[:26]):
+                nm = s.get("name") if isinstance(s, dict) else str(s)
+                nid = add("sk%d" % i, nm, "skills", 2, "skill")
+                link("hub_skills", nid)
+        except Exception:
+            pass
+        try:
+            st = self.stats()
+            for key, lbl in (("cpu", "CPU"), ("ram", "RAM"), ("disk", "Disk")):
+                if key in st:
+                    nid = add("sys_%s" % key, "%s %g%%" % (lbl, st[key]), "system", 2 + st[key] / 35.0, "live")
+                    link("hub_system", nid)
+            if st.get("battery") is not None:
+                link("hub_system", add("sys_bat", "Battery %g%%" % st["battery"], "system", 2.5, "live"))
+        except Exception:
+            pass
+
+        counts = {}
+        for n in nodes:
+            counts[n["group"]] = counts.get(n["group"], 0) + 1
+        return {"nodes": nodes, "links": links, "counts": counts, "total": len(nodes)}
+
     # ---------------------------------------------------------------- ventures + gaming pages
     def ventures_get(self):
         return {"hq": ceo.hq(), "dev": ventures.dev_sync(self._jobs), "earn": ventures.earn_summary(), "goals": money.goals(),

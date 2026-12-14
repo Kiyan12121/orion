@@ -1764,6 +1764,12 @@ body.embed .shell::before,body.embed .shell::after{display:none}
         <div class="page" id="page-brain" data-wide="1">
           <div class="scroll">
             <div class="wtitle"><h2>BRAIN &amp; MEMORY</h2><span id="brSub">—</span></div>
+            <div class="brainwrap" id="brainWrap">
+              <canvas id="brainCanvas"></canvas>
+              <div class="brainhud" id="brainHud"></div>
+              <div class="braintip" id="brainTip"></div>
+              <div class="brainhint">hover a node · drag to move · double-click to release</div>
+            </div>
             <div class="dgrid">
               <div class="tile s7"><h5>WHAT I KNOW ABOUT YOU <span><button class="mini" id="brLearn">LEARN NOW</button></span></h5>
                 <div class="chips" id="brCats"></div>
@@ -2439,7 +2445,7 @@ async function loadBrain(){ BR=await api.brain_get();
   $("#brAuto").checked=!!BR.auto_learn;
   { const a=BR.archive||{}; $("#brArch").innerHTML=a.turns?`🗂 <b>Total recall:</b> ${a.turns.toLocaleString()} messages remembered since ${esc(a.since||"")} — ask “what did I say about…” any time.`:"🗂 <b>Total recall</b> starts now — every chat is saved on this PC so I can look back months."; }
   $("#brHow").innerHTML=`Every message goes: <b>instant reflexes &amp; shortcuts</b> → <b>cloud brains</b> (${esc(cfg.cloud||"Groq, Cerebras, OpenRouter, Gemini")}, each with its own free allowance) → <b>local brain</b> on this PC (${esc(BR.local)}). If every brain is out of allowance, the request is queued and retried automatically. Web research happens in ORION's hidden browser — nothing pops up on your screen unless you ask to see it.`; }
-const _lb=loadBrain; loadBrain=async()=>{ await _lb(); loadLife(); };
+const _lb=loadBrain; loadBrain=async()=>{ await _lb(); loadLife(); try{ window.OrionBrain&&OrionBrain.load(); }catch(e){} };
 $("#brAdd").onclick=async()=>{ const t=$("#brNew").value.trim(); if(!t) return; await api.brain_action({action:"fact_add",text:t,cat:$("#brCat").value}); $("#brNew").value=""; loadBrain(); };
 $("#scAdd").onclick=async()=>{ const p=$("#scPhrase").value.trim(), d=$("#scDoes").value.trim(); if(!p||!d) return toast("Fill in both boxes."); await api.brain_action({action:"short_add",phrase:p,does:d}); $("#scPhrase").value=$("#scDoes").value=""; toast(`Say "${p}" any time.`); loadBrain(); };
 $("#brAuto").onchange=()=>api.brain_action({action:"auto_learn",on:$("#brAuto").checked});
@@ -3736,6 +3742,7 @@ setTimeout(()=>{ if(api||window.pywebview||(EMBED&&!window.parent.OS_PREVIEW)) r
 <div id="hud"><i></i><i></i><i></i><i></i><div class="scanl"></div></div>
 <div id="pdown"><div class="shade"></div><div class="pdring"></div><div class="pdmsg"></div></div>
 <script src="looks7.js"></script>
+<script src="brain.js"></script>
 <script>
 /* 7.7: real bookmarklets — drag to the bookmarks bar, or copy */
 (function(){

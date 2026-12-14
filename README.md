@@ -1,5 +1,12 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.26: the Living Brain map
+The BRAIN & MEMORY page now opens with a living neural map of everything ORION holds — like Obsidian's graph view, but a glowing brain that's actually alive.
+- ORION sits at the core; six colour-coded lobes branch off: **Memory** (facts + notes), **Reminders** (schedule + homework), **Money** (ventures, goals, flips), **Skills**, **Reflexes** (shortcuts) and **Vitals** (live CPU/RAM/disk/battery).
+- Force-directed layout, glowing nodes, and **synapses that fire along the connections** — it breathes, drifts and twinkles so it looks alive.
+- Hover any node to light up its branch and see details; drag nodes around; double-click to release. Live counts shown top-left.
+- Backed by a new `brain_graph()` that pulls from every ORION store at once, so it always reflects your real data.
+
 ## 7.25: Scholar voice -> mature/CEO
 Scholar (tutor) mode sounded like a kid (en-GB-Maisie). Switched it to **en-GB-Ryan** — a mature, authoritative British male voice, slightly lowered for gravitas. Added Ryan, Thomas and Guy (male voices) to the selectable list in voice settings, so you can pick a different one any time, or set a custom per-mode voice.
 
