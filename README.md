@@ -1,5 +1,11 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.29: the brain is now 3D
+The Living Brain map is a real rotating 3D volume now (pure canvas, no WebGL — stays smooth on the GT 710):
+- Nodes live in a 3D brain shell that slowly rotates on its own; **drag to orbit** it, **scroll to zoom**, **click a node to focus** its branch, double-click to reset.
+- True depth: perspective scaling + depth-fog so lobes near the camera are big and bright and far ones recede, with correct front-to-back draw order. Synapses fire through 3D space.
+- Same clean labels (lobes always, details on hover/zoom) and live data from every ORION store.
+
 ## 7.28: brain map — now an actual brain, with zoom
 Big upgrade to the Living Brain map:
 - **Looks like a brain**: nodes now live inside a glowing brain silhouette with two hemispheres, a central fissure and sulci wrinkles; the six lobes sit in anatomical spots.
