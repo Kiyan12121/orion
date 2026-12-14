@@ -1,5 +1,12 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.32: cinematic core — energy arcs (mass upgrade pt.1: looks)
+The ORION core now crackles with life. A new energy-arc layer draws electric bolts that arc around the core ring:
+- **Idle**: a gentle breathing aura with the occasional faint arc.
+- **Listening / speaking**: arcs pulse in time with your voice (mic + audio level).
+- **Thinking**: dense, fast lightning — you can see it working.
+Additive and fully guarded (can't break anything), and auto-skipped in Smooth/lite mode so it stays light on a GT 710. First of a staged PC mass-upgrade (looks → smarter → faster → new powers), each done and tested properly rather than all at once.
+
 ## 7.31: ORION Lite — pick your provider + a 10-game arcade
 Big upgrade to the browser/iPad ORION Lite:
 - **Not tied to Gemini anymore**: choose **Groq** (default), **OpenRouter**, **Cerebras**, or any custom OpenAI-compatible endpoint in settings. Key stored per-device.

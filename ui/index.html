@@ -1307,6 +1307,7 @@ body.embed .shell::before,body.embed .shell::after{display:none}
       <section class="core">
         <div class="orb">
           <canvas id="wave"></canvas>
+          <canvas id="coreArc" style="pointer-events:none"></canvas>
           <svg viewBox="0 0 500 500">
             <defs>
               <radialGradient id="cg" cx="50%" cy="50%" r="50%">
@@ -2758,6 +2759,24 @@ addEventListener("resize",initBg);
 (function(){ const g=$("#ticks"); let s=""; for(let i=0;i<144;i++){ const a=i/144*Math.PI*2,r1=208,r2=i%12===0?221:214;
   s+=`<line x1="${250+Math.cos(a)*r1}" y1="${250+Math.sin(a)*r1}" x2="${250+Math.cos(a)*r2}" y2="${250+Math.sin(a)*r2}" stroke="var(--c)" stroke-opacity="${i%12===0?.9:.3}" stroke-width="${i%12===0?2:1}"/>`; } g.innerHTML=s; })();
 const wv=$("#wave"),wx=wv.getContext("2d"); let phase=0,amps=Array(108).fill(0),lastFrame=0;
+/* 7.32: cinematic energy-arc layer — electric arcs crackle round the core, dense when thinking,
+   pulsing with the voice. Fully guarded so it can never break the app; skipped in lite mode. */
+const arcCv=$("#coreArc"); let arcPool=[];
+function arcFx(t){ try{ if(lite||!arcCv||!arcCv.offsetParent) return; const ctx=arcCv.getContext("2d");
+  const size=Math.round(arcCv.clientWidth*1.25); if(size<40) return; if(arcCv.width!==size){ arcCv.width=arcCv.height=size; }
+  const S=arcCv.width,c=S/2; ctx.clearRect(0,0,S,S);
+  const col=getComputedStyle(document.body).getPropertyValue("--c2").trim()||"#3fd8ff";
+  const busy=state==="thinking"||speaking||Voice.playing;
+  let inten=state==="thinking"?1:(Voice.playing?.5+audioLevel:speaking?.6:state==="listening"?.3+micLevel:.1);
+  const ring=S*0.40, pulse=0.5+0.5*Math.sin(t/900);
+  ctx.save(); ctx.strokeStyle=col; ctx.globalAlpha=0.06+0.07*pulse+0.16*inten; ctx.lineWidth=S*0.006; ctx.shadowBlur=S*0.03*(0.6+inten); ctx.shadowColor=col;
+  ctx.beginPath(); ctx.arc(c,c,ring*(1+0.02*Math.sin(t/700)),0,6.2832); ctx.stroke(); ctx.restore();
+  if(Math.random()<(busy?0.5:0.04)+inten*0.25){ arcPool.push({a:Math.random()*6.2832,life:1,span:(0.18+Math.random()*0.5)*(busy?1:0.6)}); }
+  if(arcPool.length>26) arcPool.splice(0,arcPool.length-26);
+  for(let i=arcPool.length-1;i>=0;i--){ const p=arcPool[i]; p.life-=0.06; if(p.life<=0){ arcPool.splice(i,1); continue; }
+    ctx.save(); ctx.strokeStyle=col; ctx.globalAlpha=p.life*(0.4+0.6*inten); ctx.lineWidth=S*0.004; ctx.shadowBlur=S*0.02; ctx.shadowColor=col; ctx.beginPath();
+    for(let j=0;j<=9;j++){ const u=j/9,ang=p.a+(u-0.5)*p.span,rr=ring+Math.sin(u*Math.PI)*S*0.05+(Math.random()-0.5)*S*0.02*(busy?1.7:1),x=c+Math.cos(ang)*rr,y=c+Math.sin(ang)*rr; j?ctx.lineTo(x,y):ctx.moveTo(x,y); } ctx.stroke(); ctx.restore(); }
+ }catch(e){} }
 function frame(t){ requestAnimationFrame(frame);
   const busy=state!=="idle"||speaking||Voice.playing;            // 7.0: 30 fps when something's happening, 12 when idle
   if(t-lastFrame<(lite?(busy?50:250):(busy?33:83))) return; lastFrame=t; audioLevel=Voice.level();
@@ -2770,7 +2789,7 @@ function frame(t){ requestAnimationFrame(frame);
     if(state==="listening") target=.06+micLevel*(.4+Math.random()*.6);
     amps[i]+=(target-amps[i])*.25; const a=i/amps.length*Math.PI*2-Math.PI/2,len=amps[i]*size*.15;
     wx.beginPath(); wx.moveTo(cx+Math.cos(a)*R,cx+Math.sin(a)*R); wx.lineTo(cx+Math.cos(a)*(R+len),cx+Math.sin(a)*(R+len)); wx.strokeStyle=col; wx.globalAlpha=.35+amps[i]; wx.lineWidth=size*.005; wx.lineCap="round"; wx.stroke(); }
-  wx.globalAlpha=1; $("#coreglow").setAttribute("r",100+audioLevel*24);
+  wx.globalAlpha=1; $("#coreglow").setAttribute("r",100+audioLevel*24); arcFx(t);
   if(parts.length){ bx.clearRect(0,0,bg.width,bg.height); bx.fillStyle=cs.getPropertyValue("--a").trim();
     for(const p of parts){ p.y-=p.v*(state==="thinking"?2.4:1); p.x+=Math.sin(phase*.3+p.d)*.15; if(p.y<-5){p.y=bg.height+5;p.x=Math.random()*bg.width;} bx.globalAlpha=p.o*.6; bx.beginPath(); bx.arc(p.x,p.y,p.r,0,7); bx.fill(); } bx.globalAlpha=1; } }
 
