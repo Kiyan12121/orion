@@ -25,6 +25,27 @@
   }catch(e){}
 })();
 </script>
+<script>
+/* 7.36 anti-black-screen watchdog: if the app has painted nothing a few seconds after boot, recover to a
+   known-good state (drop any bad live UI, leave the OS launcher, reload) instead of sitting on black. */
+(function(){
+  window.__ORION_BLANK=function(){ try{ var b=document.body; if(!b) return true;
+    var sel=["section.view.on","#osHome","#osLock","#osPager","#v-home","#dock","#appWrap"];
+    for(var i=0;i<sel.length;i++){ var el=b.querySelector(sel[i]); if(el&&el.getClientRects().length&&(el.offsetWidth||el.offsetHeight)) return false; }
+    return true; }catch(e){ return true; } };
+  setTimeout(function(){ try{
+    if(!window.__ORION_BLANK()) return;                       // something is on screen — fine
+    var lv=null; try{ lv=localStorage.getItem("orion_liveui_v"); }catch(e){}
+    try{ localStorage.removeItem("orion_liveui"); localStorage.removeItem("orion_liveui_boot"); if(lv) localStorage.setItem("orion_liveui_bad",lv); localStorage.setItem("orion_osmode","0"); }catch(e){}
+    if(!sessionStorage.getItem("orion_recov")){ try{ sessionStorage.setItem("orion_recov","1"); }catch(e){} location.reload(); return; }
+    document.body.innerHTML='<div style="position:fixed;inset:0;background:#04060a;color:#eef6ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:system-ui;text-align:center;padding:26px">'
+      +'<div style="width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 50% 36%,#fff,#8af5ff 38%,#3fd8ff 72%);box-shadow:0 0 30px rgba(63,216,255,.75)"></div>'
+      +'<b style="letter-spacing:.14em;font-size:19px">ORION</b>'
+      +'<span style="color:#8d9db0;max-width:280px">The screen didn’t load. This resets it to the built-in version — your data stays.</span>'
+      +'<button onclick="try{for(var i=localStorage.length-1;i>=0;i--){var n=localStorage.key(i);if(n&&n.indexOf(\'orion_liveui\')===0)localStorage.removeItem(n);}localStorage.setItem(\'orion_osmode\',\'0\');}catch(e){};try{sessionStorage.clear();}catch(e){};location.reload();" style="margin-top:4px;padding:13px 26px;border-radius:13px;border:1px solid rgba(63,216,255,.5);background:rgba(63,216,255,.16);color:#eafbff;font-weight:700;font-size:15px">RESET &amp; RELOAD</button></div>';
+  }catch(e){} }, 6500);
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#04060a">
 <link rel="manifest" href="/manifest.json">
@@ -1970,7 +1991,9 @@ const APP_VERSION="__APP_VERSION__".startsWith("__")?"":"__APP_VERSION__";
 const vnum=v=>String(v||"").replace(/^v/,"").split(".").map(n=>parseInt(n)||0);
 const newer=(a,b)=>{ const x=vnum(a),y=vnum(b); for(let i=0;i<3;i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)>(y[i]||0); } return false; };
 let UPD=null;
-try{ if(localStorage.getItem("orion_liveui_boot")==="pending") localStorage.setItem("orion_liveui_boot","ok"); }catch(e){}   // this copy started fine
+try{ if(localStorage.getItem("orion_liveui_boot")==="pending"){   // bless this live copy only once it has actually painted — a black copy gets marked bad, not ok
+  setTimeout(function(){ try{ if(window.__ORION_BLANK&&window.__ORION_BLANK()){ var lv=localStorage.getItem("orion_liveui_v"); localStorage.removeItem("orion_liveui"); if(lv) localStorage.setItem("orion_liveui_bad",lv); localStorage.removeItem("orion_liveui_boot"); } else { localStorage.setItem("orion_liveui_boot","ok"); } }catch(e){} }, 5000);
+} }catch(e){}   // this copy started fine
 async function checkUpdate(manual){
   const running=window.__ORION_LIVE||APP_VERSION; $("#appVer").textContent=running?"v"+running:"";
   if(!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform())){ $("#appUpd").textContent="Updates itself."; return; }

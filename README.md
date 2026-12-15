@@ -1,5 +1,10 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.36: phone app anti-black-screen recovery
+The Android app could get stuck on a black screen (a bad live-UI update or the OS launcher failing to paint got saved as "good" and shown every launch). Fixed:
+- **Watchdog**: if nothing has painted a few seconds after boot, ORION auto-recovers — drops the cached live UI, falls back out of the OS launcher, and reloads to the built-in version. If even that is blank, it shows a visible "Reset & Reload" screen (your data stays).
+- **No more premature "good" flag**: a live-UI copy is only kept if it actually renders; a black one is marked bad so it's never reused.
+
 ## 7.35: ORION Lite black-screen wrapper fix
 The self-contained orion.html removed its loading splash even when the app errored, so a failure still looked like a black screen. Now the splash is only removed on success; on any error you see the actual message (with the build number) instead of black. Added a visible build stamp and a no-store cache hint. (iOS still caches Home-Screen web apps hard — re-add from a fresh link to update.)
 
