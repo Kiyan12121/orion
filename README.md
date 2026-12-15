@@ -1,5 +1,8 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.35: ORION Lite black-screen wrapper fix
+The self-contained orion.html removed its loading splash even when the app errored, so a failure still looked like a black screen. Now the splash is only removed on success; on any error you see the actual message (with the build number) instead of black. Added a visible build stamp and a no-store cache hint. (iOS still caches Home-Screen web apps hard — re-add from a fresh link to update.)
+
 ## 7.34: PIN lock + screensaver crash fix
 - **Cinematic PIN lock**: when the screensaver arms, getting back in needs a PIN (default **1295**) — a glowing ORION lock screen with a keypad, filling dots, and a red shake on a wrong code. While locked it blocks Escape/F11/F5 and vetoes the window close (Alt+F4 / the X), so it can't be clicked away.
 - Toggle + change the PIN in Settings ("Lock with a PIN when the screensaver is on"). Turn it off there any time. (It's a keep-people-out deterrent, not OS-level security — Task Manager can still end the app, which is your safety hatch.)

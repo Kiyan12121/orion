@@ -1,16 +1,18 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#071320"><title>ORION Lite</title>
+<meta http-equiv="Cache-Control" content="no-store"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#071320"><title>ORION Lite</title>
 <style>html,body{margin:0;height:100%;background:#050b12;color:#cfe}
 #orionL{height:100%!important;max-width:640px;border-radius:0!important;border-top:none!important}#orionFab{display:none!important}
 .hero{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#9fc5d8;font-family:system-ui,Arial;text-align:center;padding:20px}
-.hero .orb{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#eafff9,#3fd8ff 60%,#1f9fd6);box-shadow:0 0 30px rgba(63,216,255,.7)}</style>
+.hero .orb{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#eafff9,#3fd8ff 60%,#1f9fd6);box-shadow:0 0 30px rgba(63,216,255,.7)}
+.hero .v{position:fixed;bottom:16px;font:11px monospace;color:#3a5a6a}</style>
 </head><body>
-<div class="hero" id="hero"><div class="orb"></div><b style="letter-spacing:.1em;font-size:20px;color:#eafbff">ORION LITE</b><span>starting\u2026</span></div>
+<div class="hero" id="hero"><div class="orb"></div><b style="letter-spacing:.1em;font-size:20px;color:#eafbff">ORION LITE</b><span>starting…</span><span class="v">build 7.34</span></div>
 <script>
-/* self-contained: the overlay is inlined below so there is no external file to fail to load */
-try{
+(function(){
+ function fail(m){var h=document.getElementById('hero');if(h)h.innerHTML='<div style="color:#8fe9ff;font:13px/1.5 monospace;white-space:pre-wrap;padding:20px;text-align:left">ORION Lite error (build 7.34):\n\n'+m+'\n\nScreenshot this for me.</div>';}
+ try{
 /* ORION Lite — a standalone, browser-only ORION you can summon anywhere (iPad Home-Screen app,
    Safari/Chrome bookmarklet, or Chrome extension). No PC needed: talks to a free OpenAI-compatible
    API (Groq / OpenRouter / Cerebras / custom) with a key stored only on this device.
@@ -321,7 +323,8 @@ try{
   }
 })();
 
-}catch(e){document.getElementById('hero').innerHTML='<div style="color:#8fe9ff;font:13px/1.5 monospace;white-space:pre-wrap;padding:20px">ORION Lite error:\n'+(e&&e.stack||e)+'</div>';}
-var _h=document.getElementById('hero'); if(_h) _h.remove();
+  var h=document.getElementById('hero'); if(h) h.remove();   /* remove the splash ONLY on success */
+ }catch(e){ fail((e&&e.stack)||String(e)); }
+})();
 </script>
 </body></html>
