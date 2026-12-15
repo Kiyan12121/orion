@@ -1,5 +1,10 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.34: PIN lock + screensaver crash fix
+- **Cinematic PIN lock**: when the screensaver arms, getting back in needs a PIN (default **1295**) — a glowing ORION lock screen with a keypad, filling dots, and a red shake on a wrong code. While locked it blocks Escape/F11/F5 and vetoes the window close (Alt+F4 / the X), so it can't be clicked away.
+- Toggle + change the PIN in Settings ("Lock with a PIN when the screensaver is on"). Turn it off there any time. (It's a keep-people-out deterrent, not OS-level security — Task Manager can still end the app, which is your safety hatch.)
+- **Screensaver crash fix**: the backend was mutating the window (fullscreen/restore/on-top) from a background thread, which could crash on turning the screensaver on. Every window op is now individually guarded, and the screensaver draw loop is wrapped so a hiccup can't take the app down.
+
 ## 7.33: ORION Lite fix — black screen on iPhone
 ORION Lite was opening to a black screen on iOS. Causes + fixes:
 - **iOS Safari throws on localStorage** when cookies/storage are blocked, which crashed the whole app before it drew anything — now wrapped in a safe wrapper with an in-memory fallback, so it always runs.

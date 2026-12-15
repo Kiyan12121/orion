@@ -1893,6 +1893,7 @@ body.embed .shell::before,body.embed .shell::after{display:none}
   <label class="tog"><input type="checkbox" id="sSimple"> Simple layout <small>— hide the telemetry column (the ◧ button in the top bar toggles it)</small></label>
   <label class="tog"><input type="checkbox" id="sPro"> Let ORION pop things up by itself <small>— events starting soon, homework due, rain, what happened while you were away…</small></label>
   <label class="tog"><input type="checkbox" id="sSaver"> Holographic screensaver when I'm away <small>— <input class="inp" id="sSaverMin" type="number" min="0" style="width:64px;display:inline-block;padding:2px 6px"> min (0 = same as autonomous mode) · never while gaming or watching something</small></label>
+  <label class="tog"><input type="checkbox" id="sLock"> Lock with a PIN when the screensaver is on <small>— need the PIN to get back in; blocks Alt+F4 while locked · <input class="inp" id="sLockPin" type="text" inputmode="numeric" maxlength="8" placeholder="PIN" style="width:72px;display:inline-block;padding:2px 6px"> (4–8 digits)</small></label>
   <label class="tog"><input type="checkbox" id="sAcks"> Quick spoken replies while I work <small>— “One moment, sir.”</small></label>
   <label class="tog"><input type="checkbox" id="sGreet"> Welcome me back out loud when I sit down</label>
   <label class="tog"><input type="checkbox" id="sBreakVoice"> Say break reminders out loud <small>— every <input class="inp" id="sBreakMin" type="number" min="0" style="width:64px;display:inline-block;padding:2px 6px"> min of non-stop PC use (0 = off)</small></label>
@@ -1993,6 +1994,7 @@ window.ui={event(e){ switch(e.kind){
   case "live": if(e.src==="browser") hwLive(e); else liveFrame(e); break;
   case "powerdown": powerDown(e.title); break;
   case "saver": if(e.on) svStart(); else svStop(false); break;
+  case "lock_denied": if(LOCK.active) pinShow(); break;
   case "proactive": sfx("card"); break;
   case "ambient": ambient(e.sound,e.minutes); break;
   case "globe": if(GL.on&&e.local){ localDive(); } else globeOpen(e.target,e.local); break;
@@ -2830,7 +2832,7 @@ function svSize(){ const c=$("#svC"); if(!c) return; c.width=innerWidth*devicePi
 function svInit(){ const N=lite?700:1400; SV.pts=[]; for(let i=0;i<N;i++){ const u=Math.random()*2-1, th=Math.random()*Math.PI*2, r=Math.sqrt(1-u*u); SV.pts.push([r*Math.cos(th),u,r*Math.sin(th),Math.random()]); }
   SV.stars=Array.from({length:lite?80:220},()=>[Math.random(),Math.random(),Math.random()*1.4+.2,Math.random()]); SV.arcs=[]; }
 function svColor(a){ const c=getComputedStyle(document.body).getPropertyValue("--ar").trim()||"63,216,255"; return `rgba(${c},${a})`; }
-function svFrame(ts){ if(!SV.on) return; const c=$("#svC"), x=c.getContext("2d"), W=c.width, H=c.height, k=devicePixelRatio; const t=(ts-SV.t0)/1000;
+function svFrame(ts){ if(!SV.on) return; try{ const c=$("#svC"); if(!c){ SV.raf=requestAnimationFrame(svFrame); return; } const x=c.getContext("2d"), W=c.width, H=c.height, k=devicePixelRatio; const t=(ts-SV.t0)/1000;
   x.clearRect(0,0,W,H);
   // stars drifting
   for(const s of SV.stars){ s[0]-=.00006*s[2]; if(s[0]<0) s[0]=1; x.fillStyle=`rgba(200,235,255,${.25+.5*Math.abs(Math.sin(t*.7+s[3]*9))*s[2]/1.6})`; x.fillRect(s[0]*W,s[1]*H,s[2]*k,s[2]*k); }
@@ -2860,7 +2862,7 @@ function svFrame(ts){ if(!SV.on) return; const c=$("#svC"), x=c.getContext("2d")
   for(let i=0;i<4;i++){ x.beginPath(); x.arc(0,0,R*1.08,i*Math.PI/2+.2,i*Math.PI/2+1.1); x.stroke(); } x.restore();
   // scan sweep
   const sy=((t*.12)%1)*H; const sg=x.createLinearGradient(0,sy-60*k,0,sy); sg.addColorStop(0,"rgba(0,0,0,0)"); sg.addColorStop(1,svColor(.07)); x.fillStyle=sg; x.fillRect(0,sy-60*k,W,60*k);
-  SV.raf=requestAnimationFrame(svFrame); }
+  }catch(e){} SV.raf=requestAnimationFrame(svFrame); }
 function svText(){ const d=new Date(); $("#svClock").innerHTML=`${String(d.getHours()).padStart(2,"0")}<em>:</em>${String(d.getMinutes()).padStart(2,"0")}`;
   $("#svDate").textContent=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"}).toUpperCase(); }
 async function svData(){ try{ SV.data=await api.saver_data(); }catch(e){ return; } const D=SV.data;
@@ -2874,13 +2876,44 @@ async function svData(){ try{ SV.data=await api.saver_data(); }catch(e){ return;
   $("#svTick").innerHTML=`<span>${tk.map(esc).join("   ◆   ")}   ◆   </span><span>${tk.map(esc).join("   ◆   ")}   ◆   </span>`; }
 async function svStats(){ try{ const s=await api.stats(); $("#svCpu").textContent=Math.round(s.cpu)+"%"; $("#svRam").textContent=Math.round(s.ram)+"%"; $("#svCpuB").style.width=s.cpu+"%"; $("#svRamB").style.width=s.ram+"%"; }catch(e){} }
 function svShift(){ SV.shift=(SV.shift+1)%4; const d=[[0,0],[6,-4],[-5,5],[4,6]][SV.shift]; $("#saver").style.setProperty("--sx",d[0]+"px"); $("#saver").style.setProperty("--sy",d[1]+"px"); }   // no burn-in
-function svStart(){ svBuild(); if(SV.on) return; SV.on=true; SV.t0=performance.now(); SV.armed=Date.now()+1800; svInit(); svSize();
+function svStart(){ try{ svBuild(); if(SV.on) return; SV.on=true; SV.t0=performance.now(); SV.armed=Date.now()+1800; svInit(); svSize();
   $("#saver").classList.add("show"); svText(); svData(); svStats(); SV.timers=[setInterval(svText,1000),setInterval(svData,15000),setInterval(svStats,2500),setInterval(svShift,60000)];
-  SV.raf=requestAnimationFrame(svFrame); sfx&&sfx("open"); }
-function svStop(fromUser){ if(!SV.on) return; SV.on=false; cancelAnimationFrame(SV.raf); SV.timers.forEach(clearInterval); $("#saver").classList.add("bye");
+  SV.raf=requestAnimationFrame(svFrame); sfx&&sfx("open"); lockArm(); }catch(e){} }
+function svStop(fromUser){ if(!SV.on) return; if(LOCK.active){ pinShow(); return; }   // locked: demand the PIN, don't wake
+  SV.on=false; cancelAnimationFrame(SV.raf); SV.timers.forEach(clearInterval); $("#saver").classList.add("bye");
   setTimeout(()=>$("#saver").classList.remove("show","bye"),600); if(fromUser) api.saver_exit&&api.saver_exit(); }
-["mousemove","keydown","mousedown","wheel","touchstart"].forEach(ev=>addEventListener(ev,()=>{ if(SV.on&&Date.now()>SV.armed) svStop(true); },{passive:true,capture:true}));
+["mousemove","keydown","mousedown","wheel","touchstart"].forEach(ev=>addEventListener(ev,()=>{ if(SV.on&&Date.now()>SV.armed){ if(LOCK.active) pinShow(); else svStop(true); } },{passive:true,capture:true}));
 addEventListener("resize",()=>SV.on&&svSize());
+
+/* ================= 7.34: cinematic PIN lock (armed with the screensaver) ================= */
+const LOCK={enabled:true,active:false,buf:""};
+(async()=>{ try{ const l=await api.lock_get(); LOCK.enabled=l.enabled!==false; const t=$("#sLock"); if(t) t.checked=LOCK.enabled; }catch(e){} })();
+(function(){ const t=$("#sLock"),p=$("#sLockPin"); if(!t) return;
+  const save=()=>{ const b={enabled:t.checked}; if(p.value.trim()) b.pin=p.value.trim(); try{ (api.lock_set&&api.lock_set(b)||Promise.resolve({})).then(r=>{ LOCK.enabled=(r&&r.enabled)!==false; }); }catch(e){} p.value=""; };
+  t.onchange=save; p.onchange=save; })();
+function lockArm(){ if(LOCK.enabled){ LOCK.active=true; try{ api.lock_arm&&api.lock_arm(); }catch(e){} } }
+function pinBuild(){ if($("#pinlock")) return; const d=document.createElement("div"); d.id="pinlock";
+  d.innerHTML=`<div class="scan"></div><div class="porb"></div><div class="plock">SYSTEM LOCKED</div><div class="psub">Enter PIN to access</div>
+  <div class="pdots"><i></i><i></i><i></i><i></i></div>
+  <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join("")}<button class="blank"></button><button data-k="0">0</button><button class="del" data-k="del">⌫</button></div>
+  <div class="phint">ORION · access restricted</div>`;
+  document.body.appendChild(d);
+  d.querySelectorAll(".pad button[data-k]").forEach(b=>b.onclick=()=>pinKey(b.dataset.k)); }
+function pinDots(){ const n=LOCK.buf.length; document.querySelectorAll("#pinlock .pdots i").forEach((el,i)=>el.classList.toggle("on",i<n)); }
+function pinShow(){ pinBuild(); LOCK.buf=""; pinDots(); const p=$("#pinlock"); p.classList.remove("bad"); p.classList.add("show"); }
+function pinHide(){ const p=$("#pinlock"); if(p) p.classList.remove("show"); }
+function pinKey(k){ sfx&&sfx("tick"); if(k==="del"){ LOCK.buf=LOCK.buf.slice(0,-1); pinDots(); return; }
+  if(LOCK.buf.length>=4) return; LOCK.buf+=k; pinDots();
+  if(LOCK.buf.length===4){ const t=LOCK.buf; setTimeout(async()=>{ let ok=false; try{ ok=await api.lock_check(t); }catch(e){} if(ok) pinOK(); else pinBad(); },120); } }
+function pinOK(){ LOCK.active=false; sfx&&sfx("ok"); pinHide(); svStop(true); }
+function pinBad(){ const p=$("#pinlock"); if(p){ p.classList.add("bad"); setTimeout(()=>p.classList.remove("bad"),500); } sfx&&sfx("err"); LOCK.buf=""; pinDots(); }
+/* trap keys while locked: no Escape/F11/F5 out, type the PIN on the keypad, block the rest */
+addEventListener("keydown",e=>{ if(!LOCK.active) return;
+  if(!$("#pinlock")||!$("#pinlock").classList.contains("show")) pinShow();
+  if(/^[0-9]$/.test(e.key)){ e.preventDefault(); pinKey(e.key); }
+  else if(e.key==="Backspace"){ e.preventDefault(); pinKey("del"); }
+  else { e.preventDefault(); e.stopPropagation(); }   // swallow Esc, F11, F5, Alt+F4 attempts, etc.
+},{capture:true});
 
 /* ================= 4.5: ambient sound engine (generated live, no files) ================= */
 const AMB={ctx:null,nodes:[],timer:null,stopAt:0};

@@ -282,3 +282,28 @@ body.look7 .panel,body.look7 .tile{-webkit-backdrop-filter:none!important;backdr
   background:rgba(8,20,30,.72);color:#cfe9f5;font:600 16px ui-sans-serif,system-ui;cursor:pointer;line-height:1;
   display:flex;align-items:center;justify-content:center;transition:.14s}
 .brainzoom button:hover{background:rgba(63,216,255,.18);border-color:rgba(63,216,255,.5);color:#eafbff}
+
+/* ================= PIN lock (armed by the screensaver) ================= */
+@keyframes pinScan{0%{transform:translateY(-100%)}100%{transform:translateY(100%)}}
+@keyframes pinOrb{0%,100%{box-shadow:0 0 40px rgba(63,216,255,.5),inset 0 0 30px rgba(63,216,255,.4)}50%{box-shadow:0 0 70px rgba(63,216,255,.9),inset 0 0 44px rgba(63,216,255,.7)}}
+@keyframes pinShakeK{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(5px)}30%,50%,70%{transform:translateX(-9px)}40%,60%{transform:translateX(9px)}}
+#pinlock{position:fixed;inset:0;z-index:300;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  background:radial-gradient(ellipse at center,rgba(6,16,26,.82),rgba(2,5,10,.96));backdrop-filter:blur(14px);cursor:default;overflow:hidden;animation:fadein .35s}
+#pinlock.show{display:flex}
+#pinlock .scan{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(63,216,255,.05) 48%,rgba(63,216,255,.12),transparent);height:60%;animation:pinScan 4.5s linear infinite}
+#pinlock .porb{width:92px;height:92px;border-radius:50%;border:2px solid rgba(63,216,255,.6);background:radial-gradient(circle at 50% 36%,rgba(234,255,249,.9),rgba(63,216,255,.35) 60%,transparent);animation:pinOrb 2.8s ease-in-out infinite;margin-bottom:18px;position:relative}
+#pinlock .porb::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:1px solid rgba(63,216,255,.25)}
+#pinlock .plock{font:800 15px var(--disp,ui-sans-serif);letter-spacing:.46em;color:#eafbff;text-indent:.46em}
+#pinlock .psub{font:600 10.5px var(--mono,monospace);letter-spacing:.3em;color:#7fb0c8;margin:7px 0 20px;text-transform:uppercase}
+#pinlock .pdots{display:flex;gap:16px;margin-bottom:26px}
+#pinlock .pdots i{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(120,190,220,.55);transition:.15s}
+#pinlock .pdots i.on{background:#3fd8ff;border-color:#3fd8ff;box-shadow:0 0 14px rgba(63,216,255,.9)}
+#pinlock.bad .pdots{animation:pinShakeK .5s}#pinlock.bad .pdots i{border-color:#ff5e5e}
+#pinlock .pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px}
+#pinlock .pad button{height:76px;border-radius:50%;border:1px solid rgba(120,180,210,.3);background:rgba(13,34,52,.6);color:#eafbff;
+  font:600 26px var(--disp,ui-sans-serif);cursor:pointer;transition:.12s;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+#pinlock .pad button:hover{border-color:rgba(63,216,255,.7);background:rgba(63,216,255,.14)}
+#pinlock .pad button:active{transform:scale(.92);background:rgba(63,216,255,.3)}
+#pinlock .pad button.blank{border:none;background:none;pointer-events:none}
+#pinlock .pad button.del{font-size:22px;color:#9fc5d8}
+#pinlock .phint{margin-top:22px;font:500 10px var(--mono,monospace);letter-spacing:.24em;color:rgba(150,185,205,.5);text-transform:uppercase}

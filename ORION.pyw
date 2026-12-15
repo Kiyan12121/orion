@@ -71,6 +71,7 @@ class Api:
 
     def __init__(self):
         self._window = None
+        self._locked = False
         self._cfg = config_mod.load()
         from core.safeio import cleanup_temps
         cleanup_temps(DATA_DIR)
@@ -1997,6 +1998,44 @@ class Api:
         self._saver.hide()
         return True
 
+    # ---------------------------------------------------------------- PIN lock
+    def lock_get(self):
+        l = self._cfg.setdefault("lock", {"enabled": True, "pin": "1295"})
+        return {"enabled": bool(l.get("enabled", True))}   # never expose the PIN to the UI
+
+    def lock_arm(self):
+        l = self._cfg.setdefault("lock", {"enabled": True, "pin": "1295"})
+        if l.get("enabled", True):
+            self._locked = True
+        return self._locked
+
+    def lock_check(self, pin):
+        l = self._cfg.setdefault("lock", {"enabled": True, "pin": "1295"})
+        ok = str(pin) == str(l.get("pin", "1295"))
+        if ok:
+            self._locked = False
+        return ok
+
+    def lock_set(self, b):
+        l = self._cfg.setdefault("lock", {"enabled": True, "pin": "1295"})
+        if "enabled" in b:
+            l["enabled"] = bool(b["enabled"])
+        pin = str(b.get("pin", "")).strip()
+        if pin.isdigit() and 4 <= len(pin) <= 8:
+            l["pin"] = pin
+        config_mod.save(self._cfg)
+        return {"enabled": l.get("enabled", True)}
+
+    def _on_closing(self):
+        # Veto window close (Alt+F4 / the X) while the PIN lock is armed.
+        if getattr(self, "_locked", False):
+            try:
+                self._emit("lock_denied")
+            except Exception:
+                pass
+            return False
+        return None
+
     # ---------------------------------------------------------------- iron man moments
     def threat_scan(self):
         return ironman.threat_scan()
@@ -2647,6 +2686,10 @@ def main():
         window = webview.create_window("ORION", url=os.path.join(os.path.dirname(UI_PATH), "os.html"), js_api=api,
                                        fullscreen=True, background_color="#050a16", text_select=False)
         api._window = window
+        try:
+            window.events.closing += api._on_closing
+        except Exception:
+            pass
         log.info("starting ORION OS shell")
         webview.start(debug=False, http_server=True, gui="gtk")
         return
@@ -2655,6 +2698,10 @@ def main():
         fullscreen=api._cfg.get("fullscreen", True), width=1366, height=820,
         min_size=(900, 600), background_color="#03060c", text_select=True)
     api._window = window
+    try:
+        window.events.closing += api._on_closing
+    except Exception:
+        pass
     log.info("starting UI")
     webview.start(debug=False)
 

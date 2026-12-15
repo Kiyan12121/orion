@@ -93,17 +93,19 @@ class Saver:
             return
         self.on, self.auto, self.since = True, auto, time.time()
         w = self.get_window()
-        self.emit("saver", on=True, auto=auto)
+        self.emit("saver", on=True, auto=auto)    # the HTML overlay shows regardless of the window ops below
         if w:
-            try:
-                self._toggled = not bool(getattr(w, "fullscreen", False))
-                w.restore()
-                w.show()
-                if self._toggled:
-                    w.toggle_fullscreen()
-                w.on_top = True
-            except Exception:
-                pass
+            def tryop(fn):
+                try:
+                    fn()
+                except Exception:
+                    pass
+            self._toggled = not bool(getattr(w, "fullscreen", False))
+            tryop(w.restore)                       # each guarded on its own so one failing can't skip the rest
+            tryop(w.show)
+            if self._toggled:
+                tryop(w.toggle_fullscreen)
+            tryop(lambda: setattr(w, "on_top", True))
 
     def hide(self):
         if not self.on:
@@ -113,12 +115,15 @@ class Saver:
         self.emit("saver", on=False)
         if w:
             try:
-                w.on_top = False
-                if getattr(self, "_toggled", False):
-                    w.toggle_fullscreen()
-                    self._toggled = False
+                setattr(w, "on_top", False)
             except Exception:
                 pass
+            if getattr(self, "_toggled", False):
+                try:
+                    w.toggle_fullscreen()
+                except Exception:
+                    pass
+                self._toggled = False
 
 
 def saver_data():

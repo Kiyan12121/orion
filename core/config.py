@@ -5,7 +5,7 @@ import os
 
 from .paths import CONFIG_PATH
 
-VERSION = "7.33.0"
+VERSION = "7.34.0"
 
 # Any OpenAI-compatible service can be added here. Each has its OWN free allowance,
 # so ORION spreads work across all providers that have a key.
@@ -66,6 +66,10 @@ DEFAULTS = {
     "daily_briefing": True,
     "briefing_time": "07:30",
     "hotkey": "ctrl+alt+space",     # global push-to-talk, works inside games
+    "lock": {                        # PIN lock when the screensaver arms — keeps people out of your PC
+        "enabled": True,
+        "pin": "1295",
+    },
     "root": {
         "enabled": True,             # master switch — off = ORION never touches Root or controls your PC for it
         "watch": True,               # notice new Root DMs in the background (only when Root is open)
