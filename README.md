@@ -1,5 +1,11 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.33: ORION Lite fix — black screen on iPhone
+ORION Lite was opening to a black screen on iOS. Causes + fixes:
+- **iOS Safari throws on localStorage** when cookies/storage are blocked, which crashed the whole app before it drew anything — now wrapped in a safe wrapper with an in-memory fallback, so it always runs.
+- **orion.html is now fully self-contained** (the app code is inlined) — no external script to fail or serve stale.
+- **No more silent black screen**: if anything throws, it shows the actual error on screen instead.
+
 ## 7.32: cinematic core — energy arcs (mass upgrade pt.1: looks)
 The ORION core now crackles with life. A new energy-arc layer draws electric bolts that arc around the core ring:
 - **Idle**: a gentle breathing aura with the occasional faint arc.

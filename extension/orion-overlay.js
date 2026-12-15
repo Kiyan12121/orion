@@ -5,7 +5,12 @@
 (function () {
   "use strict";
   if (window.__orion) { window.__orion.toggle(); return; }
-  var LS = window.localStorage;
+  try {
+  var mem = {};
+  var LS = {   // iOS Safari throws on localStorage when cookies/storage are blocked — fall back to memory
+    getItem: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return (k in mem) ? mem[k] : null; } },
+    setItem: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) { mem[k] = String(v); } }
+  };
   var el = function (h) { var d = document.createElement("div"); d.innerHTML = h.trim(); return d.firstElementChild; };
   var SYS = "You are ORION, a sharp, friendly Jarvis-style assistant for a UK secondary-school student. " +
     "Be concise and genuinely useful. Help with homework/revision (explain, don't just hand answers), ideas, " +
@@ -295,4 +300,10 @@
 
   window.__orion = { toggle: toggle, open: function () { toggle(true); } };
   toggle(true);
+  } catch (err) {   // never die to a black screen — show what went wrong
+    var d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#071320;color:#8fe9ff;font:13px/1.55 ui-monospace,monospace;padding:28px 22px;white-space:pre-wrap;overflow:auto";
+    d.textContent = "ORION Lite couldn't start:\n\n" + (err && err.stack || err) + "\n\nScreenshot this and send it to me.";
+    (document.body || document.documentElement).appendChild(d);
+  }
 })();
