@@ -1,5 +1,10 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.37: PIN lock fix (wiped digits + freeze)
+The screensaver PIN lock was unusable and could freeze the PC:
+- **Every mouse move/click re-showed the lock and wiped the digit you'd just typed**, so the PIN could never be completed. The lock now shows once; mouse movement no longer resets your entry, and there's a guard against double-submits.
+- **The full-screen blur over the running screensaver was pegging the GPU** (the "crash"/freeze). Removed the heavy backdrop-blur (solid dark lock background instead) and the screensaver draw loop now pauses while you enter the PIN, so it's light even on the GT 710.
+
 ## 7.36: phone app anti-black-screen recovery
 The Android app could get stuck on a black screen (a bad live-UI update or the OS launcher failing to paint got saved as "good" and shown every launch). Fixed:
 - **Watchdog**: if nothing has painted a few seconds after boot, ORION auto-recovers — drops the cached live UI, falls back out of the OS launcher, and reloads to the built-in version. If even that is blank, it shows a visible "Reset & Reload" screen (your data stays).

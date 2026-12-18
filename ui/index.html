@@ -2832,7 +2832,7 @@ function svSize(){ const c=$("#svC"); if(!c) return; c.width=innerWidth*devicePi
 function svInit(){ const N=lite?700:1400; SV.pts=[]; for(let i=0;i<N;i++){ const u=Math.random()*2-1, th=Math.random()*Math.PI*2, r=Math.sqrt(1-u*u); SV.pts.push([r*Math.cos(th),u,r*Math.sin(th),Math.random()]); }
   SV.stars=Array.from({length:lite?80:220},()=>[Math.random(),Math.random(),Math.random()*1.4+.2,Math.random()]); SV.arcs=[]; }
 function svColor(a){ const c=getComputedStyle(document.body).getPropertyValue("--ar").trim()||"63,216,255"; return `rgba(${c},${a})`; }
-function svFrame(ts){ if(!SV.on) return; try{ const c=$("#svC"); if(!c){ SV.raf=requestAnimationFrame(svFrame); return; } const x=c.getContext("2d"), W=c.width, H=c.height, k=devicePixelRatio; const t=(ts-SV.t0)/1000;
+function svFrame(ts){ if(!SV.on||SV.paused) return; try{ const c=$("#svC"); if(!c){ SV.raf=requestAnimationFrame(svFrame); return; } const x=c.getContext("2d"), W=c.width, H=c.height, k=devicePixelRatio; const t=(ts-SV.t0)/1000;
   x.clearRect(0,0,W,H);
   // stars drifting
   for(const s of SV.stars){ s[0]-=.00006*s[2]; if(s[0]<0) s[0]=1; x.fillStyle=`rgba(200,235,255,${.25+.5*Math.abs(Math.sin(t*.7+s[3]*9))*s[2]/1.6})`; x.fillRect(s[0]*W,s[1]*H,s[2]*k,s[2]*k); }
@@ -2876,17 +2876,17 @@ async function svData(){ try{ SV.data=await api.saver_data(); }catch(e){ return;
   $("#svTick").innerHTML=`<span>${tk.map(esc).join("   ◆   ")}   ◆   </span><span>${tk.map(esc).join("   ◆   ")}   ◆   </span>`; }
 async function svStats(){ try{ const s=await api.stats(); $("#svCpu").textContent=Math.round(s.cpu)+"%"; $("#svRam").textContent=Math.round(s.ram)+"%"; $("#svCpuB").style.width=s.cpu+"%"; $("#svRamB").style.width=s.ram+"%"; }catch(e){} }
 function svShift(){ SV.shift=(SV.shift+1)%4; const d=[[0,0],[6,-4],[-5,5],[4,6]][SV.shift]; $("#saver").style.setProperty("--sx",d[0]+"px"); $("#saver").style.setProperty("--sy",d[1]+"px"); }   // no burn-in
-function svStart(){ try{ svBuild(); if(SV.on) return; SV.on=true; SV.t0=performance.now(); SV.armed=Date.now()+1800; svInit(); svSize();
+function svStart(){ try{ svBuild(); if(SV.on) return; SV.on=true; SV.paused=false; SV.t0=performance.now(); SV.armed=Date.now()+1800; svInit(); svSize();
   $("#saver").classList.add("show"); svText(); svData(); svStats(); SV.timers=[setInterval(svText,1000),setInterval(svData,15000),setInterval(svStats,2500),setInterval(svShift,60000)];
   SV.raf=requestAnimationFrame(svFrame); sfx&&sfx("open"); lockArm(); }catch(e){} }
-function svStop(fromUser){ if(!SV.on) return; if(LOCK.active){ pinShow(); return; }   // locked: demand the PIN, don't wake
+function svStop(fromUser){ if(!SV.on) return; if(LOCK.active){ if(!LOCK.shown) pinShow(); return; }   // locked: demand the PIN, don't wake
   SV.on=false; cancelAnimationFrame(SV.raf); SV.timers.forEach(clearInterval); $("#saver").classList.add("bye");
   setTimeout(()=>$("#saver").classList.remove("show","bye"),600); if(fromUser) api.saver_exit&&api.saver_exit(); }
-["mousemove","keydown","mousedown","wheel","touchstart"].forEach(ev=>addEventListener(ev,()=>{ if(SV.on&&Date.now()>SV.armed){ if(LOCK.active) pinShow(); else svStop(true); } },{passive:true,capture:true}));
+["mousemove","keydown","mousedown","wheel","touchstart"].forEach(ev=>addEventListener(ev,()=>{ if(SV.on&&Date.now()>SV.armed){ if(LOCK.active){ if(!LOCK.shown) pinShow(); } else svStop(true); } },{passive:true,capture:true}));
 addEventListener("resize",()=>SV.on&&svSize());
 
 /* ================= 7.34: cinematic PIN lock (armed with the screensaver) ================= */
-const LOCK={enabled:true,active:false,buf:""};
+const LOCK={enabled:true,active:false,shown:false,busy:false,buf:""};
 (async()=>{ try{ const l=await api.lock_get(); LOCK.enabled=l.enabled!==false; const t=$("#sLock"); if(t) t.checked=LOCK.enabled; }catch(e){} })();
 (function(){ const t=$("#sLock"),p=$("#sLockPin"); if(!t) return;
   const save=()=>{ const b={enabled:t.checked}; if(p.value.trim()) b.pin=p.value.trim(); try{ (api.lock_set&&api.lock_set(b)||Promise.resolve({})).then(r=>{ LOCK.enabled=(r&&r.enabled)!==false; }); }catch(e){} p.value=""; };
@@ -2900,12 +2900,15 @@ function pinBuild(){ if($("#pinlock")) return; const d=document.createElement("d
   document.body.appendChild(d);
   d.querySelectorAll(".pad button[data-k]").forEach(b=>b.onclick=()=>pinKey(b.dataset.k)); }
 function pinDots(){ const n=LOCK.buf.length; document.querySelectorAll("#pinlock .pdots i").forEach((el,i)=>el.classList.toggle("on",i<n)); }
-function pinShow(){ pinBuild(); LOCK.buf=""; pinDots(); const p=$("#pinlock"); p.classList.remove("bad"); p.classList.add("show"); }
-function pinHide(){ const p=$("#pinlock"); if(p) p.classList.remove("show"); }
-function pinKey(k){ sfx&&sfx("tick"); if(k==="del"){ LOCK.buf=LOCK.buf.slice(0,-1); pinDots(); return; }
+function pinShow(){ if(LOCK.shown) return;   // already up — don't re-show (that was wiping the digit you just typed)
+  pinBuild(); LOCK.shown=true; LOCK.buf=""; LOCK.busy=false; pinDots();
+  SV.paused=true; try{ cancelAnimationFrame(SV.raf); }catch(e){}   // freeze the screensaver draw so entering the PIN doesn't peg the GPU
+  const p=$("#pinlock"); p.classList.remove("bad"); p.classList.add("show"); }
+function pinHide(){ LOCK.shown=false; const p=$("#pinlock"); if(p) p.classList.remove("show"); }
+function pinKey(k){ if(LOCK.busy) return; sfx&&sfx("tick"); if(k==="del"){ LOCK.buf=LOCK.buf.slice(0,-1); pinDots(); return; }
   if(LOCK.buf.length>=4) return; LOCK.buf+=k; pinDots();
-  if(LOCK.buf.length===4){ const t=LOCK.buf; setTimeout(async()=>{ let ok=false; try{ ok=await api.lock_check(t); }catch(e){} if(ok) pinOK(); else pinBad(); },120); } }
-function pinOK(){ LOCK.active=false; sfx&&sfx("ok"); pinHide(); svStop(true); }
+  if(LOCK.buf.length===4){ LOCK.busy=true; const t=LOCK.buf; setTimeout(async()=>{ let ok=false; try{ ok=await api.lock_check(t); }catch(e){} LOCK.busy=false; if(ok) pinOK(); else pinBad(); },90); } }
+function pinOK(){ LOCK.active=false; LOCK.shown=false; LOCK.busy=false; sfx&&sfx("ok"); pinHide(); svStop(true); }
 function pinBad(){ const p=$("#pinlock"); if(p){ p.classList.add("bad"); setTimeout(()=>p.classList.remove("bad"),500); } sfx&&sfx("err"); LOCK.buf=""; pinDots(); }
 /* trap keys while locked: no Escape/F11/F5 out, type the PIN on the keypad, block the rest */
 addEventListener("keydown",e=>{ if(!LOCK.active) return;

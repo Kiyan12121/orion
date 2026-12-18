@@ -288,7 +288,7 @@ body.look7 .panel,body.look7 .tile{-webkit-backdrop-filter:none!important;backdr
 @keyframes pinOrb{0%,100%{box-shadow:0 0 40px rgba(63,216,255,.5),inset 0 0 30px rgba(63,216,255,.4)}50%{box-shadow:0 0 70px rgba(63,216,255,.9),inset 0 0 44px rgba(63,216,255,.7)}}
 @keyframes pinShakeK{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(5px)}30%,50%,70%{transform:translateX(-9px)}40%,60%{transform:translateX(9px)}}
 #pinlock{position:fixed;inset:0;z-index:300;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  background:radial-gradient(ellipse at center,rgba(6,16,26,.82),rgba(2,5,10,.96));backdrop-filter:blur(14px);cursor:default;overflow:hidden;animation:fadein .35s}
+  background:radial-gradient(ellipse at center,rgba(6,16,26,.97),rgba(2,5,10,.995));cursor:default;overflow:hidden;animation:fadein .35s}
 #pinlock.show{display:flex}
 #pinlock .scan{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(63,216,255,.05) 48%,rgba(63,216,255,.12),transparent);height:60%;animation:pinScan 4.5s linear infinite}
 #pinlock .porb{width:92px;height:92px;border-radius:50%;border:2px solid rgba(63,216,255,.6);background:radial-gradient(circle at 50% 36%,rgba(234,255,249,.9),rgba(63,216,255,.35) 60%,transparent);animation:pinOrb 2.8s ease-in-out infinite;margin-bottom:18px;position:relative}
