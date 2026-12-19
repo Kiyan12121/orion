@@ -113,6 +113,7 @@ class Api:
         tools.CTX["telegram"] = self._tg
         tools.CTX["save_config"] = lambda: config_mod.save(self._cfg)
         self._editor = editor.EditWatcher(self._cfg, self._notify)
+        self._mail = inbox.MailWatcher(self._cfg, self._notify)
         self._remote = Remote(self._cfg, self)
         self._sync = Sync(self._cfg, self._emit)
         self._sync.start()

@@ -303,3 +303,117 @@ def mail_send(to, subject, body, label="", confirm=False):
     except Exception as e:
         return f"Send failed, {_title()} ({str(e)[:90]})."
     return f"Sent to {to}, {_title()}. ✅"
+
+
+@tool("EMAIL: reply to a message you've just read/listed, by its uid. Shows the reply first and sends "
+      "only on your confirm.",
+      {"uid": ("string", "The message's uid from the check/search list", True),
+       "body": ("string", "Your reply text", True),
+       "label": ("string", "Which inbox the message is in (optional)", False),
+       "confirm": ("boolean", "Set true to actually send (default false = preview)", False)})
+def mail_reply(uid, body, label="", confirm=False):
+    acc = _account(label, "me")
+    if not acc:
+        return mail_accounts()
+    try:
+        m = _connect(acc)
+        m.select("INBOX")
+        typ, md = m.fetch(str(uid).encode(), "(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT MESSAGE-ID)])")
+        m.logout()
+        if not md or not md[0]:
+            return f"Couldn't find that message, {_title()}."
+        hdr = _email.message_from_bytes(md[0][1])
+        to = parseaddr(_dec(hdr.get("From", "")))[1]
+        subj = _dec(hdr.get("Subject", ""))
+        mid = hdr.get("Message-ID", "")
+    except Exception as e:
+        return f"Couldn't open it to reply, {_title()} ({str(e)[:80]})."
+    rsub = subj if subj.lower().startswith("re:") else "Re: " + subj
+    sender = _account("", "own") or acc           # reply from ORION's own address if it has one, else the inbox
+    if not confirm:
+        return (f"Reply ready from {sender['email']}, {_title()} — say 'send it':\n\n"
+                f"To: {to}\nSubject: {rsub}\n\n{body}")
+    msg = EmailMessage(); msg["From"] = sender["email"]; msg["To"] = to; msg["Subject"] = rsub
+    if mid:
+        msg["In-Reply-To"] = mid; msg["References"] = mid
+    msg.set_content(body)
+    try:
+        host, port = sender["smtp"]
+        with smtplib.SMTP(host, port, timeout=20) as sm:
+            sm.starttls(context=ssl.create_default_context()); sm.login(sender["email"], sender["pw"]); sm.send_message(msg)
+    except Exception as e:
+        return f"Reply failed, {_title()} ({str(e)[:90]})."
+    return f"Replied to {to}, {_title()}. \u2705"
+
+
+@tool("EMAIL: a short brief of your unread mail — who, about what, and anything that looks urgent. "
+      "Good for a morning catch-up or to push to your phone.",
+      {"label": ("string", "Which inbox (optional)", False)})
+def mail_brief(label=""):
+    acc = _account(label, "me")
+    if not acc:
+        return mail_accounts()
+    _URGENT = ("urgent", "asap", "deadline", "today", "overdue", "final notice", "payment", "invoice",
+               "action required", "expiring", "suspended", "verify")
+    try:
+        m = _connect(acc); m.select("INBOX")
+        typ, data = m.search(None, "UNSEEN")
+        ids = (data[0].split() if data and data[0] else [])[-20:][::-1]
+        rows = []
+        for i in ids:
+            typ, md = m.fetch(i, "(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])")
+            if md and md[0]:
+                hdr = _email.message_from_bytes(md[0][1])
+                frm = parseaddr(_dec(hdr.get("From", "")))
+                sub = _dec(hdr.get("Subject", "(no subject)"))
+                rows.append((frm[0] or frm[1], sub))
+        m.logout()
+    except Exception as e:
+        return f"Couldn't build the brief, {_title()} ({str(e)[:80]})."
+    if not rows:
+        return f"Inbox zero, {_title()} — no unread mail."
+    urgent = [r for r in rows if any(w in (r[0] + " " + r[1]).lower() for w in _URGENT)]
+    lines = [f"\U0001f4e7 {len(rows)} unread on {acc['label']}, {_title()}:"]
+    if urgent:
+        lines.append("\u26a0\ufe0f Looks time-sensitive:")
+        lines += [f"  \u2022 {a} — {s}" for a, s in urgent[:5]]
+        lines.append("Rest:")
+    lines += [f"  \u2022 {a} — {s}" for a, s in rows[:10] if (a, s) not in urgent[:5]][:10]
+    return "\n".join(lines)
+
+
+class MailWatcher:
+    """Pings you when new mail lands in a linked inbox (opt-in, light poll)."""
+
+    def __init__(self, cfg, notify):
+        import threading
+        self.cfg, self.notify = cfg, notify
+        self._seen = {}
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    def _loop(self):
+        time.sleep(40)
+        while True:
+            try:
+                mc = self.cfg.get("mail", {})
+                if mc.get("notify", True):
+                    for acc in [a for a in mc.get("accounts", []) if a.get("role") == "me"]:
+                        try:
+                            m = _connect(acc); m.select("INBOX")
+                            typ, data = m.search(None, "UNSEEN")
+                            ids = set((data[0].split() if data and data[0] else []))
+                            new = ids - self._seen.get(acc["email"], ids if acc["email"] not in self._seen else set())
+                            first = acc["email"] not in self._seen
+                            self._seen[acc["email"]] = ids
+                            if not first:
+                                for i in list(new)[:4]:
+                                    typ, md = m.fetch(i, "(BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])")
+                                    if md and md[0]:
+                                        hdr = _email.message_from_bytes(md[0][1]); frm = parseaddr(_dec(hdr.get("From", "")))
+                                        self.notify(f"\U0001f4e7 New email \u2014 {frm[0] or frm[1]}: {_dec(hdr.get('Subject','(no subject)'))}", True)
+                            m.logout()
+                        except Exception:
+                            pass
+            except Exception:
+                pass
+            time.sleep(max(120, int(self.cfg.get("mail", {}).get("interval", 300))))

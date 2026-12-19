@@ -1,5 +1,12 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.41: email — reply, brief, and new-mail alerts
+Rounded out the email brain:
+- **Reply**: "reply to number 1 saying …" — builds a proper Re: reply (threaded), previews it, sends on your confirm (from ORION's own address).
+- **Brief**: "give me my inbox brief" — a short digest of unread mail with anything time-sensitive (invoices, deadlines, "verify") flagged. Pushable to your phone.
+- **New-mail alerts**: a light background watcher pings you (and Telegram) when new mail lands in your linked inbox. Opt-out via mail.notify.
+Sending still always previews first and only goes on your "yes".
+
 ## 7.40: ORION's own email address (+ roles)
 Email accounts now have a role: **'mine'** (your inbox) or **'orion'** (ORION's own address). Make a free Gmail for ORION, link it with whose='orion', and it sends as itself ("email X from Jarvis") while your personal inbox stays the one it *reads*. Reading defaults to your inbox; sending defaults to ORION's own address.
 
