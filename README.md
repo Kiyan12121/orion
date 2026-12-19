@@ -1,5 +1,12 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.39: email — link your inbox to ORION (Gmail/Yahoo/iCloud)
+New core/inbox.py: ORION reads and sends mail over IMAP/SMTP.
+- **Link an account** with an app password (2-step verification on → create an app password → "connect my gmail"). Works for Gmail, Yahoo and iCloud. Credentials stay in your local config; ORION talks straight to the mail server.
+- **Read**: "check my email" (unread summary + card), "search my inbox for …", "read number 1".
+- **Send**: ORION composes and shows you the message first, and only sends on your confirmation — never fires off mail on its own.
+- **Outlook**: Microsoft killed app passwords for personal accounts (OAuth only now), so Outlook gets a separate OAuth sign-in path (next) — mail_setup tells you if you try an Outlook address.
+
 ## 7.38: phone app — back to the OG, Apple launcher removed (black-screen fix)
 The iOS-style OS launcher (home screen / lock / dynamic-island layout) was defaulting ON and failing to paint on some phones — the black screen. Removed it entirely: the classic OG tab UI is now the only layout, always. Also dropped its settings (OS home toggle, "Classic layout", "Show your apps") since they're no longer needed. The anti-black-screen watchdog from 7.36 stays as a backstop. Plus a light visual polish on the classic UI: notch-safe header, glowing core + active-tab accents, a subtle hairline on cards — all GPU-cheap (no extra blur), so it stays smooth.
 
