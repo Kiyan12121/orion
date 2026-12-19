@@ -54,16 +54,19 @@ def _provider_for(addr):
     return _DOMAINS.get(dom)
 
 
-def _account(label=""):
+def _account(label="", prefer=""):
     accs = _cfg()["accounts"]
     if not accs:
         return None
-    if not label:
-        return accs[0]
-    label = label.lower()
-    for a in accs:
-        if a["label"].lower() == label or a["email"].lower() == label or label in a["email"].lower():
-            return a
+    if label:
+        label = label.lower()
+        for a in accs:
+            if a["label"].lower() == label or a["email"].lower() == label or label in a["email"].lower():
+                return a
+    if prefer:                                   # 'own' = ORION's own address, 'me' = the user's personal
+        for a in accs:
+            if a.get("role") == prefer:
+                return a
     return accs[0]
 
 
@@ -115,8 +118,9 @@ def _body_and_snip(msg):
       "'connect my gmail', 'link my email'.",
       {"email": ("string", "Your email address", True),
        "app_password": ("string", "The app password you generated (NOT your normal login password)", True),
-       "label": ("string", "A short name for this account, e.g. 'personal' (optional)", False)})
-def mail_setup(email, app_password, label=""):
+       "label": ("string", "A short name for this account, e.g. 'personal' (optional)", False),
+       "whose": ("string", "'mine' for your own inbox (default), or 'orion' if this is ORION's own address to send as", False)})
+def mail_setup(email, app_password, label="", whose="mine"):
     addr = (email or "").strip()
     pw = (app_password or "").strip().replace(" ", "")
     if "@" not in addr or len(pw) < 6:
@@ -129,7 +133,9 @@ def mail_setup(email, app_password, label=""):
         return (f"I don't have preset servers for that address, {_title()}. Tell me your IMAP host and I'll add it, "
                 f"or use a Gmail/Yahoo/iCloud address.")
     p = PROVIDERS[prov]
-    acc = {"id": addr.split("@")[0][:12], "label": (label or prov).strip()[:24], "email": addr, "pw": pw,
+    role = "own" if str(whose).lower() in ("orion", "jarvis", "its", "own", "orions") else "me"
+    acc = {"id": addr.split("@")[0][:12], "label": (label or ("orion" if role == "own" else prov)).strip()[:24],
+           "email": addr, "pw": pw, "role": role,
            "imap": list(p["imap"]), "smtp": list(p["smtp"]), "provider": prov, "added": time.time()}
     # test the login (runs on your PC where the mail server is reachable)
     try:
@@ -144,7 +150,10 @@ def mail_setup(email, app_password, label=""):
     accs = _cfg()["accounts"]
     accs[:] = [a for a in accs if a["email"].lower() != addr.lower()] + [acc]
     _save()
-    return f"Linked {addr} to ORION, {_title()}. Try 'check my email'."
+    if role == "own":
+        return (f"Linked {addr} as ORION's own address, {_title()} — I'll send from this when you say "
+                f"'email X from Jarvis'. Link your personal inbox too so I can read your mail.")
+    return f"Linked your inbox {addr}, {_title()}. Try 'check my email'."
 
 
 @tool("EMAIL: list the email accounts linked to ORION.")
@@ -153,7 +162,7 @@ def mail_accounts():
     if not accs:
         return (f"No email linked yet, {_title()}. Turn on 2-step verification, make an app password, then "
                 f"'connect my gmail' with it.")
-    return "Linked email: " + "; ".join(f"{a['label']} ({a['email']})" for a in accs)
+    return "Linked email: " + "; ".join(f"{a['label']} ({a['email']}" + (" · ORION's own" if a.get('role')=='own' else " · yours") + ")" for a in accs)
 
 
 @tool("EMAIL: unlink an email account.",
@@ -173,7 +182,7 @@ def mail_unlink(label):
        "count": ("integer", "How many to show (default 8)", False),
        "unread_only": ("boolean", "Only unread (default true)", False)})
 def mail_unread(label="", count=8, unread_only=True):
-    acc = _account(label)
+    acc = _account(label, "me")
     if not acc:
         return mail_accounts()
     n = min(max(int(count or 8), 1), 25)
@@ -215,7 +224,7 @@ def mail_unread(label="", count=8, unread_only=True):
       {"query": ("string", "What to look for (sender, subject or word)", True),
        "label": ("string", "Which account (optional)", False)})
 def mail_search(query, label=""):
-    acc = _account(label)
+    acc = _account(label, "me")
     if not acc:
         return mail_accounts()
     q = (query or "").strip()
@@ -243,7 +252,7 @@ def mail_search(query, label=""):
       {"uid": ("string", "The message's uid (from the check list)", True),
        "label": ("string", "Which account (optional)", False)})
 def mail_read(uid, label=""):
-    acc = _account(label)
+    acc = _account(label, "me")
     if not acc:
         return mail_accounts()
     try:
@@ -271,7 +280,7 @@ def mail_read(uid, label=""):
        "label": ("string", "Which of your accounts to send from (optional)", False),
        "confirm": ("boolean", "Set true to actually send (default false = just preview)", False)})
 def mail_send(to, subject, body, label="", confirm=False):
-    acc = _account(label)
+    acc = _account(label, "own")
     if not acc:
         return mail_accounts()
     to = (to or "").strip()

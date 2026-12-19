@@ -1,5 +1,8 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.40: ORION's own email address (+ roles)
+Email accounts now have a role: **'mine'** (your inbox) or **'orion'** (ORION's own address). Make a free Gmail for ORION, link it with whose='orion', and it sends as itself ("email X from Jarvis") while your personal inbox stays the one it *reads*. Reading defaults to your inbox; sending defaults to ORION's own address.
+
 ## 7.39: email — link your inbox to ORION (Gmail/Yahoo/iCloud)
 New core/inbox.py: ORION reads and sends mail over IMAP/SMTP.
 - **Link an account** with an app password (2-step verification on → create an app password → "connect my gmail"). Works for Gmail, Yahoo and iCloud. Credentials stay in your local config; ORION talks straight to the mail server.
