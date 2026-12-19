@@ -1,5 +1,8 @@
 # ORION 6.1 — Personal Intelligence System
 
+## 7.38: phone app — back to the OG, Apple launcher removed (black-screen fix)
+The iOS-style OS launcher (home screen / lock / dynamic-island layout) was defaulting ON and failing to paint on some phones — the black screen. Removed it entirely: the classic OG tab UI is now the only layout, always. Also dropped its settings (OS home toggle, "Classic layout", "Show your apps") since they're no longer needed. The anti-black-screen watchdog from 7.36 stays as a backstop. Plus a light visual polish on the classic UI: notch-safe header, glowing core + active-tab accents, a subtle hairline on cards — all GPU-cheap (no extra blur), so it stays smooth.
+
 ## 7.37: PIN lock fix (wiped digits + freeze)
 The screensaver PIN lock was unusable and could freeze the PC:
 - **Every mouse move/click re-showed the lock and wiped the digit you'd just typed**, so the PIN could never be completed. The lock now shows once; mouse movement no longer resets your entry, and there's a guard against double-submits.

@@ -645,6 +645,14 @@ body.osmode.home #osSearchPill{display:flex}
 #osSearchX .qx{color:var(--a2);font:600 15px var(--ui);cursor:pointer}
 #osqr{display:grid;grid-template-columns:repeat(4,1fr);gap:24px 8px;overflow-y:auto;align-content:start;scrollbar-width:none;padding-bottom:30px}
 #osqr::-webkit-scrollbar{display:none}
+/* ===== 7.38 classic polish (GPU-cheap: glows + notch-safe header, no new blur) ===== */
+header{padding-top:calc(14px + env(safe-area-inset-top))}
+header .core b{box-shadow:0 0 22px rgba(var(--ar),.95)}
+header .ttl,header h1{text-shadow:0 0 18px rgba(var(--ar),.35)}
+.card::before{content:"";position:absolute;left:16px;right:16px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--ar),.5),transparent);opacity:.85;pointer-events:none}
+nav.tabs button.on svg{filter:drop-shadow(0 0 9px rgba(var(--ar),1))}
+nav.tabs button.orb{box-shadow:0 12px 28px rgba(var(--ar),.55),0 0 0 5px rgba(8,12,20,.92),inset 0 2px 7px rgba(255,255,255,.55)}
+.view{scroll-behavior:smooth}
 </style>
 </head>
 <body data-theme="standby">
@@ -2018,7 +2026,7 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
 /* ===== 7.6 ORION OS — launcher shell + bookmarklets ===== */
 (function(){
   const d=document, byId=id=>d.getElementById(id);
-  const osOn=()=>store.get("osmode","1")==="1";
+  const osOn=()=>false;   // 7.38: iOS-style OS launcher removed — always the classic OG tabs
   const APPS=[
     {k:"home",label:"Today",ic:"🏠"},{k:"chat",label:"Talk",ic:"💬"},{k:"sched",label:"Plan",ic:"📅"},
     {k:"jobs",label:"Jobs",ic:"🗂️",badge:true},{k:"pc",label:"PC",ic:"🖥️"},
@@ -2097,12 +2105,7 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
   d.querySelectorAll("#subnav [data-sub]").forEach(b=>b.addEventListener("click",()=>{ if(d.body.classList.contains("inapp")){ const m={study:"Study",money:"Money",streams:"Streams",automate:"Automate",games:"Gaming",skills:"Skills",brain:"Brain",health:"Health",local:"Local"}; byId("osTtl").textContent=m[b.dataset.sub]||"More"; } }));
 
   // settings toggle
-  function addToggle(){ const sheet=d.querySelector("#vSet .sheet"); if(!sheet||byId("sOsRow")) return;
-    const row=d.createElement("label"); row.id="sOsRow"; row.style.cssText="display:flex;gap:10px;align-items:center;margin-top:14px;font-size:14px";
-    row.innerHTML=`<input type="checkbox" id="sOs" style="accent-color:var(--a)"> ORION OS home screen <small style="color:var(--dim)">(off = classic tabs)</small>`;
-    sheet.appendChild(row); byId("sOs").checked=osOn();
-    byId("sOs").onchange=e=>{ store.set("osmode",e.target.checked?"1":"0"); apply(); };
-  }
+  function addToggle(){ return; }   // 7.38: OS launcher removed, no toggle
   const _setBtn=byId("setBtn"); if(_setBtn){ const prev=_setBtn.onclick; _setBtn.onclick=function(ev){ if(prev) prev.call(this,ev); setTimeout(()=>{ addToggle(); const s=byId("sOs"); if(s)s.checked=osOn(); },0); }; }
 
   function apply(){ if(osOn()){ d.body.classList.add("osmode"); render(); if(!d.body.classList.contains("inapp")&&!d.body.classList.contains("home")) state("locked"); tick(); paintHome(); }
@@ -2170,9 +2173,6 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
           row("🎨","#ff2d55","Accent colour")+`<div class="swatches" id="setAccent">${accents}</div>`,
           row("🖼️","#5856d6","Wallpaper")+`<div class="swatches" id="setWall">${walls}</div>`,
           row("🔖","#ff9500","App labels",sw("applabels","1"))])
-      + sec("Home Screen",[
-          row("📱","#34c759","Show your apps",sw("showapps","1")),
-          row("🧩","#af52de","Classic layout (tabs)",sw("classic","0"))])
       + sec("Dynamic Island",[
           row("⚫","#1c1c1e","Dynamic Island",sw("di_on","1")),
           row("🔋","#34c759","Show battery",sw("di_batt","1")),
@@ -2206,7 +2206,7 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&Date.now
   }
   function afterToggle(k,v){ try{buzz(8);}catch(e){}
     if(k==="applabels"||k==="showapps"){ applyPrefs(); return; }
-    if(k==="classic"){ store.set("osmode",v?"0":"1"); toast(v?"Switching to classic tabs…":"Switching to ORION OS…"); setTimeout(()=>location.reload(),500); return; }
+    if(k==="classic"){ return; }   // 7.38: OS launcher removed — classic is the only layout
     if(k==="island"){ if(v){ if(Native&&Native.islandShow){ (async()=>{ try{ if(Native.canOverlay){ const r=await Native.canOverlay(); if(!(r&&r.granted)){ Native.requestOverlay&&Native.requestOverlay(); toast("Allow 'display over other apps', then turn it on again."); store.set("island","0"); render(); return; } } await Native.islandShow(); toast("Floating island on."); }catch(e){ toast("Couldn't start the island."); } })(); } else { toast("Install the ORION app for this."); } }
       else { Native&&Native.islandHide&&Native.islandHide().catch(()=>{}); toast("Floating island off."); } return; }
     if(k==="mute"){ toast(v?"ORION muted.":"ORION will speak."); return; }
