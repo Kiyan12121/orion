@@ -1180,6 +1180,26 @@ body.reveal .shell{animation:reveal 1.4s}
 .hqv u,.hqf u{height:6px;border-radius:3px;background:rgba(var(--ar),.1);overflow:hidden}.hqv s,.hqf s{display:block;height:100%;background:linear-gradient(90deg,var(--a),#5dffb0)}.hqv s.neg{background:#ff6b7d}.hqv b{text-align:right}.hqv b.neg{color:#ff6b7d}
 .hqf{display:grid;grid-template-columns:70px 1fr 24px;gap:8px;align-items:center;margin-bottom:7px;font:600 11.5px var(--ui);text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}.hqf b{color:var(--text);text-align:right}
 @media (max-width:1300px){.hqk{grid-template-columns:repeat(3,1fr)}.hqrow{grid-template-columns:1fr}}
+/* v8.2 money command centre */
+.cmdc h5 i{font-style:normal;font:700 11px var(--ui);letter-spacing:.08em}
+.ccgrid{display:grid;grid-template-columns:1.1fr 1fr 1.2fr;gap:18px;align-items:start}
+.ccstats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ccstat{background:rgba(var(--pa),.07);border:1px solid rgba(var(--pa),.18);border-radius:12px;padding:12px 13px}
+.ccstat b{display:block;font:800 23px var(--ui);color:#fff;letter-spacing:-.01em}
+.ccstat span{font:600 10.5px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.cch{display:block;font:700 10.5px var(--ui);letter-spacing:.2em;color:rgba(var(--pa),.9);margin-bottom:9px}
+.ccspark{display:flex;align-items:flex-end;gap:5px;height:66px}
+.ccspark i{flex:1;background:linear-gradient(180deg,rgba(var(--pa),.95),rgba(var(--pa),.35));border-radius:3px 3px 0 0;min-height:6px}
+.ccmeta{display:flex;flex-direction:column;gap:3px;margin-top:9px;font:500 12px var(--ui);color:var(--dim)}.ccmeta b{color:var(--text)}
+.ccgoal{margin-bottom:11px}.ccgt{display:flex;justify-content:space-between;font:600 12.5px var(--ui);color:var(--text)}
+.ccbar{height:7px;border-radius:4px;background:rgba(255,255,255,.08);margin:5px 0 3px;overflow:hidden}
+.ccbar s{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,rgba(var(--pa),.7),var(--a2))}
+.ccgoal small{font:500 11px var(--ui);color:var(--dim)}
+.ccchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.ccchip{font:600 11.5px var(--ui);padding:5px 11px;border-radius:14px;background:rgba(255,107,129,.1);border:1px solid rgba(255,107,129,.32);color:#ffb3bd}
+.ccnext{margin-top:14px;padding:12px 15px;border-radius:12px;background:rgba(var(--pa),.1);border:1px solid rgba(var(--pa),.3);font:600 14px var(--ui);color:#fff;display:flex;gap:12px;align-items:center}
+.ccnext span{font:800 10px var(--ui);letter-spacing:.18em;color:rgba(var(--pa),.95);white-space:nowrap}
+@media (max-width:1100px){.ccgrid{grid-template-columns:1fr}.ccstats{grid-template-columns:repeat(4,1fr)}}
 .osonly{display:none!important}body.orionos .osonly{display:flex!important}
 .osq{align-items:center;gap:9px;padding:6px 12px;border-radius:18px;border:1px solid rgba(var(--ar),.3);background:rgba(var(--ar),.06);color:var(--text);font:600 13px var(--ui);cursor:pointer;margin-right:12px}
 .osq:hover{border-color:var(--a)}
@@ -1717,6 +1737,7 @@ body.embed .shell::before,body.embed .shell::after{display:none}
           <div class="scroll">
             <div class="wtitle"><h2>CEO · VENTURES</h2><span>everything here is about one thing: making you money</span></div>
             <div class="dgrid">
+              <div class="tile s12 cmdc"><h5>💷 COMMAND CENTRE <span id="ccTrend"></span></h5><div id="ccBody"><div class="empty">Log a sale and this lights up.</div></div></div>
               <div class="tile s12 hq"><h5>CEO HQ <span><button class="mini" id="hqReport">📊 BOARD REPORT → PHONE</button> <button class="mini" id="hqFu">📨 DRAFT FOLLOW-UPS</button></span></h5>
                 <div class="hqk" id="hqK"></div>
                 <div class="hqrow"><div class="hqpri"><b class="hqh">ORION'S PRIORITIES THIS WEEK</b><div id="hqPri"></div></div>
@@ -2429,7 +2450,23 @@ $("#rsBuy").onclick=()=>rsDo("buy"); $("#rsSold").onclick=()=>rsDo("sold");
 $("#rvAdd").onclick=async()=>{ const q=$("#rvQ").value.trim(); if(!q) return toast("Watch for what?"); const r=await api.resell_action({action:"watch",query:q,max:+$("#rvMax").value||0}); if(r.error) return toast(r.error,"warn"); toast(r.text); $("#rvQ").value=$("#rvMax").value=""; loadResell(); };
 $("#rvNow").onclick=async()=>{ const q=$("#rvQ").value.trim(); toast("Checking Vinted…"); const r=await api.resell_action({action:"check",which:q}); toast(r.error||r.text,r.error?"warn":"info"); };
 $("#rvPrice").onclick=async()=>{ const q=$("#rvQ").value.trim(); if(!q) return toast("Type an item in the box first"); toast("Pricing it up…"); const r=await api.resell_action({action:"price",query:q}); toast(r.error||r.text,r.error?"warn":"info"); };
-async function loadVentures(){ loadPlus(); loadResell(); const v=await api.ventures_get(), E=v.earn; paintCEO(v);
+function paintCentre(c){ const el=$("#ccBody"); if(!c){ return; }
+  const tr={up:["📈","up","#5dffb0"],down:["📉","down","#ff6b81"],flat:["➡","steady","#f0c04e"]}[c.trend||"flat"];
+  $("#ccTrend").innerHTML=`<i style="color:${tr[2]}">${tr[0]} ${tr[1]}</i>`;
+  const stat=(l,v)=>`<div class="ccstat"><b>${money(v||0)}</b><span>${l}</span></div>`;
+  const mx=Math.max(1,...(c.months||[]).map(m=>m.total));
+  const spark=(c.months||[]).map(m=>`<i title="${esc(new Date(m.month+'-01').toLocaleDateString('en-GB',{month:'short'}))}: ${money(m.total)}" style="height:${Math.max(6,Math.round(m.total/mx*100))}%"></i>`).join("");
+  const goals=(c.goals||[]).filter(g=>g.pct<100).slice(0,3).map(g=>`<div class="ccgoal"><div class="ccgt"><span>🎯 ${esc(g.name)}</span><b>${g.pct}%</b></div><div class="ccbar"><s style="width:${Math.min(100,g.pct)}%"></s></div><small>${money(g.got)} / ${money(g.target)} · ${money(g.per_week)}/wk · ${g.days_left}d left</small></div>`).join("")||'<div class="empty" style="padding:6px 0">No active goal — say "set a goal of £300 by spring".</div>';
+  const chips=(c.followups||[]).slice(0,6).map(f=>`<span class="ccchip">⚠ ${esc(f.name)}</span>`).join("");
+  el.innerHTML=`<div class="ccgrid">
+    <div class="ccstats">${stat("last 7 days",c.last7)}${stat("last 30 days",c.last30)}${stat("this month",c.this_month)}${stat("all time",c.total)}</div>
+    <div class="cctrend"><b class="cch">6-MONTH TREND</b><div class="ccspark">${spark}</div>
+      <div class="ccmeta">${c.best?`<span>🏆 Top: <b>${esc(c.best[0])}</b> ${money(c.best[1])}</span>`:""}${c.best_per_hour?`<span>⏱ Best £/h: <b>${esc(c.best_per_hour[0])}</b> ${money(c.best_per_hour[1])}</span>`:""}</div></div>
+    <div class="ccgoals"><b class="cch">GOALS</b>${goals}</div></div>
+    ${chips?`<div class="ccchips">${chips}</div>`:""}
+    ${c.next_action?`<div class="ccnext"><span>▶ NEXT MOVE</span>${esc(c.next_action)}</div>`:""}`;
+}
+async function loadVentures(){ loadPlus(); loadResell(); const v=await api.ventures_get(), E=v.earn; paintCEO(v); paintCentre(v.centre);
   $("#vMonth").textContent=money(E.this_month); $("#vTotal").textContent=`All time ${money(E.total)}`;
   if(!$("#vVen").options.length) $("#vVen").innerHTML=E.ventures.map(x=>`<option>${esc(x)}</option>`).join("");
   bars($("#vMonths"),E.months.map(m=>({v:m.total,l:new Date(m.month+"-01").toLocaleDateString("en-GB",{month:"short"})})),{fmt:money});
