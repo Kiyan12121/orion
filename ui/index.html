@@ -1020,6 +1020,11 @@ body.skin-aurora .hc2{border-color:rgba(var(--hk),.35)!important;background:line
 .glrow{font:500 13px var(--ui);color:var(--text);padding:5px 0;border-bottom:1px solid rgba(var(--ar),.08)}
 .glrow.q{cursor:pointer;display:flex;gap:8px;align-items:baseline}.glrow.q:hover{color:var(--a2)}
 .glrow.q b{color:#ff5a6e;min-width:40px}.glrow a{color:var(--a);cursor:pointer;margin-left:6px}
+.glrow.q small{display:block;flex-basis:100%;color:var(--dim);font-size:11px;margin-top:1px}
+.gl-now{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px;padding:8px 0 2px;border-bottom:1px solid rgba(var(--ar),.14)}
+.gl-now span{font:600 11px var(--ui);letter-spacing:.04em;color:var(--dim);white-space:nowrap}
+.gl-now b{color:var(--a2);font-weight:700}
+#glLn .glrow.q b{color:#ffd27f;min-width:52px}
 .gl-bl{left:30px;bottom:44px;padding:12px 18px;border-left:3px solid #ffbe55;background:linear-gradient(90deg,rgba(255,190,85,.14),transparent);opacity:0}
 .gl-bl.in{animation:tgIn .6s forwards}.gl-bl small{display:block;font:700 10px var(--ui);letter-spacing:.3em;color:#ffbe55}
 .gl-bl b{display:block;font:700 22px var(--ui);color:#fff}.gl-bl span{font:500 13px var(--mono);color:var(--dim)}
@@ -3190,13 +3195,15 @@ addEventListener("keydown",e=>{ if(e.key!=="Escape") return; ["globe3d","holo3d"
 
 /* ---------- GLOBE MODE (5.5: layers, world events, aurora, local intel) ---------- */
 const GL={on:false,rx:.45,ry:0,vy:.0025,zoom:1,target:null,feeds:{quakes:[],iss:null,home:null},events:[],kp:null,drag:null,raf:0,t0:0,
-  layers:{quakes:true,iss:true,events:true,aurora:true,lights:true,grid:true},hover:null,dive:0};
+  layers:{quakes:true,iss:true,events:true,launches:true,aurora:true,lights:true,grid:true},hover:null,dive:0};
 const EVC={wildfires:["#ff8a3d","🔥","Wildfire"],severeStorms:["#7fd4ff","🌀","Storm"],volcanoes:["#ff4d4d","🌋","Volcano"],seaLakeIce:["#e8f6ff","🧊","Iceberg"],floods:["#4da3ff","🌊","Flood"],dustHaze:["#d9b77a","🌫️","Dust/haze"],earthquakes:["#ff5a6e","⚡","Earthquake"],landslides:["#c48a5a","⛰️","Landslide"],snow:["#ffffff","❄️","Snow"],tempExtremes:["#ffbe55","🌡️","Heat/cold"],manmade:["#c9a0ff","🏭","Man-made"],drought:["#e0b050","☀️","Drought"]};
 async function globeOpen(target,local){ const o=overlay("globe3d",`<canvas id="glC"></canvas>
   <div class="gl-tl"><h1>EARTH</h1><div id="glClock"></div><div id="glHome"></div>
-    <div class="gl-layers" id="glLayers">${[["quakes","Quakes"],["events","Fires · storms · volcanoes"],["iss","ISS"],["aurora","Aurora"],["lights","City lights"],["grid","Grid"]].map(([k,n])=>`<button data-l="${k}" class="${GL.layers[k]?"on":""}">${n}</button>`).join("")}</div></div>
+    <div class="gl-layers" id="glLayers">${[["quakes","Quakes"],["events","Fires · storms · volcanoes"],["launches","Launches"],["iss","ISS"],["aurora","Aurora"],["lights","City lights"],["grid","Grid"]].map(([k,n])=>`<button data-l="${k}" class="${GL.layers[k]?"on":""}">${n}</button>`).join("")}</div></div>
   <div class="gl-tr"><div class="glsearch"><input id="glQ" placeholder="Fly to… e.g. Tokyo"><button id="glGo">➤</button></div>
     <button class="gl-local" id="glLocal"><b>◎ LOCAL INTEL</b><small id="glLocalN">crime · air · flights · floods</small></button>
+    <div id="glNow" class="gl-now"></div>
+    <h6>NEXT LAUNCH <span id="glLnN"></span></h6><div id="glLn" class="glscroll"></div>
     <h6>ISS · LIVE</h6><div id="glIss" class="glrow">locating…</div>
     <h6>WORLD EVENTS <span id="glEvN"></span></h6><div id="glEv" class="glscroll"></div>
     <h6>EARTHQUAKES · 24H</h6><div id="glQk" class="glscroll"></div></div>
@@ -3226,7 +3233,21 @@ async function globeData(){ try{ GL.feeds=await api.globe_feeds(); }catch(e){ re
   $$("#glQk .q").forEach(d=>d.onclick=()=>{ const q=top[+d.dataset.i]; globeFly({...q,name:"M"+q.mag.toFixed(1)+" · "+q.place}); });
   if(F.iss) $("#glIss").innerHTML=`<b>${F.iss.lat.toFixed(1)}°, ${F.iss.lon.toFixed(1)}°</b> · ${F.iss.alt} km up · ${(F.iss.vel/1000).toFixed(1)}k km/h <a id="glIssGo">follow ›</a>`;
   const ig=$("#glIssGo"); if(ig) ig.onclick=()=>globeFly({...F.iss,name:"International Space Station"});
+  // v8.1 launches
+  const L=(F.launches||[]); $("#glLnN").textContent=L.length?`· ${L.length}`:"";
+  $("#glLn").innerHTML=L.slice(0,8).map((l,i)=>`<div class="glrow q" data-i="${i}"><b>🚀 ${esc(glCountdown(l.net))}</b>${esc((l.provider||l.name).slice(0,30))}<small>${esc((l.name||"").slice(0,42))}</small></div>`).join("")||'<div class="glrow">none scheduled</div>';
+  $$("#glLn .q").forEach(d=>d.onclick=()=>{ const l=L[+d.dataset.i]; globeFly({lat:l.lat,lon:l.lon,name:"🚀 "+(l.name||l.provider)}); });
+  // v8.1 WORLD NOW strip
+  const bits=[];
+  if(L[0]) bits.push(`<span>🚀 <b>${esc(glCountdown(L[0].net))}</b> ${esc((L[0].provider||"launch").slice(0,16))}</span>`);
+  if(F.big) bits.push(`<span>🌐 biggest quake <b>M${(+F.big.mag).toFixed(1)}</b></span>`);
+  if(F.iss) bits.push(`<span>🛰 ISS <b>${F.iss.alt}km</b></span>`);
+  $("#glNow").innerHTML=bits.join("")||"";
+  GL.feeds.launches=L;
   if(GL.on) setTimeout(globeData,15000); }
+function glCountdown(net){ if(!net) return "TBD"; const d=(new Date(net)-Date.now())/1000; if(isNaN(d)) return "TBD";
+  if(d<=0) return d>-3600?"NOW":"recent"; const h=Math.floor(d/3600), m=Math.floor(d%3600/60);
+  return h>=48?Math.floor(h/24)+"d "+(h%24)+"h":h>=1?h+"h "+m+"m":"T-"+m+"m"; }
 function globeFly(t){ GL.target={lat:t.lat,lon:t.lon,name:t.name||""}; GL.vy=0; GL.zoom=Math.max(GL.zoom,1.3); sfx("card");
   $("#glTarget").innerHTML=`<small>TARGET LOCKED</small><b>${esc(t.name||"")}</b><span>${(+t.lat).toFixed(2)}°, ${(+t.lon).toFixed(2)}°</span>`; $("#glTarget").classList.remove("in"); void $("#glTarget").offsetWidth; $("#glTarget").classList.add("in"); }
 function globeClick(h){ if(h.kind==="home"){ localDive(); return; } globeFly({lat:h.lat,lon:h.lon,name:h.label}); }
@@ -3271,6 +3292,12 @@ function globeFrame(ts){ if(!GL.on) return; const c=$("#glC"); if(!c) return; if
     else if(e.c==="severeStorms"){ x.strokeStyle=cl; x.lineWidth=2*k; x.beginPath(); x.arc(p[0],p[1],s*1.6,t*3,t*3+4.5); x.stroke(); }
     else { x.beginPath(); x.arc(p[0],p[1],s*.8,0,7); x.fill(); }
     x.shadowBlur=0; hit(p,9*k,{label:`${(EVC[e.c]||[0,"•"])[1]} ${e.t}`,lat:e.lat,lon:e.lon}); }
+  // launches (v8.1) — a glowing pad with a lifting rocket trail
+  if(GL.layers.launches) for(const l of GL.feeds.launches||[]){ const p=P(ll2v(l.lat,l.lon)); if(p[2]<.05) continue;
+    const pulse=(t*1.2+l.lon)%1; x.strokeStyle=`rgba(255,180,70,${.85*(1-pulse)})`; x.lineWidth=1.4*k; x.beginPath(); x.arc(p[0],p[1],3*k+pulse*14*k,0,7); x.stroke();
+    x.fillStyle="#ffd27f"; x.shadowColor="#ffb347"; x.shadowBlur=12*k;
+    x.beginPath(); x.moveTo(p[0],p[1]-6*k); x.lineTo(p[0]+3*k,p[1]+3*k); x.lineTo(p[0]-3*k,p[1]+3*k); x.closePath(); x.fill(); x.shadowBlur=0;
+    hit(p,10*k,{label:`🚀 ${l.name} · ${l.loc||l.pad}`,lat:l.lat,lon:l.lon}); }
   // quakes
   if(GL.layers.quakes) for(const q of GL.feeds.quakes||[]){ const p=P(ll2v(q.lat,q.lon)); if(p[2]<.05) continue; const r0=(2+q.mag*1.6)*k, ph=(t*.8+q.mag)%1;
     x.strokeStyle=`rgba(255,90,110,${.9*(1-ph)})`; x.lineWidth=1.4*k; x.beginPath(); x.arc(p[0],p[1],r0+ph*r0*2.2,0,7); x.stroke(); x.fillStyle="#ff5a6e"; x.beginPath(); x.arc(p[0],p[1],1.6*k,0,7); x.fill();
@@ -3501,7 +3528,7 @@ function lcPanel(){ const D=LC.data; const b=$("#lcBody"); if(!b||!D) return; co
     $$(".lc-sort button").forEach(x=>x.onclick=()=>{ LC.logSort=x.dataset.s; lcPanel(); });
     $$(".lc-log[data-key]").forEach(d=>d.onclick=()=>{ LC.focus=d.dataset.key; const [la,lo]=d.dataset.key.split(",").map(Number); lcFlyTo(pr(la,lo),1.1); $$(".lc-log").forEach(x=>x.classList.toggle("sel",x===d)); });
     const sel=$(".lc-log.sel"); if(sel) sel.scrollIntoView({block:"center"}); }
-  else if(LC.tab==="area"){ const w=ar.weather||{}, a=ar.air, m=ar.moon||{}, kp=ar.kp; const fl=ar.floods;
+  else if(LC.tab==="area"){ const w=ar.weather||{}, a=ar.air, m=ar.moon||{}, kp=ar.kp; const fl=ar.floods; const riv=ar.river;
     const aqc=a?(a.aqi<=20?"#5dffb0":a.aqi<=40?"#9fe8ff":a.aqi<=60?"#ffbe55":"#ff5a6e"):"#9fe8ff";
     b.innerHTML=`<div class="lc-tiles">
       <div><small>NOW</small><b>${w.temp!=null?Math.round(w.temp)+"°":"—"}</b><span>${esc(w.sky||"")}${w.rain_at?" · rain "+esc(w.rain_at):""}</span></div>
@@ -3509,7 +3536,8 @@ function lcPanel(){ const D=LC.data; const b=$("#lcBody"); if(!b||!D) return; co
       <div><small>UV · POLLEN</small><b>${a&&a.uv!=null?(+a.uv).toFixed(1):"—"}</b><span>${a?(a.pollen>50?"High pollen":a.pollen>10?"Some pollen":"Low pollen"):""}</span></div>
       <div><small>SUN</small><b>${esc(ar.sunset||"—")}</b><span>sunset · rise ${esc(ar.sunrise||"—")}</span></div>
       <div><small>MOON</small><b><i class="lc-moon" style="--lit:${m.lit||0}%"></i></b><span>${esc(m.name||"")} · ${m.lit??"–"}% lit</span></div>
-      <div><small>AURORA · KP</small><b style="color:${kp&&kp.kp>=5?"#5dffb0":"inherit"}">${kp?kp.kp:"—"}</b><span>${kp?esc(kp.chance):""}</span></div></div>
+      <div><small>AURORA · KP</small><b style="color:${kp&&kp.kp>=5?"#5dffb0":"inherit"}">${kp?kp.kp:"—"}</b><span>${kp?esc(kp.chance):""}</span></div>
+      <div><small>NEAREST RIVER</small><b style="color:${riv&&riv.status==="High"?"#ff5a6e":"inherit"}">${riv&&riv.level!=null?riv.level+" m":"—"}</b><span>${riv?esc(riv.river||riv.name)+" · "+riv.km+" km"+(riv.status?" · "+riv.status:""):"no gauge nearby"}</span></div></div>
       <h6>FLOOD WARNINGS · 20 KM</h6>${fl==null?'<div class="lc-row"><span>Unavailable right now</span></div>':fl.length?fl.map(f=>`<div class="lc-row ${f.lvl<=2?"bad":"warn"}"><span>${esc(f.area)}</span><b>${esc(f.sev)}</b></div>`).join(""):'<div class="lc-row ok"><span>✓ No flood warnings or alerts nearby</span></div>'}
       ${LC.geo?`<h6>THE AREA IN NUMBERS</h6><div class="lc-row"><span>Buildings mapped</span><b>${LC.geo.b.length.toLocaleString()}</b></div><div class="lc-row"><span>Named roads</span><b>${new Set(LC.geo.roads.filter(r=>r.n).map(r=>r.n)).size}</b></div><div class="lc-row"><span>Shops, pubs, schools &amp; more</span><b>${LC.geo.poi.length}</b></div>`:""}
       <p class="lc-note">Open-Meteo · NOAA SWPC · Environment Agency · OpenStreetMap</p>`; }
@@ -3729,7 +3757,7 @@ setTimeout(()=>{ if(api||window.pywebview||(EMBED&&!window.parent.OS_PREVIEW)) r
       const names={"anti-social-behaviour":"Anti-social behaviour","burglary":"Burglary","criminal-damage-arson":"Criminal damage & arson","other-theft":"Other theft","public-order":"Public order","shoplifting":"Shoplifting","vehicle-crime":"Vehicle crime","violent-crime":"Violence & sexual offences"};
       const ring=Array.from({length:40},(_,i)=>{ const a=i/40*2*Math.PI, r=1500+420*Math.sin(a*3)+260*Math.cos(a*5); return [+(h.lat+Math.sin(a)*r/110540).toFixed(5),+(h.lon+Math.cos(a)*r*1.4/(111320*.607)).toFixed(5)]; }); ring.push(ring[0]);
       return {home:h,boundary:{name:"Desford",ring},crime:{month:"2026-09",radius:"the Desford boundary",area:"Desford",items:cur,six:per.flat(),total:cur.length,by_cat:Object.entries(by).map(([k,v])=>[k,names[k],v]),streets:Object.entries(st).sort((a,b)=>b[1]-a[1]),outcomes:Object.entries(oc).sort((a,b)=>b[1]-a[1]),trend:ms.map((m,i)=>({m,n:per[i].length})),names,hood:{name:"Desford & Peckleton",force:"Leicestershire",priorities:["Anti-social behaviour around the village centre in the evenings.","Speeding on Peckleton Lane and Kirkby Road."]}},
-        area:{home:h,sunrise:"07:02",sunset:"16:24",moon:{age:15.1,name:"Full moon",lit:99},weather:{temp:9,sky:"cloudy",rain_at:"21:00"},air:{aqi:18,label:"Good",pm25:4.2,uv:.6,pollen:2},kp:{kp:3.3,chance:"Very unlikely"},floods:[]},flights:mockFlights()}; },
+        area:{home:h,sunrise:"07:02",sunset:"16:24",moon:{age:15.1,name:"Full moon",lit:99},weather:{temp:9,sky:"cloudy",rain_at:"21:00"},air:{aqi:18,label:"Good",pm25:4.2,uv:.6,pollen:2},kp:{kp:3.3,chance:"Very unlikely"},floods:[],river:{name:"Narborough",river:"River Soar",town:"Narborough",km:2.1,level:0.42,status:"Normal"}},flights:mockFlights()}; },
     globe_find:p=>A({lat:35.68,lon:139.69,name:p}),
     voice_extras:v=>A({acks:true,greetings:true}),
     os_status:()=>A({os:true,volume:62,muted:false,brightness:null,battery:null,wifi:{ssid:"VM0420-Home",signal:78},wired:false,uptime:5420,persist:true,windows:[{id:"0x1",cls:"Epiphany",title:"BBC Bitesize — GCSE Maths"},{id:"0x2",cls:"Pcmanfm",title:"Documents"}]}),

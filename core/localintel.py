@@ -487,6 +487,39 @@ def area(h=None):
                          for i in fl.get("items", [])][:6]
     except Exception as e:
         log.warning("floods: %s", e)
+    # v8.1: nearest river / water level station (Environment Agency — free, no key, UK)
+    try:
+        st = _get("https://environment.data.gov.uk/flood-monitoring/id/stations",
+                  lat=h["lat"], long=h["lon"], dist=12, parameter="level", _limit=40).get("items", [])
+        best = None
+        for s in st:
+            la, lo = s.get("lat"), s.get("long")
+            if la is None or lo is None:
+                continue
+            d = ((float(la) - h["lat"]) ** 2 + (float(lo) - h["lon"]) ** 2) ** 0.5
+            if best is None or d < best[0]:
+                best = (d, s)
+        if best:
+            s = best[1]
+            reading, trend = None, None
+            try:
+                rid = (s.get("measures") or [{}])
+                rid = rid[0].get("@id") if isinstance(rid, list) else rid.get("@id")
+                rd = _get(rid + "/readings", latest="", _sorted="")["items"][0]
+                reading = round(float(rd.get("value")), 2)
+            except Exception:
+                pass
+            out["river"] = {"name": s.get("label") or s.get("riverName") or "River", "river": s.get("riverName", ""),
+                            "town": s.get("town", ""), "km": round(best[0] * 111, 1), "level": reading}
+            # simple status vs typical high if available
+            try:
+                hi = float((s.get("stageScale") or {}).get("typicalRangeHigh"))
+                if reading is not None:
+                    out["river"]["status"] = "High" if reading >= hi else "Normal"
+            except Exception:
+                pass
+    except Exception as e:
+        log.warning("river: %s", e)
     return out
 
 

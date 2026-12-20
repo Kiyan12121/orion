@@ -192,7 +192,7 @@ def geocode(place):
 
 
 def globe_feeds():
-    out = {"quakes": [], "iss": None, "home": None}
+    out = {"quakes": [], "iss": None, "home": None, "launches": [], "big": None}
     try:
         from .localintel import home
         out["home"] = home()
@@ -202,11 +202,32 @@ def globe_feeds():
         r = requests.get("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson", headers=UA, timeout=10).json()
         out["quakes"] = [{"lat": f["geometry"]["coordinates"][1], "lon": f["geometry"]["coordinates"][0],
                           "mag": f["properties"]["mag"], "place": f["properties"]["place"]} for f in r["features"][:80]]
+        if out["quakes"]:
+            b = max(out["quakes"], key=lambda q: q.get("mag") or 0)
+            out["big"] = {"mag": b["mag"], "place": b["place"], "lat": b["lat"], "lon": b["lon"]}
     except Exception:
         pass
     try:
         r = requests.get("https://api.wheretheiss.at/v1/satellites/25544", headers=UA, timeout=8).json()
         out["iss"] = {"lat": r["latitude"], "lon": r["longitude"], "alt": round(r["altitude"]), "vel": round(r["velocity"])}
+    except Exception:
+        pass
+    # v8.1: upcoming rocket launches (thespacedevs — free, no key). Pins on the launch pad + a countdown.
+    try:
+        r = requests.get("https://ll.thespacedevs.com/2.3.0/launches/upcoming/",
+                         headers=UA, timeout=12, params={"limit": 12, "hide_recent_previous": "true"}).json()
+        ls = []
+        for L in r.get("results", []):
+            pad = (L.get("pad") or {})
+            lat, lon = pad.get("latitude"), pad.get("longitude")
+            if lat in (None, "") or lon in (None, ""):
+                continue
+            prov = ((L.get("launch_service_provider") or {}).get("name") or "")
+            ls.append({"name": L.get("name", ""), "net": L.get("net", ""), "provider": prov,
+                       "lat": float(lat), "lon": float(lon),
+                       "pad": pad.get("name", ""), "loc": (pad.get("location") or {}).get("name", ""),
+                       "status": ((L.get("status") or {}).get("abbrev") or "")})
+        out["launches"] = ls[:12]
     except Exception:
         pass
     return out
