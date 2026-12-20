@@ -75,6 +75,8 @@ GROUPS = {
                  r"clip(?:ping|s)?\b|clipper|whop|campaign|per 1,?000|per 1k|pay per view|cut (?:a )?clip|hook|caption|went viral|views? (?:on|hit)|edit (?:my|the) (?:stream|clip|video)|short-?form|podcast|interview|talk(?:ing)?|episode"),
     "mail": ({"mail_setup", "mail_accounts", "mail_unlink", "mail_unread", "mail_search", "mail_read", "mail_send", "mail_reply", "mail_brief"},
              r"e-?mail|inbox|gmail|outlook|unread|my mail|check (?:my )?mail|send (?:an? )?e-?mail|compose|reply|brief|catch me up|morning mail"),
+    "brief": ({"morning_brief", "brief_schedule"},
+              r"brief me|morning brief|my brief|daily brief|rundown|catch me up|what'?s (?:my day|today|on today)|how'?s (?:today|my day)|sum(?:marise)? up my day|schedule (?:a |the |my )?brief|brief (?:at|time)"),
     "merch": ({"merch_log", "merch_summary", "merch_shop", "currency_convert"}, r"merch|fourthwall|hoodie|t-?shirt|tee\b|shop|order|design idea|sold a|payout|dollars?|usd|in £|convert"),
     "telegram": ({"telegram_setup", "telegram_status"}, r"telegram|tg\b|botfather|bot token"),
     "bookmarklet": ({"make_bookmarklet"}, r"bookmarklet|book ?mark|javascript:|js snippet|run on (the|a) page|browser button"),

@@ -5,7 +5,7 @@ import os
 
 from .paths import CONFIG_PATH
 
-VERSION = "8.1.2"
+VERSION = "8.2.0"
 
 # Any OpenAI-compatible service can be added here. Each has its OWN free allowance,
 # so ORION spreads work across all providers that have a key.
@@ -82,6 +82,7 @@ DEFAULTS = {
     "assistant_name": "ORION",
     "owner_name": "Kiyan",          # used when ORION speaks to your friends
     "user_title": "sir",
+    "brief": {"enabled": True, "time": "07:00"},   # v8.2: daily brief pushed to phone/Telegram at this time
     "brain": "auto",            # auto = cloud pool -> local | cloud | local
     "theme": "standby",         # standby | serious | stealth | executive | hacker
     "providers": DEFAULT_PROVIDERS,

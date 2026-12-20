@@ -157,6 +157,22 @@ def mail_setup(email, app_password, label="", whose="mine"):
 
 
 @tool("EMAIL: list the email accounts linked to ORION.")
+def unread_count(label=""):
+    """Quick int of unread in the preferred inbox — used by the daily brief. None if no account or error."""
+    acc = _account(label, "me")
+    if not acc:
+        return None
+    try:
+        m = _connect(acc)
+        m.select("INBOX")
+        typ, data = m.search(None, "UNSEEN")
+        n = len(data[0].split()) if data and data[0] else 0
+        m.logout()
+        return n
+    except Exception:
+        return None
+
+
 def mail_accounts():
     accs = _cfg()["accounts"]
     if not accs:

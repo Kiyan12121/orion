@@ -5,7 +5,7 @@ import datetime as dt
 import threading
 import time
 
-from .tools import CTX
+from .tools import CTX, tool
 
 
 def _nap(sec):
@@ -14,15 +14,113 @@ def _nap(sec):
 
 
 
+def _gather_items(cfg, with_email=False):
+    """The lines of a brief — weather for the bike, schedule, homework, next exam, TikTok, money, (email).
+    Shared by the on-screen pop-up and the scheduled phone/Telegram push."""
+    items = []
+    try:
+        from .life import forecast
+        w = forecast("")
+        items.append(f"{w['temp']}° {w['sky']}" + (f" · rain from {w['rain_at']}" if w.get("rain_at") else ""))
+    except Exception:
+        pass
+    try:
+        from .schedule import upcoming
+        for o in upcoming(1)[:3]:
+            items.append(f"{o['at']:%H:%M} {o['title']}")
+    except Exception:
+        pass
+    try:
+        from .life import homework
+        hw = [h for h in homework() if not h.get("done") and h["days"] <= 2]
+        if hw:
+            items.append(f"Homework soon: {', '.join(h['subject'] for h in hw[:3])}")
+    except Exception:
+        pass
+    try:
+        from .study import overview as _so
+        ex = (_so().get("exams") or [])
+        if ex and ex[0]["days"] <= 30:
+            e = ex[0]
+            items.append(f"📚 {e.get('subject', 'Exam')} exam in {e['days']} day{'s' if e['days'] != 1 else ''}")
+    except Exception:
+        pass
+    try:
+        from .streams import overview as _to
+        o = _to()
+        d = o.get("d7") if o.get("d7") is not None else o.get("d1")
+        if o.get("last") and d:
+            items.append(f"📈 TikTok {d:+d} followers this week")
+    except Exception:
+        pass
+    try:
+        from .money import centre
+        c = centre()
+        if c.get("last7"):
+            items.append(f"💷 £{c['last7']:.0f} in the last 7 days" + (f" · {c['next_action']}" if c.get("next_action") else ""))
+    except Exception:
+        pass
+    if with_email:
+        try:
+            from .inbox import unread_count
+            n = unread_count()
+            if n:
+                items.append(f"✉ {n} unread email{'s' if n != 1 else ''}")
+        except Exception:
+            pass
+    return items
+
+
+def build_brief(cfg, with_email=True):
+    """Returns (items, text) — a greeting + the brief lines, ready to speak, show or push."""
+    items = _gather_items(cfg, with_email=with_email)
+    h = dt.datetime.now().hour
+    part = "Good morning" if h < 12 else "Good afternoon" if h < 18 else "Good evening"
+    head = f"{'🌅' if h < 12 else '👋'} {part}, {cfg.get('user_title', 'sir')}."
+    text = head + ("\n• " + "\n• ".join(items) if items else " Nothing pressing on the radar.")
+    return items, text
+
+
+@tool("Your personal brief right now — weather for the bike, today's schedule, homework, next exam, "
+      "TikTok, money and unread email. Use for 'brief me', 'morning brief', 'catch me up', 'what's today look like'.")
+def morning_brief():
+    from .config import load as _load
+    return build_brief(_load(), with_email=True)[1]
+
+
+@tool("Set up or turn off the daily brief ORION pushes to your phone & Telegram each morning.",
+      {"time": ("string", "Time of day as HH:MM (24h), e.g. 07:00", False),
+       "enabled": ("boolean", "Turn the daily brief on or off", False)})
+def brief_schedule(time=None, enabled=None):
+    from .config import load as _load, save as _save
+    cfg = _load()
+    b = cfg.get("brief") or {"enabled": True, "time": "07:00"}
+    if time:
+        import datetime as _dt
+        try:
+            b["time"] = _dt.datetime.strptime(time.strip(), "%H:%M").strftime("%H:%M")
+        except Exception:
+            return "Give me a time like 07:00 or 18:30."
+    if enabled is not None:
+        b["enabled"] = bool(enabled)
+    cfg["brief"] = b
+    _save(cfg)
+    CTX["config"] = cfg
+    return (f"Daily brief set for {b['time']} — I'll push it to your phone and Telegram." if b["enabled"]
+            else "Daily brief turned off.")
+
+
 class Proactive:
-    def __init__(self, cfg, emit, say=None):
+    def __init__(self, cfg, emit, say=None, notify=None):
         self.cfg, self.emit, self.say = cfg, emit, say or (lambda t: None)
+        self.notify = notify or (lambda t, important=True: None)
         self.last_greet = 0
         self.seen = set()
         self.once = set()                 # milestones: once ever (per run), not once a day
         self.day = ""
         self.away_since = None
         self.last_card = 0
+        self.brief_pushed = ""            # date the scheduled brief was last pushed
         threading.Thread(target=self._loop, daemon=True).start()
 
     def _card(self, key, kind, title, sound=True, **data):
@@ -52,6 +150,7 @@ class Proactive:
                 today = time.strftime("%Y-%m-%d")
                 if today != self.day:
                     self.day, self.seen = today, set()
+                self._daily_brief(today)         # fires even while you're away (it's a push, not a pop-up)
                 idle = idle_seconds()
                 if idle > 20 * 60 and self.away_since is None:
                     self.away_since = time.time() - idle
@@ -68,50 +167,30 @@ class Proactive:
             _nap(45)
 
     # ------------------------------------------------------------------ what's worth saying
+    def _daily_brief(self, today):
+        """v8.2: once a day, push a full brief to the phone + Telegram at the set time — even when away."""
+        b = self.cfg.get("brief") or {}
+        if not b.get("enabled", True) or not self.cfg.get("proactive", True) or self.brief_pushed == today:
+            return
+        try:
+            bt = dt.datetime.strptime(str(b.get("time", "07:00")), "%H:%M")
+        except Exception:
+            return
+        now = dt.datetime.now()
+        set_today = now.replace(hour=bt.hour, minute=bt.minute, second=0, microsecond=0)
+        delta = (now - set_today).total_seconds()
+        if delta < 0 or delta > 3 * 3600:       # only within 3h after the set time (no late-night catch-up)
+            return
+        self.brief_pushed = today
+        try:
+            items, text = build_brief(self.cfg, with_email=True)
+            if items:
+                self.notify(text, important=True)
+        except Exception:
+            pass
+
     def _briefing(self):
-        items = []
-        try:
-            from .life import forecast
-            w = forecast("")
-            items.append(f"{w['temp']}° {w['sky']}" + (f" · rain from {w['rain_at']}" if w.get("rain_at") else ""))
-        except Exception:
-            pass
-        try:
-            from .schedule import upcoming
-            for o in upcoming(1)[:3]:
-                items.append(f"{o['at']:%H:%M} {o['title']}")
-        except Exception:
-            pass
-        try:
-            from .life import homework
-            hw = [h for h in homework() if not h.get("done") and h["days"] <= 2]
-            if hw:
-                items.append(f"Homework soon: {', '.join(h['subject'] for h in hw[:3])}")
-        except Exception:
-            pass
-        try:   # 7.2: his actual world — next exam, TikTok, money
-            from .study import overview as _so
-            ex = (_so().get("exams") or [])
-            if ex and ex[0]["days"] <= 30:
-                e = ex[0]
-                items.append(f"📚 {e.get('subject', 'Exam')} exam in {e['days']} day{'s' if e['days'] != 1 else ''}")
-        except Exception:
-            pass
-        try:
-            from .streams import overview as _to
-            o = _to()
-            d = o.get("d7") if o.get("d7") is not None else o.get("d1")
-            if o.get("last") and d:
-                items.append(f"📈 TikTok {d:+d} followers this week")
-        except Exception:
-            pass
-        try:
-            from .ceo import hq
-            m = hq()["month"]
-            if m.get("in"):
-                items.append(f"💷 £{m['in']:.0f} in this month" + (f", £{m['profit']:.0f} profit" if m.get('profit') else ""))
-        except Exception:
-            pass
+        items = _gather_items(self.cfg)          # on-screen pop-up when you sit down (no email call — keep it snappy)
         if items:
             h = dt.datetime.now().hour
             self._card("brief", "points", ("Good morning" if h < 12 else "Good afternoon" if h < 18 else "Good evening") +

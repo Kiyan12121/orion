@@ -122,7 +122,7 @@ class Api:
         self._jobs = Jobs(self._cfg, self._run_job, lambda t, title=None: self._push.send(t, title), self._emit)
         self._jobs.on_finish = self._job_finished
         self._autonomy = Autonomy(self._cfg, self._jobs, self._emit)
-        self._proactive = proactive.Proactive(self._cfg, self._emit, lambda t: self._speaker.say(t))
+        self._proactive = proactive.Proactive(self._cfg, self._emit, lambda t: self._speaker.say(t), notify=self._notify)
         self._saver = saver.Saver(self._cfg, self._emit, lambda: self._window)
         self._gestures = gestures.Gestures(self._cfg, self._emit)
         self._breaks = pctools.Breaks(self._cfg, lambda t: self._speaker.say(t), lambda t: self._emit("toast", text="🧘 " + t))
