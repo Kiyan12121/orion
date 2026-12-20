@@ -55,6 +55,10 @@ logging.basicConfig(filename=LOG_PATH, level=logging.INFO,
                     format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("orion")
 
+# v8.4: headless "box mode" — run ORION with no window (and so no browser engine), just the brain +
+# the phone server + the background watchers. Lets a low-RAM laptop be the always-on box.
+HEADLESS = any(a in ("--box", "--headless", "--server") for a in sys.argv)
+
 STOP_WORDS = {"stop", "cancel", "abort", "halt", "stop it", "nevermind", "never mind"}
 
 
@@ -86,8 +90,9 @@ class Api:
         self._toolbox = tools.Toolbox(self._cfg, self._emit, self._confirm)
         self._brain = Brain(self._cfg, self._memory, self._toolbox, self._emit, self._context)
         self._speaker = Speaker(self._cfg, self._emit)
-        self._speaker.prewarm(brain6.all_acks(self._cfg.get("user_title", "sir")) +
-                              [f"Very good, {self._cfg.get('user_title', 'sir')}.", f"Stopped, {self._cfg.get('user_title', 'sir')}."])
+        if not HEADLESS:            # the box has no speakers and nobody listening — skip the TTS warm-up
+            self._speaker.prewarm(brain6.all_acks(self._cfg.get("user_title", "sir")) +
+                                  [f"Very good, {self._cfg.get('user_title', 'sir')}.", f"Stopped, {self._cfg.get('user_title', 'sir')}."])
         self._recorder = Recorder()
         self._gaming = GamingMode(self._cfg, self._emit, self._notify, self._brain)
         tools.CTX["toolbox_run"] = lambda name, args: self._toolbox.run(name, args)
@@ -2673,7 +2678,51 @@ def _fatal(msg):
         print(msg)
 
 
+def _box_main():
+    """Headless box mode: full ORION (brain + phone server + watchers), no window, no browser engine.
+    Light enough for a 4 GB laptop to be the always-on box. The phone reaches it over Tailscale."""
+    print("=== ORION box mode ===  (no window — your phone is the screen)")
+    api = Api()
+    try:
+        api._cfg["brain"] = "cloud"                     # never load a local model on a low-RAM box
+        r = api._cfg.setdefault("remote", {})
+        r["enabled"] = True
+        config_mod.save(api._cfg)
+    except Exception as e:
+        log.warning("box cfg: %s", e)
+    try:
+        api._remote.start()
+    except Exception as e:
+        log.warning("box remote: %s", e)
+    try:
+        from core.devices import local_ips
+        nets = local_ips()
+    except Exception:
+        nets = {}
+    port = (api._cfg.get("remote", {}) or {}).get("port", 7777)
+    ts = (nets.get("tailscale") or [None])[0]
+    lan = (nets.get("lan") or [None])[0]
+    pin_set = bool((api._cfg.get("remote", {}) or {}).get("pin"))
+    print("ORION box is running. Leave this minimised.")
+    if ts:
+        print(f"  Phone (anywhere, Tailscale):  http://{ts}:{port}")
+    if lan:
+        print(f"  Phone (home Wi-Fi):           http://{lan}:{port}")
+    if not pin_set:
+        print("  NOTE: set an access PIN in Settings so the phone can connect.")
+    print("  Close this window (or run STOP-BOX.bat) to switch the box off.")
+    log.info("ORION headless box mode running on port %s", port)
+    try:
+        while True:
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        print("ORION box stopping.")
+
+
 def main():
+    if HEADLESS:
+        _box_main()
+        return
     try:
         import webview
     except ImportError:
