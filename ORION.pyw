@@ -1698,6 +1698,7 @@ class Api:
         return {"hq": ceo.hq(), "dev": ventures.dev_sync(self._jobs), "earn": ventures.earn_summary(), "goals": money.goals(),
                 "crm": money.crm(), "followups": [x["id"] for x in money.crm_followups()], "stages": money.STAGES,
                 "ideas": list(reversed(money.ideas()))[:20], "per_hour": money.per_hour(),
+                "centre": money.centre(),
                 "content": self._shift.ns["builtin"].get("content", {}).get("on", False)}
 
     def ventures_action(self, b):

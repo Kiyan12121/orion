@@ -5,7 +5,7 @@ import os
 
 from .paths import CONFIG_PATH
 
-VERSION = "7.41.0"
+VERSION = "8.0.0"
 
 # Any OpenAI-compatible service can be added here. Each has its OWN free allowance,
 # so ORION spreads work across all providers that have a key.
@@ -39,6 +39,43 @@ DEFAULT_PROVIDERS = [
      "fast": ["gpt-oss-20b", "Qwen3.5-9B", "Meta-Llama-3_3-70B-Instruct"],
      "smart": ["gpt-oss-120b", "Meta-Llama-3_3-70B-Instruct", "Qwen3.8-27B"],
      "vision": ["Qwen3.8-27B", "Mistral-Small-3.2-24B-Instruct", "Qwen2.5-VL-72B-Instruct"]},
+
+    # ---- v8 free-brain vault: more providers = more free allowance per day ----
+    # Each is its own free account with its own daily limit. ORION spreads work across every one
+    # that has a key, and auto-rolls to the next when one is used up — so it basically never runs dry.
+
+    # GitHub Models — FREE with a GitHub token (you already have GitHub!). Make a token at the key_url
+    # with the "Models" permission, paste it in Settings. Low daily limit but great models.
+    {"id": "github", "label": "GitHub Models (free token)", "api_key": "",
+     "base_url": "https://models.github.ai/inference",
+     "fast": ["openai/gpt-4.1-mini", "openai/gpt-4o-mini", "mistral-ai/Ministral-3B"],
+     "smart": ["openai/gpt-4.1", "meta/Llama-3.3-70B-Instruct", "mistral-ai/Mistral-Large-2411"],
+     "vision": ["openai/gpt-4.1-mini", "openai/gpt-4o"],
+     "key_url": "https://github.com/settings/personal-access-tokens"},
+
+    # Mistral (La Plateforme) — free "Experiment" tier. Fast, European, genuinely free models.
+    {"id": "mistral", "label": "Mistral (free tier)", "api_key": "",
+     "base_url": "https://api.mistral.ai/v1",
+     "fast": ["mistral-small-latest", "open-mistral-nemo"],
+     "smart": ["mistral-large-latest", "mistral-small-latest"],
+     "vision": ["pixtral-12b-2409", "mistral-small-latest"],
+     "key_url": "https://console.mistral.ai/api-keys"},
+
+    # SambaNova — free tier, VERY fast Llama models (good as a quick-answer brain).
+    {"id": "sambanova", "label": "SambaNova (free, fast)", "api_key": "",
+     "base_url": "https://api.sambanova.ai/v1",
+     "fast": ["Meta-Llama-3.1-8B-Instruct", "Meta-Llama-3.3-70B-Instruct"],
+     "smart": ["Meta-Llama-3.3-70B-Instruct", "Llama-4-Maverick-17B-128E-Instruct"],
+     "vision": ["Llama-4-Maverick-17B-128E-Instruct"],
+     "key_url": "https://cloud.sambanova.ai/apis"},
+
+    # NVIDIA NIM — free credits, a huge catalogue of open models, OpenAI-compatible.
+    {"id": "nvidia", "label": "NVIDIA NIM (free credits)", "api_key": "",
+     "base_url": "https://integrate.api.nvidia.com/v1",
+     "fast": ["meta/llama-3.1-8b-instruct", "meta/llama-3.3-70b-instruct"],
+     "smart": ["meta/llama-3.3-70b-instruct", "nvidia/llama-3.1-nemotron-70b-instruct"],
+     "vision": ["meta/llama-3.2-90b-vision-instruct"],
+     "key_url": "https://build.nvidia.com/settings/api-keys"},
 ]
 
 DEFAULTS = {

@@ -199,7 +199,95 @@ def money_meeting_text():
     return "\n".join(lines)
 
 
+# ------------------------------------------------------------------ money command centre (v8)
+_SPARK = "▁▂▃▄▅▆▇█"
+
+
+def _spark(vals):
+    vals = list(vals)
+    hi = max(vals) if vals else 0
+    if hi <= 0:
+        return _SPARK[0] * len(vals)
+    return "".join(_SPARK[min(7, int(v / hi * 7 + 0.5))] for v in vals)
+
+
+def _bar(pct, width=12):
+    filled = min(width, int(round(pct / 100 * width)))
+    return "█" * filled + "░" * (width - filled)
+
+
+def centre():
+    """One live snapshot across every venture — the data behind the money command centre.
+    Structured so chat, Telegram and the UI page all read from the same place."""
+    from .ventures import earn_summary
+    s = earn_summary()
+    today = dt.date.today()
+    last7 = round(sum(x["amount"] for x in s["recent"] if x["date"] >= (today - dt.timedelta(days=7)).isoformat()), 2)
+    last30 = round(sum(x["amount"] for x in s["recent"] if x["date"] >= (today - dt.timedelta(days=30)).isoformat()), 2)
+    months = s["months"]                       # last 6 months [{month,total}]
+    # trend: this month vs the average of the previous 3
+    prev = [m["total"] for m in months[:-1][-3:]]
+    avg_prev = (sum(prev) / len(prev)) if prev else 0
+    cur = months[-1]["total"] if months else 0
+    if avg_prev <= 0:
+        trend = "up" if cur > 0 else "flat"
+    elif cur > avg_prev * 1.1:
+        trend = "up"
+    elif cur < avg_prev * 0.9:
+        trend = "down"
+    else:
+        trend = "flat"
+    gl = goals()
+    ph = per_hour()
+    fu = crm_followups()
+    # one clear next action
+    nxt = None
+    live = [g for g in gl if g["pct"] < 100]
+    if live:
+        g = min(live, key=lambda x: x["days_left"])
+        nxt = f"£{g['per_week']:.0f}/week to hit '{g['name']}' ({g['days_left']}d left)"
+    elif fu:
+        nxt = f"Chase {fu[0]['name']} — gone cold"
+    elif s["by_venture"]:
+        nxt = f"Double down on {s['by_venture'][0][0]} — your best earner"
+    return {
+        "last7": last7, "last30": last30, "this_month": s["this_month"], "total": s["total"],
+        "trend": trend, "spark": _spark([m["total"] for m in months]),
+        "months": months, "by_venture": s["by_venture"],
+        "best": s["by_venture"][0] if s["by_venture"] else None,
+        "per_hour": ph, "best_per_hour": ph[0] if ph else None,
+        "goals": gl, "followups": [{"name": x["name"], "stage": x["stage"]} for x in fu],
+        "next_action": nxt, "recent": s["recent"][:8], "ventures": s["ventures"],
+    }
+
+
+def centre_text():
+    c = centre()
+    arrow = {"up": "📈 up", "down": "📉 down", "flat": "➡ steady"}[c["trend"]]
+    L = ["💷 MONEY COMMAND CENTRE",
+         f"7 days £{c['last7']:.0f}  ·  30 days £{c['last30']:.0f}  ·  this month £{c['this_month']:.0f}  ·  all-time £{c['total']:.0f}",
+         f"6-month trend {c['spark']}  ({arrow})"]
+    if c["best"]:
+        L.append(f"Top earner: {c['best'][0]} — £{c['best'][1]:.0f}")
+    if c["best_per_hour"]:
+        L.append(f"Best £/hour: {c['best_per_hour'][0]} at £{c['best_per_hour'][1]:.2f}/h")
+    for g in [x for x in c["goals"] if x["pct"] < 100][:3]:
+        L.append(f"🎯 {g['name']}  {_bar(g['pct'])} {g['pct']}%  (£{g['got']:.0f}/£{g['target']:.0f}, £{g['per_week']:.0f}/wk)")
+    if c["followups"]:
+        L.append(f"⚠ Chase: {', '.join(x['name'] for x in c['followups'][:5])}")
+    if c["next_action"]:
+        L.append(f"▶ Next move: {c['next_action']}")
+    return "\n".join(L)
+
+
 # ------------------------------------------------------------------ AI tools
+@tool("MONEY COMMAND CENTRE: one snapshot of every venture — 7/30-day and all-time totals, 6-month trend, "
+      "best earner, £/hour, goal progress, who to chase, and the single best next money move. "
+      "Use for 'money centre', 'how's my money', 'where am I at', 'money dashboard'.")
+def money_centre():
+    return centre_text()
+
+
 @tool("CEO: score a money-making idea honestly (demand, competition, cost, £/week, time to first £, verdict, first steps).",
       {"idea": ("string", "The idea, with any detail the user gave", True)})
 def idea_score(idea):
