@@ -11,17 +11,15 @@
   function num(v){ return String(v||"").replace(/^v/,"").split(".").map(function(n){ return parseInt(n,10)||0; }); }
   function newer(a,b){ var x=num(a),y=num(b); for(var i=0;i<3;i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)>(y[i]||0); } return false; }
   try{
-    var html=localStorage.getItem("orion_liveui"), ver=localStorage.getItem("orion_liveui_v"), boot=localStorage.getItem("orion_liveui_boot");
-    if(boot==="pending"&&ver){ localStorage.removeItem("orion_liveui"); localStorage.setItem("orion_liveui_bad",ver); localStorage.removeItem("orion_liveui_boot"); return; }
-    if(html&&ver&&html.length>100000&&(BUNDLED.indexOf("__")===0||newer(ver,BUNDLED))){
-      window.__ORION_LIVE=ver; localStorage.setItem("orion_liveui_boot","pending");
-      try{ window.stop(); }catch(e){}
-      var nd=new DOMParser().parseFromString(html,"text/html");
-      var root=document.importNode(nd.documentElement,true);
-      document.replaceChild(root,document.documentElement);
-      var ss=root.querySelectorAll("script");
-      for(var i=0;i<ss.length;i++){ var o=ss[i], n=document.createElement("script"); for(var k=0;k<o.attributes.length;k++) n.setAttribute(o.attributes[k].name,o.attributes[k].value); n.text=o.text; o.parentNode.replaceChild(n,o); }
-    }
+    // v8.1.2: the live DOM-swap hot-update froze on some Android WebViews — and because the freeze was
+    // synchronous it also froze the recovery watchdog, leaving the app stuck on a black screen. It caused
+    // the black screen repeatedly, so it's retired for good: the app always runs its built-in screens now,
+    // and updates arrive as a quick APK install. Purge any live copy older builds cached so it can never
+    // swap (or black-screen) again — this also self-heals an install that's currently stuck.
+    localStorage.removeItem("orion_liveui");
+    localStorage.removeItem("orion_liveui_boot");
+    localStorage.removeItem("orion_liveui_v");
+    localStorage.removeItem("orion_liveui_bad");
   }catch(e){}
 })();
 </script>
@@ -2003,20 +2001,17 @@ try{ if(localStorage.getItem("orion_liveui_boot")==="pending"){   // bless this 
   setTimeout(function(){ try{ if(window.__ORION_BLANK&&window.__ORION_BLANK()){ var lv=localStorage.getItem("orion_liveui_v"); localStorage.removeItem("orion_liveui"); if(lv) localStorage.setItem("orion_liveui_bad",lv); localStorage.removeItem("orion_liveui_boot"); } else { localStorage.setItem("orion_liveui_boot","ok"); } }catch(e){} }, 5000);
 } }catch(e){}   // this copy started fine
 async function checkUpdate(manual){
-  const running=window.__ORION_LIVE||APP_VERSION; $("#appVer").textContent=running?"v"+running:"";
+  const running=APP_VERSION; $("#appVer").textContent=running?"v"+running:"";
   if(!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform())){ $("#appUpd").textContent="Updates itself."; return; }
   try{ const j=await (await fetch("https://api.github.com/repos/Kiyan12121/orion/releases/latest",{headers:{Accept:"application/vnd.github+json"}})).json();
     const tag=String(j.tag_name||""), v=tag.replace(/^v/,""); store.set("updChecked",String(Date.now()));
-    const have=localStorage.getItem("orion_liveui_v")||"";
-    if(v&&newer(v,running)&&v!==localStorage.getItem("orion_liveui_bad")){
-      if(v!==have){ const h=await (await fetch(`https://raw.githubusercontent.com/Kiyan12121/orion/${encodeURIComponent(tag)}/ui/mobile.html`,{cache:"no-store"})).text();
-        if(h.length<100000||!h.includes('id="v-home"')||!h.includes("orion_liveui")) throw new Error("bad download");
-        localStorage.setItem("orion_liveui",h.split("__APP_VERSION__").join(v)); localStorage.setItem("orion_liveui_v",v); }
-      UPD={v}; $("#updT").textContent=`ORION v${v} is ready`; $("#updS").textContent="Tap to switch now — it'll also switch by itself next time you open the app."; $("#updBar").hidden=false; $("#updGo").textContent="RESTART";
-      $("#appUpd").textContent=`v${v} downloaded — restart to use it.`; $("#appChk").textContent="RESTART";
-    } else { $("#updBar").hidden=true; $("#appUpd").textContent=`Up to date (v${running}). Updates download by themselves.`; $("#appChk").textContent="CHECK"; if(manual) toast("You're on the latest."); }
+    let apk=""; try{ apk=(j.assets||[]).filter(a=>/\.apk$/i.test(a.name||"")).map(a=>a.browser_download_url)[0]||""; }catch(e){}
+    if(v&&newer(v,running)){
+      UPD={v,apk}; $("#updT").textContent=`ORION v${v} is ready`; $("#updS").textContent="Tap to download, then open the file to install (uninstall the old ORION first)."; $("#updBar").hidden=false; $("#updGo").textContent="DOWNLOAD";
+      $("#appUpd").textContent=`v${v} available — tap to download.`; $("#appChk").textContent="DOWNLOAD";
+    } else { $("#updBar").hidden=true; $("#appUpd").textContent=`Up to date (v${running}).`; $("#appChk").textContent="CHECK"; if(manual) toast("You're on the latest."); }
   }catch(e){ if(manual) toast("Couldn't check for updates — are you online?"); } }
-function doUpdate(){ if(!UPD) return checkUpdate(true); toast("Switching to the new version…"); setTimeout(()=>location.reload(),400); }
+function doUpdate(){ if(!UPD) return checkUpdate(true); const u=UPD.apk||"https://github.com/Kiyan12121/orion/releases/latest"; toast("Opening the download…"); try{ window.open(u,"_system"); }catch(e){ location.href=u; } }
 $("#updGo").onclick=doUpdate;
 $("#appChk").onclick=()=>UPD?doUpdate():checkUpdate(true);
 setTimeout(()=>checkUpdate(false),3000);
