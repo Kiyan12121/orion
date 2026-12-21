@@ -122,7 +122,9 @@ class Provider:
     def __init__(self, spec, local=False):
         self.id = spec.get("id", "local" if local else spec.get("label", "?").lower())
         self.label = spec.get("label", self.id)
-        self.base_url = spec["base_url"].rstrip("/")
+        self.account = str(spec.get("account", "") or "")   # for providers whose URL embeds an account id (Cloudflare)
+        self._needs_account = "{account}" in spec["base_url"]
+        self.base_url = spec["base_url"].replace("{account}", self.account).rstrip("/")
         # v8.5: several keys per provider (comma / space / newline separated) → rotate to multiply free allowance
         if local:
             self._keys = ["ollama"]
@@ -173,6 +175,8 @@ class Provider:
     # ------------------------------------------------------------------ status
     @property
     def configured(self):
+        if self._needs_account and not self.account:     # account id not filled in yet
+            return False
         return self.local or self.keyless or (bool(self.api_key) and not self.auth_failed)
 
     def ready(self):

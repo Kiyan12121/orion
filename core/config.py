@@ -5,7 +5,7 @@ import os
 
 from .paths import CONFIG_PATH
 
-VERSION = "8.6.1"
+VERSION = "8.7.0"
 
 # Any OpenAI-compatible service can be added here. Each has its OWN free allowance,
 # so ORION spreads work across all providers that have a key.
@@ -62,21 +62,26 @@ DEFAULT_PROVIDERS = [
      "key_url": "https://console.mistral.ai/api-keys"},
 
     # SambaNova — free tier, VERY fast Llama models (good as a quick-answer brain).
-    {"id": "sambanova", "label": "SambaNova (free, fast)", "api_key": "",
-     "base_url": "https://api.sambanova.ai/v1",
-     "fast": ["Meta-Llama-3.1-8B-Instruct", "Meta-Llama-3.3-70B-Instruct"],
-     "smart": ["Meta-Llama-3.3-70B-Instruct", "Llama-4-Maverick-17B-128E-Instruct"],
-     "vision": ["Llama-4-Maverick-17B-128E-Instruct"],
-     "key_url": "https://cloud.sambanova.ai/apis"},
+    # Cloudflare Workers AI — 10,000 free "neurons"/day (resets daily), no card, reliable.
+    # Needs your Account ID in the URL, so paste the token in the KEY box and the Account ID in the ACCOUNT box.
+    {"id": "cloudflare", "label": "Cloudflare Workers AI (free daily)", "api_key": "", "account": "",
+     "base_url": "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1",
+     "fast": ["@cf/meta/llama-3.1-8b-instruct", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"],
+     "smart": ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"],
+     "vision": ["@cf/meta/llama-3.2-11b-vision-instruct"],
+     "key_url": "https://dash.cloudflare.com/profile/api-tokens"},
 
-    # NVIDIA NIM — free credits, a huge catalogue of open models, OpenAI-compatible.
-    {"id": "nvidia", "label": "NVIDIA NIM (free credits)", "api_key": "",
-     "base_url": "https://integrate.api.nvidia.com/v1",
-     "fast": ["meta/llama-3.1-8b-instruct", "meta/llama-3.3-70b-instruct"],
-     "smart": ["meta/llama-3.3-70b-instruct", "nvidia/llama-3.1-nemotron-70b-instruct"],
-     "vision": ["meta/llama-3.2-90b-vision-instruct"],
-     "key_url": "https://build.nvidia.com/settings/api-keys"},
+    # Cohere — free trial key, ~1,000 calls/month, no card, OpenAI-compatible (good Command models).
+    {"id": "cohere", "label": "Cohere (free trial)", "api_key": "",
+     "base_url": "https://api.cohere.ai/compatibility/v1",
+     "fast": ["command-r-08-2024", "command-r"],
+     "smart": ["command-a-03-2025", "command-r-plus-08-2024"],
+     "vision": ["command-a-vision-07-2025"],
+     "key_url": "https://dashboard.cohere.com/api-keys"},
 ]
+
+# Providers whose free tier has been retired or is one-time only — removed from existing configs on load.
+RETIRED_PROVIDERS = {"sambanova", "nvidia"}
 
 DEFAULTS = {
     "assistant_name": "ORION",
@@ -172,6 +177,7 @@ def _migrate(data):
     data.pop("mode", None)
     # make sure every default provider exists (new ones added in updates) and has new fields
     if isinstance(data.get("providers"), list):
+        data["providers"] = [p for p in data["providers"] if p.get("id") not in RETIRED_PROVIDERS]  # drop dead free tiers
         defaults = {p["id"]: p for p in DEFAULT_PROVIDERS}
         have = {p.get("id") for p in data["providers"]}
         for p in data["providers"]:

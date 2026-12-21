@@ -893,6 +893,7 @@ class Api:
                 "local_vision": c["local"].get("vision_model", ""),
                 "providers": [{"id": p["id"], "label": p["label"], "key": p.get("api_key", ""),
                                "keys": len([k for k in str(p.get("api_key", "") or "").replace(",", " ").split() if k]),
+                               "needs_account": "account" in p, "account": p.get("account", ""),
                                "key_url": p.get("key_url", "")} for p in c["providers"]],
                 "local_model": c["local"]["model"], "speak": c["voice"]["speak_replies"],
                 "engine": c["voice"]["engine"], "voice": c["voice"]["neural_voice"],
@@ -906,9 +907,12 @@ class Api:
         c["assistant_name"] = (s.get("name") or "ORION").strip()[:24]
         c["user_title"] = (s.get("title") or "sir").strip()[:24]
         keys = s.get("keys") or {}
+        accounts = s.get("accounts") or {}
         for p in c["providers"]:
             if p["id"] in keys:
                 p["api_key"] = (keys[p["id"]] or "").strip()
+            if "account" in p and p["id"] in accounts:
+                p["account"] = (accounts[p["id"]] or "").strip()
         if (s.get("local_model") or "").strip():
             c["local"]["model"] = s["local_model"].strip()
         c["local"]["vision_model"] = (s.get("local_vision") or "").strip()
