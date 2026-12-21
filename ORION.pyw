@@ -892,6 +892,7 @@ class Api:
                 "about": c.get("about_me", ""),
                 "local_vision": c["local"].get("vision_model", ""),
                 "providers": [{"id": p["id"], "label": p["label"], "key": p.get("api_key", ""),
+                               "keys": len([k for k in str(p.get("api_key", "") or "").replace(",", " ").split() if k]),
                                "key_url": p.get("key_url", "")} for p in c["providers"]],
                 "local_model": c["local"]["model"], "speak": c["voice"]["speak_replies"],
                 "engine": c["voice"]["engine"], "voice": c["voice"]["neural_voice"],

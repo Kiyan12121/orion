@@ -123,7 +123,13 @@ class Provider:
         self.id = spec.get("id", "local" if local else spec.get("label", "?").lower())
         self.label = spec.get("label", self.id)
         self.base_url = spec["base_url"].rstrip("/")
-        self.api_key = spec.get("api_key", "") if not local else "ollama"
+        # v8.5: several keys per provider (comma / space / newline separated) → rotate to multiply free allowance
+        if local:
+            self._keys = ["ollama"]
+        else:
+            self._keys = [k for k in str(spec.get("api_key", "") or "").replace(",", " ").split() if k] or [""]
+        self._ki = 0
+        self._dead_keys = set()                     # indexes of keys that 401/403'd
         self.keyless = spec.get("keyless", False)   # free providers that need no API key (e.g. OVHcloud anon tier)
         self.local = local
         if local:
@@ -143,6 +149,26 @@ class Provider:
         self.last_model = None
         self._ping = (0, False)
         self.auth_failed = False
+
+    # ------------------------------------------------------------------ keys
+    @property
+    def api_key(self):
+        return self._keys[self._ki] if self._keys else ""
+
+    @property
+    def key_count(self):
+        return 0 if (self.local or self.keyless) else len([k for k in self._keys if k])
+
+    def _rotate_key(self):
+        """Move to the next live key. Returns True if it landed on a different, usable key."""
+        if len(self._keys) <= 1:
+            return False
+        start = self._ki
+        for _ in range(len(self._keys)):
+            self._ki = (self._ki + 1) % len(self._keys)
+            if self._ki not in self._dead_keys:
+                return self._ki != start
+        return False
 
     # ------------------------------------------------------------------ status
     @property
@@ -225,50 +251,59 @@ class Provider:
             if tools:
                 body["tools"] = tools
                 body["tool_choice"] = "auto"
-            try:
-                r = requests.post(f"{self.base_url}/chat/completions", json=body,
-                                  headers=self._headers(), timeout=self.timeout, stream=bool(on_delta))
-            except requests.RequestException as e:
-                self._ping = (time.time(), False)
-                raise ProviderError(f"{self.label} unreachable ({type(e).__name__})")
-
-            self._note_limits(model, r.headers)
-            if r.status_code == 200:
+            live_keys = max(1, len(self._keys) - len(self._dead_keys))
+            tried = 0
+            while tried < live_keys:                # rotate through this provider's keys before giving up on the model
+                tried += 1
                 try:
-                    out = self._read_stream(r, on_delta, cancel) if on_delta else self._read_plain(r)
-                except Cancelled:
-                    r.close()
-                    raise
-                except (ValueError, KeyError, requests.RequestException) as e:
-                    last_err = f"{self.label}/{model}: bad response ({e})"
-                    continue
-                out["model"] = model
-                self.last_model = model
-                est = out.pop("_tokens", None) or (len(json.dumps(messages)) + len(json.dumps(tools or []))
-                                                   + len(out["content"])) // 4
-                record_usage(self.id, est)
-                return out
+                    r = requests.post(f"{self.base_url}/chat/completions", json=body,
+                                      headers=self._headers(), timeout=self.timeout, stream=bool(on_delta))
+                except requests.RequestException as e:
+                    self._ping = (time.time(), False)
+                    raise ProviderError(f"{self.label} unreachable ({type(e).__name__})")
 
-            text = r.text[:300] if not on_delta else r.content[:300].decode("utf-8", "ignore")
-            last_err = f"{self.label}: {_short_error(r.status_code, text, model)}"
-            if r.status_code in (401, 403):
-                self.auth_failed = True
-                raise AuthError(f"{self.label} rejected the API key (re-paste it in Settings)")
-            if r.status_code == 429:
-                self._cool(model, r.headers)
-                continue                       # every model has its own limit -> try the next one
-            if r.status_code == 404 and self.local and "not found" in text.lower():
-                alt = self._installed_local()           # use whatever Ollama model IS installed
-                if alt and alt not in self.fast:
-                    self.fast = self.smart = [alt] + self.fast
-                    return self.chat(messages, tools, tier, on_delta, cancel, models=[alt])
-            if r.status_code in (400, 404, 422):
-                low = text.lower()
-                if "model" in low and ("not found" in low or "decommission" in low
-                                       or "does not exist" in low or "not supported" in low):
-                    self.dead_models.add(model)
-                continue
-            # 5xx: try next model
+                self._note_limits(model, r.headers)
+                if r.status_code == 200:
+                    try:
+                        out = self._read_stream(r, on_delta, cancel) if on_delta else self._read_plain(r)
+                    except Cancelled:
+                        r.close()
+                        raise
+                    except (ValueError, KeyError, requests.RequestException) as e:
+                        last_err = f"{self.label}/{model}: bad response ({e})"
+                        break
+                    out["model"] = model
+                    self.last_model = model
+                    est = out.pop("_tokens", None) or (len(json.dumps(messages)) + len(json.dumps(tools or []))
+                                                       + len(out["content"])) // 4
+                    record_usage(self.id, est)
+                    return out
+
+                text = r.text[:300] if not on_delta else r.content[:300].decode("utf-8", "ignore")
+                last_err = f"{self.label}: {_short_error(r.status_code, text, model)}"
+                if r.status_code in (401, 403):
+                    self._dead_keys.add(self._ki)             # this key is bad; try another before failing
+                    if self._rotate_key():
+                        continue
+                    self.auth_failed = True
+                    raise AuthError(f"{self.label} rejected the API key (re-paste it in Settings)")
+                if r.status_code == 429:
+                    if tried < live_keys and self._rotate_key():
+                        continue                              # same model, a fresh key's quota
+                    self._cool(model, r.headers)              # every key spent on this model for now
+                    break
+                if r.status_code == 404 and self.local and "not found" in text.lower():
+                    alt = self._installed_local()             # use whatever Ollama model IS installed
+                    if alt and alt not in self.fast:
+                        self.fast = self.smart = [alt] + self.fast
+                        return self.chat(messages, tools, tier, on_delta, cancel, models=[alt])
+                if r.status_code in (400, 404, 422):
+                    low = text.lower()
+                    if "model" in low and ("not found" in low or "decommission" in low
+                                           or "does not exist" in low or "not supported" in low):
+                        self.dead_models.add(model)
+                    break
+                break                                         # 5xx: try next model
         raise ProviderError(last_err)
 
     def _installed_local(self):
