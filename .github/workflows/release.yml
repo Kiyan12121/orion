@@ -41,6 +41,8 @@ jobs:
 
       - name: Build Android app
         working-directory: mobile-app
+        env:
+          ORION_DEBUG_KEYSTORE_B64: ${{ secrets.ORION_DEBUG_KEYSTORE_B64 }}
         run: |
           mkdir -p www
           cp ../ui/mobile.html www/index.html
@@ -58,6 +60,15 @@ jobs:
           done
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml
           npx cap sync android
+          # v8.6.1: use a stable signing key (from the private repo secret) so the phone can update
+          # in place instead of needing an uninstall each time. Falls back to an ephemeral key if unset.
+          if [ -n "$ORION_DEBUG_KEYSTORE_B64" ]; then
+            mkdir -p "$HOME/.android"
+            echo "$ORION_DEBUG_KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+            echo "✓ Signing with the stable keystore — in-place updates enabled."
+          else
+            echo "! No ORION_DEBUG_KEYSTORE_B64 secret set — using an ephemeral key (reinstall needed on update)."
+          fi
           cd android
           chmod +x gradlew
           set -o pipefail

@@ -2010,7 +2010,7 @@ async function checkUpdate(manual){
     const tag=String(j.tag_name||""), v=tag.replace(/^v/,""); store.set("updChecked",String(Date.now()));
     let apk=""; try{ apk=(j.assets||[]).filter(a=>/\.apk$/i.test(a.name||"")).map(a=>a.browser_download_url)[0]||""; }catch(e){}
     if(v&&newer(v,running)){
-      UPD={v,apk}; $("#updT").textContent=`ORION v${v} is ready`; $("#updS").textContent="Tap to download, then open the file to install (uninstall the old ORION first)."; $("#updBar").hidden=false; $("#updGo").textContent="DOWNLOAD";
+      UPD={v,apk}; $("#updT").textContent=`ORION v${v} is ready`; $("#updS").textContent="Tap to download, then open it — it installs over the top, no uninstall needed."; $("#updBar").hidden=false; $("#updGo").textContent="DOWNLOAD";
       $("#appUpd").textContent=`v${v} available — tap to download.`; $("#appChk").textContent="DOWNLOAD";
     } else { $("#updBar").hidden=true; $("#appUpd").textContent=`Up to date (v${running}).`; $("#appChk").textContent="CHECK"; if(manual) toast("You're on the latest."); }
   }catch(e){ if(manual) toast("Couldn't check for updates — are you online?"); } }
