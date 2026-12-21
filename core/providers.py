@@ -318,8 +318,18 @@ class Provider:
         j = r.json()
         msg = j["choices"][0]["message"]
         u = j.get("usage") or {}
-        return {"content": msg.get("content") or "", "tool_calls": msg.get("tool_calls") or [],
-                "_tokens": u.get("total_tokens")}
+        cont = msg.get("content")
+        if cont is not None and not isinstance(cont, str):     # some providers return non-string content
+            cont = str(cont)
+        tcs = msg.get("tool_calls") or []
+        for tc in tcs:                                         # normalise args to a JSON string for the brain
+            fn = tc.get("function") or {}
+            a = fn.get("arguments")
+            if isinstance(a, dict):
+                fn["arguments"] = json.dumps(a)
+            elif a is not None and not isinstance(a, str):
+                fn["arguments"] = json.dumps(a)
+        return {"content": cont or "", "tool_calls": tcs, "_tokens": u.get("total_tokens")}
 
     @staticmethod
     def _read_stream(r, on_delta, cancel):
@@ -341,9 +351,11 @@ class Provider:
                 tokens = u.get("total_tokens")
             for ch in j.get("choices") or []:
                 d = ch.get("delta") or {}
-                if d.get("content"):
-                    content.append(d["content"])
-                    on_delta(d["content"])
+                cd = d.get("content")
+                if cd:
+                    cd = cd if isinstance(cd, str) else str(cd)   # some providers send non-string deltas
+                    content.append(cd)
+                    on_delta(cd)
                 for tc in d.get("tool_calls") or []:
                     i = tc.get("index", len(calls))
                     slot = calls.setdefault(i, {"id": "", "type": "function",
@@ -356,8 +368,8 @@ class Provider:
                     a = f.get("arguments")
                     if isinstance(a, dict):
                         slot["function"]["arguments"] = json.dumps(a)
-                    elif a:
-                        slot["function"]["arguments"] += a
+                    elif a is not None and a != "":
+                        slot["function"]["arguments"] += a if isinstance(a, str) else json.dumps(a)
         tool_calls = [calls[k] for k in sorted(calls)]
         for n, c in enumerate(tool_calls):
             c["id"] = c["id"] or f"call_{n}"
