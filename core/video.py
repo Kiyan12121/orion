@@ -393,8 +393,9 @@ def clip_hype(path, count=5, length=30, captions=True, hook="auto"):
             f"vertical, hooked and ready for TikTok:\n" + "\n".join(made) + note)
 
 
-def _render_moment(p, a, b, folder, i, vf, hook, want_hook, captions, hook_from=""):
-    """Cut [a,b] from p into a vertical, captioned, hooked clip. Returns a one-line summary."""
+def _render_moment(p, a, b, folder, i, vf, hook, want_hook, captions, hook_from="", handle=""):
+    """Cut [a,b] from p into a vertical, captioned, hooked clip. Returns a one-line summary.
+    handle: an on-screen tag (e.g. '@creator') kept top-left for the whole clip, as campaigns require."""
     out = os.path.join(folder, f"clip{i:02}.mp4")
     raw = os.path.join(folder, f"_raw{i}.mp4")
     cap_srt, transcript, captioned = "", hook_from, False
@@ -411,6 +412,8 @@ def _render_moment(p, a, b, folder, i, vf, hook, want_hook, captions, hook_from=
             except Exception:
                 pass
         srt = (_hook_line(hook, transcript) if want_hook else "") + cap_srt
+        if handle:                                   # persistent @handle top-left (campaign requirement)
+            srt += f"0\n00:00:00,000 --> {_ts(max(0.5, b - a))}\n{{\\an7}}{{\\fs9}}{handle}\n\n"
         if srt.strip():
             _burn(raw, srt, out, vf, size=16, mv=120, total=b - a)
             os.remove(raw)
@@ -459,10 +462,120 @@ def clip_talk(path, count=4, length=40, hook="auto"):
         titles.append(ttl)
         # hook: the user's text if they gave one, else this moment's own catchy title
         hk = hook if custom else (ttl or "auto")
-        made.append(_render_moment(p, a, b, folder, i, hk, want_hook, True, hook_from=ttl))
+        made.append(_render_moment(p, a, b, folder, i, vf, hk, want_hook, True, hook_from=ttl))
     lines = [f"{m}" + (f" \u2014 {t}" if t else "") for m, t in zip(made, titles)]
     return (f"Made {len(made)} clips from the talk in {folder}, {CTX.get('config', {}).get('user_title', 'sir')} "
             f"\u2014 picked by what's said, vertical, captioned and hooked:\n" + "\n".join(lines))
+
+
+def _vf_for(path, aspect):
+    if aspect == "9:16":
+        return _vf_vertical(path)
+    if aspect == "1:1":
+        return "crop='min(iw,ih)':'min(iw,ih)',scale=1080:1080"
+    if aspect == "16:9":
+        return "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080"
+    return "scale=iw:ih"                              # keep original
+
+
+def _parse_brief(requirements, dur):
+    """Turn a clipping campaign's plain-English rules into an edit spec (via the AI, with safe defaults)."""
+    spec = {"count": 1, "len_min": 10, "len_max": min(59, int(dur) or 59), "aspect": "9:16",
+            "captions": True, "hook": True, "handle": "", "pick": "hype",
+            "platform": "", "caption_text": "", "hashtags": "", "notes": ""}
+    brain = CTX.get("brain")
+    if brain and (requirements or "").strip():
+        try:
+            ans = brain.quick(
+                "You convert a short-form clipping campaign's rules into STRICT JSON for a video editor. Output ONLY JSON, no prose.",
+                f"Campaign requirements:\n{requirements[:4000]}\n\nThe source video is {int(dur)}s long. "
+                'Return JSON with keys: count (int, how many clips), len_min (int seconds), len_max (int seconds), '
+                'aspect ("9:16"|"16:9"|"1:1"|"keep"), captions (bool), hook (bool), '
+                'handle (text to keep on screen like "@name", else ""), pick ("hype"=loud/action moments, '
+                '"talk"=spoken moments, "whole"=trim the whole video), platform (string), '
+                'caption_text (a ready-to-paste post caption that follows the rules), hashtags (space-separated), '
+                'notes (any rule a simple editor can\'t auto-check, e.g. "no swearing", "tag the creator in the post"). '
+                "Follow the rules exactly; use sensible defaults where they're silent.",
+                set(), "smart")
+            m = re.search(r"\{.*\}", ans, re.S)
+            if m:
+                got = json.loads(m.group(0))
+                for k in spec:
+                    if k in got and got[k] not in (None, ""):
+                        spec[k] = got[k]
+        except Exception:
+            pass
+    spec["count"] = max(1, min(10, int(spec.get("count") or 1)))
+    spec["len_max"] = max(5, min(59, int(spec.get("len_max") or 59)))
+    spec["len_min"] = max(3, min(spec["len_max"], int(spec.get("len_min") or 10)))
+    if spec.get("aspect") not in ("9:16", "16:9", "1:1", "keep"):
+        spec["aspect"] = "9:16"
+    if spec.get("pick") not in ("hype", "talk", "whole"):
+        spec["pick"] = "hype"
+    spec["captions"] = bool(spec.get("captions", True))
+    spec["hook"] = bool(spec.get("hook", True))
+    return spec
+
+
+@tool("CLIP TO BRIEF: give a video plus a clipping campaign's requirements in plain English, and ORION reads the rules "
+      "then edits the clip(s) to match — length, vertical/format, captions, a scroll-stopping hook, the creator's "
+      "@handle on screen — and hands back a checklist of what it did and a ready-to-paste post caption. "
+      "Use for 'edit this video with these requirements…', 'clip this to the campaign rules'. Path can be 'latest'.",
+      {"path": ("string", "Video file path or 'latest'", True),
+       "requirements": ("string", "The campaign's rules/requirements, pasted in plain English", True)})
+def clip_brief(path, requirements):
+    p = _find_video(path)
+    dur = duration(p)
+    emit = CTX.get("emit", lambda *a, **k: None)
+    emit("status", text="Reading the campaign requirements\u2026")
+    spec = _parse_brief(requirements, dur)
+    length = spec["len_max"]
+    emit("status", text=f"Editing {spec['count']} clip(s) to the brief\u2026")
+    picks = []
+    if spec["pick"] == "talk":
+        try:
+            segs, _ = transcribe(p)
+            picks = [(float(x["start"]), min(float(x["end"]), float(x["start"]) + length))
+                     for x in _pick_moments(segs, spec["count"], length)]
+        except Exception:
+            picks = []
+    elif spec["pick"] == "whole":
+        seg = min(length, dur)
+        n = spec["count"]
+        if n == 1:
+            picks = [((dur - seg) / 2, (dur - seg) / 2 + seg)] if dur > seg else [(0, dur)]
+        else:
+            step = (dur - seg) / max(1, n - 1) if dur > seg else seg
+            picks = [(min(max(0, dur - seg), i * step), min(dur, i * step + seg)) for i in range(n)]
+    if not picks:
+        picks = _hype_moments(_loudness(p), spec["count"], length, dur) or [(0, min(length, dur))]
+    folder = os.path.splitext(p)[0] + "_brief"
+    os.makedirs(folder, exist_ok=True)
+    vf = _vf_for(p, spec["aspect"])
+    made = []
+    for i, (a, b) in enumerate(picks, 1):
+        if b - a > spec["len_max"]:
+            b = a + spec["len_max"]
+        made.append(_render_moment(p, a, b, folder, i, vf, "auto" if spec["hook"] else "",
+                                    spec["hook"], spec["captions"], handle=spec.get("handle", "")))
+    chk = [f"\u2705 {len(made)} clip(s), each \u2264{spec['len_max']}s"]
+    chk.append(f"\u2705 Format {spec['aspect']}" if spec["aspect"] != "keep" else "\u2022 Format: kept original")
+    chk.append("\u2705 Captions burned in" if spec["captions"] else "\u2022 Captions off (per brief)")
+    chk.append("\u2705 Hook in the first 2s" if spec["hook"] else "\u2022 Hook off (per brief)")
+    if spec.get("handle"):
+        chk.append(f"\u2705 On-screen handle {spec['handle']}")
+    if spec.get("platform"):
+        chk.append(f"\u2022 For: {spec['platform']}")
+    if spec.get("notes"):
+        chk.append(f"\u26a0\ufe0f By eye: {spec['notes']}")
+    post = ""
+    if spec.get("caption_text") or spec.get("hashtags"):
+        post = "\n\n\U0001f4dd Post caption:\n" + (spec.get("caption_text", "").strip()
+                                                   + (("\n" + spec["hashtags"].strip()) if spec.get("hashtags") else "")).strip()
+    title = CTX.get("config", {}).get("user_title", "sir")
+    return (f"Done, {title} \u2014 edited to the brief, saved in {folder}:\n" + "\n".join(made)
+            + "\n\nChecklist:\n" + "\n".join(chk) + post
+            + "\n\n\u26a0\ufe0f I can't verify music licensing or account-specific posting rules \u2014 give it a quick eyeball before you submit.")
 
 
 @tool("Write a YouTube title, description, tags and chapter timestamps for a video from what's said in it.",
