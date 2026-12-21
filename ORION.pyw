@@ -35,7 +35,7 @@ from core import money                                      # noqa: E402
 from core import holo                                       # noqa: E402,F401
 from core import plus                                       # noqa: E402
 from core import skillbook                                  # noqa: E402
-from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks  # noqa: E402,F401
+from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools  # noqa: E402,F401
 from core.autonomy import Autonomy                          # noqa: E402
 from core import gaming as gaming_mod                        # noqa: E402
 from core.routines import NightShift                        # noqa: E402
@@ -2713,11 +2713,104 @@ def _box_main():
         print("  NOTE: set an access PIN in Settings so the phone can connect.")
     print("  Close this window (or run STOP-BOX.bat) to switch the box off.")
     log.info("ORION headless box mode running on port %s", port)
+    if not _box_window(api, port):               # tiny status window; falls back to console if no display
+        try:
+            while True:
+                time.sleep(3600)
+        except KeyboardInterrupt:
+            print("ORION box stopping.")
+
+
+def _box_window(api, port):
+    """A tiny, light Tkinter status panel for the box — shows the connect PIN and lets you change it.
+    No browser engine, a few MB of RAM. Returns True if it ran, False if there's no display (console fallback)."""
     try:
-        while True:
-            time.sleep(3600)
-    except KeyboardInterrupt:
-        print("ORION box stopping.")
+        import tkinter as tk
+    except Exception:
+        return False
+    try:
+        from core.devices import local_ips
+    except Exception:
+        local_ips = lambda: {}
+    try:
+        root = tk.Tk()
+    except Exception:
+        return False
+    try:
+        BG, FG, AC, DIM = "#070e16", "#dff3ff", "#49d6ff", "#6b8299"
+        root.title("ORION Box")
+        root.configure(bg=BG)
+        root.geometry("460x360")
+        try:
+            root.minsize(420, 320)
+        except Exception:
+            pass
+
+        def rc():
+            return (api._cfg.get("remote", {}) or {})
+
+        tk.Label(root, text="◆ ORION  BOX", bg=BG, fg=AC, font=("Consolas", 20, "bold")).pack(pady=(18, 2))
+        status = tk.Label(root, text="", bg=BG, fg=DIM, font=("Consolas", 10))
+        status.pack()
+        nets = tk.Label(root, text="", bg=BG, fg=FG, font=("Consolas", 10), justify="left")
+        nets.pack(pady=(10, 4))
+
+        tk.Label(root, text="PHONE CONNECT PIN", bg=BG, fg=DIM, font=("Consolas", 9, "bold")).pack(pady=(14, 0))
+        pin_lbl = tk.Label(root, text="----", bg=BG, fg=AC, font=("Consolas", 30, "bold"))
+        pin_lbl.pack()
+
+        row = tk.Frame(root, bg=BG)
+        row.pack(pady=(6, 2))
+        ent = tk.Entry(row, width=10, justify="center", font=("Consolas", 14), bg="#0e1a26", fg=FG,
+                       insertbackground=FG, relief="flat")
+        ent.pack(side="left", padx=(0, 6), ipady=3)
+        msg = tk.Label(root, text="", bg=BG, fg=DIM, font=("Consolas", 9))
+
+        def set_pin():
+            import re as _re
+            c = _re.sub(r"\D", "", ent.get())
+            if 4 <= len(c) <= 8:
+                api._cfg.setdefault("remote", {})["pin"] = c
+                try:
+                    config_mod.save(api._cfg)
+                except Exception:
+                    pass
+                ent.delete(0, "end")
+                msg.config(text="PIN updated \u2713", fg=AC)
+            else:
+                msg.config(text="4\u20138 digits, please", fg="#ff7a8a")
+
+        tk.Button(row, text="SET PIN", command=set_pin, bg=AC, fg="#02101c", font=("Consolas", 10, "bold"),
+                  relief="flat", padx=10, pady=2, cursor="hand2").pack(side="left")
+        msg.pack()
+        tk.Button(root, text="Stop box", command=root.destroy, bg="#1a2733", fg=DIM, font=("Consolas", 9),
+                  relief="flat", padx=12, pady=4, cursor="hand2").pack(side="bottom", pady=14)
+
+        def refresh():
+            running = bool(getattr(getattr(api, "_remote", None), "server", None))
+            status.config(text=("\u25cf  Running on port %s \u2014 leave me on" % port) if running else "\u25cb  Server not reachable")
+            n = local_ips()
+            ts = (n.get("tailscale") or [None])[0]
+            lan = (n.get("lan") or [None])[0]
+            lines = []
+            if ts:
+                lines.append("Anywhere (Tailscale):  http://%s:%s" % (ts, port))
+            if lan:
+                lines.append("Home Wi-Fi:            http://%s:%s" % (lan, port))
+            nets.config(text="\n".join(lines) or "Connect Tailscale to reach this box from your phone.")
+            pin_lbl.config(text=rc().get("pin") or "set one \u2192")
+            root.after(4000, refresh)
+
+        refresh()
+        root.mainloop()
+        return True
+    except Exception as e:
+        log.warning("box window: %s", e)
+        try:
+            root.destroy()
+        except Exception:
+            pass
+        return False
 
 
 def main():

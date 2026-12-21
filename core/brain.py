@@ -75,6 +75,8 @@ GROUPS = {
                  r"clip(?:ping|s)?\b|clipper|whop|campaign|requirements?|per 1,?000|per 1k|pay per view|cut (?:a )?clip|hook|caption|went viral|views? (?:on|hit)|edit (?:this|my|the) (?:stream|clip|video)|with these (?:requirements|rules)|to the (?:brief|rules|requirements)|short-?form|podcast|interview|talk(?:ing)?|episode"),
     "mail": ({"mail_setup", "mail_accounts", "mail_unlink", "mail_unread", "mail_search", "mail_read", "mail_send", "mail_reply", "mail_brief"},
              r"e-?mail|inbox|gmail|outlook|unread|my mail|check (?:my )?mail|send (?:an? )?e-?mail|compose|reply|brief|catch me up|morning mail"),
+    "settings": ({"set_pin", "add_keys", "keys_status"},
+                 r"\bpin\b|connect code|access code|add (?:a |some |more |these )?key|api key|stack(?:ed)? keys?|more keys|keys? (?:status|left)|out of (?:api )?keys|running out of keys|paste (?:my |the )?keys?"),
     "playbooks": ({"playbook", "playbooks_list"},
                   r"playbook|flip finder|clip night|money check|revision set|content plan|run (?:my|the|a) \w+|game ?plan|workflow"),
     "brief": ({"morning_brief", "brief_schedule"},
