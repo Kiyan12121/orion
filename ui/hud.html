@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORION HUD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Orbitron:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* themes — mirror the main app so the HUD reacts to ORION's mood/theme */
+:root,body[data-theme=standby]{--a:#3fd8ff;--a2:#8af5ff;--ar:63,216,255;--think:#ffb347;--thinkr:255,179,71;--listen:#ff4f7b;--listenr:255,79,123;--tint:20,80,120}
+body[data-theme=serious]{--a:#ff3d4a;--a2:#ff9096;--ar:255,61,74;--think:#ff9a3c;--thinkr:255,154,60;--listen:#ffffff;--listenr:255,255,255;--tint:110,15,20}
+body[data-theme=stealth]{--a:#b9c4cc;--a2:#eef3f6;--ar:185,196,204;--think:#7fa7c4;--thinkr:127,167,196;--listen:#ffffff;--listenr:255,255,255;--tint:40,45,50}
+body[data-theme=executive]{--a:#e9b949;--a2:#ffe29a;--ar:233,185,73;--think:#ffffff;--thinkr:255,255,255;--listen:#ff6b6b;--listenr:255,107,107;--tint:90,65,15}
+body[data-theme=scholar]{--a:#b48cff;--a2:#dcc6ff;--ar:180,140,255;--think:#ffd36b;--thinkr:255,211,107;--listen:#ff6fb5;--listenr:255,111,181;--tint:60,30,110}
+body[data-theme=hacker]{--a:#2bff88;--a2:#a6ffcf;--ar:43,255,136;--think:#d4ff3b;--thinkr:212,255,59;--listen:#ff3bd4;--listenr:255,59,212;--tint:10,70,35}
+body{--bg:#02050a;--text:#d9f2ff;--dim:#6f93a8;--faint:#22384a;
+  --line:rgba(var(--ar),.14);--line2:rgba(var(--ar),.34);--glass:rgba(7,18,30,.55);
+  --ui:"Rajdhani","Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",Consolas,monospace;--disp:"Orbitron","Rajdhani",sans-serif;
+  --c:var(--a);--c2:var(--a2);--cr:var(--ar)}
+body.state-thinking{--c:var(--think);--c2:var(--think);--cr:var(--thinkr)}
+body.state-listening,body.state-speaking{--c:var(--listen);--c2:var(--listen);--cr:var(--listenr)}
+body[data-theme=stealth]{--text:#cfd8dd}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--ui);cursor:none;user-select:none;
+  -webkit-font-smoothing:antialiased}
+
+/* ambient layers */
+.backdrop{position:fixed;inset:0;z-index:0;pointer-events:none;transition:background 1.2s;
+  background:radial-gradient(ellipse 60% 65% at 50% 50%,rgba(var(--tint),.42),transparent 72%),
+    radial-gradient(ellipse 40% 30% at 85% 8%,rgba(var(--ar),.07),transparent 70%),
+    radial-gradient(ellipse 40% 36% at 12% 95%,rgba(var(--ar),.06),transparent 70%)}
+.grid{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:64px 64px;
+  mask-image:radial-gradient(ellipse 80% 78% at 50% 50%,#000 25%,transparent 88%)}
+.sweep{position:fixed;left:0;right:0;height:220px;z-index:1;pointer-events:none;top:-240px;
+  background:linear-gradient(180deg,transparent,rgba(var(--ar),.045) 70%,rgba(var(--ar),.11));animation:sweep 11s linear infinite}
+@keyframes sweep{to{transform:translateY(130vh)}}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:40;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.16),rgba(0,0,0,.16) 1px,transparent 2px,transparent 3px);opacity:.45;mix-blend-mode:multiply}
+.vig{position:fixed;inset:0;z-index:41;pointer-events:none;box-shadow:inset 0 0 220px 40px rgba(0,0,0,.75)}
+/* corner brackets */
+.fr{position:fixed;z-index:30;width:62px;height:62px;border:2px solid var(--line2);pointer-events:none}
+.fr.tl{top:26px;left:26px;border-right:0;border-bottom:0}
+.fr.tr{top:26px;right:26px;border-left:0;border-bottom:0}
+.fr.bl{bottom:26px;left:26px;border-right:0;border-top:0}
+.fr.br{bottom:26px;right:26px;border-left:0;border-top:0}
+
+.stage{position:fixed;inset:0;z-index:10;display:grid;grid-template-columns:27% 1fr 27%;grid-template-rows:84px 1fr 72px;
+  padding:40px 50px;gap:20px;align-items:stretch}
+
+/* header row */
+.top{grid-column:1/4;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:baseline;gap:16px}
+.brand h1{font:800 34px/1 var(--disp);letter-spacing:.42em;color:var(--c2);text-shadow:0 0 26px rgba(var(--cr),.6);transition:color .6s}
+.brand .sub{font:600 11px var(--mono);letter-spacing:.42em;color:var(--dim)}
+.online{display:flex;align-items:center;gap:10px;font:600 12px var(--mono);letter-spacing:.3em;color:var(--dim)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c);animation:bl 2.4s ease-in-out infinite}
+@keyframes bl{50%{opacity:.35}}
+
+/* left + right columns */
+.col{align-self:stretch;display:flex;flex-direction:column;gap:18px;min-height:0}
+.card{position:relative;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(8px);
+  padding:16px 18px;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(var(--c),transparent)}
+.ch{font:700 10.5px var(--ui);letter-spacing:.34em;color:var(--dim);margin-bottom:12px;display:flex;justify-content:space-between}
+.ch b{color:var(--c);font-family:var(--mono);font-weight:500;letter-spacing:.1em}
+
+/* status readouts */
+.stat{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid rgba(var(--ar),.08);font-size:15px}
+.stat:last-child{border-bottom:0}
+.stat .k{color:var(--dim);font:600 11px var(--ui);letter-spacing:.2em}
+.stat .v{color:var(--text);font:500 15px var(--mono)}
+.stat .v.hi{color:var(--c2)}
+#statusWord{font:800 23px var(--disp);letter-spacing:.14em;color:var(--c2);text-shadow:0 0 18px rgba(var(--cr),.5)}
+
+/* activity stream */
+.act{flex:1;min-height:0;display:flex;flex-direction:column}
+#feed{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column-reverse;gap:9px;mask-image:linear-gradient(0deg,#000 72%,transparent)}
+.row{display:flex;gap:11px;align-items:flex-start;animation:in .35s ease both}
+@keyframes in{from{opacity:0;transform:translateX(14px)}}
+.row .t{font:500 10.5px var(--mono);color:var(--faint);padding-top:2px;white-space:nowrap}
+.row .ico{width:7px;height:7px;border-radius:50%;margin-top:6px;flex:none;background:var(--c);box-shadow:0 0 8px var(--c)}
+.row.tool .ico{background:var(--think);box-shadow:0 0 8px var(--think)}
+.row.me .ico{background:var(--a);box-shadow:0 0 8px var(--a)}
+.row .tx{font-size:14.5px;line-height:1.3;color:var(--text)}
+.row .tx b{color:var(--c2);font-weight:600}
+.row.dim .tx{color:var(--dim)}
+
+/* centre reactor */
+.core{grid-column:2;grid-row:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px}
+.reactor{position:relative;width:min(42vh,420px);height:min(42vh,420px)}
+.reactor .ring{position:absolute;inset:0;border-radius:50%;border:1px solid var(--line);}
+.reactor svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.rot{transform-origin:50% 50%;animation:spin 26s linear infinite}
+.rot.rev{animation:spin 38s linear infinite reverse}
+.rot.fast{animation-duration:7s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.reactor .glow{position:absolute;inset:16%;border-radius:50%;
+  background:radial-gradient(circle,rgba(var(--cr),.42),rgba(var(--cr),.06) 62%,transparent 72%);
+  animation:breathe 4.6s ease-in-out infinite;transition:background .6s}
+.reactor .pupil{position:absolute;inset:34%;border-radius:50%;border:1px solid var(--line2);
+  background:radial-gradient(circle at 50% 42%,var(--c2),rgba(var(--cr),.25) 60%,transparent 72%);
+  box-shadow:0 0 50px rgba(var(--cr),.7),inset 0 0 40px rgba(var(--cr),.5);animation:breathe 4.6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.045);opacity:.82}}
+body.state-thinking .glow,body.state-thinking .pupil{animation-duration:1.5s}
+body.state-speaking .glow,body.state-speaking .pupil,body.state-listening .glow,body.state-listening .pupil{animation-duration:.85s}
+.reactor .tick{stroke:rgba(var(--cr),.55);stroke-width:2}
+.reactor .arc{fill:none;stroke:var(--c);stroke-width:2.5;filter:drop-shadow(0 0 6px rgba(var(--cr),.8))}
+.reactor .arc.d{stroke:rgba(var(--cr),.22);stroke-width:1.5}
+
+/* clock */
+.clock{text-align:center}
+.clock .time{font:700 clamp(54px,7vw,92px)/.9 var(--disp);letter-spacing:.06em;color:var(--text);
+  text-shadow:0 0 30px rgba(var(--cr),.4)}
+.clock .time .s{color:var(--c);font-size:.46em;vertical-align:top;margin-left:.1em}
+.clock .date{margin-top:10px;font:600 15px var(--mono);letter-spacing:.3em;color:var(--dim);text-transform:uppercase}
+.greet{margin-top:4px;font:600 18px var(--ui);letter-spacing:.16em;color:var(--c2)}
+
+/* bottom bar */
+.bottom{grid-column:1/4;grid-row:3;display:flex;align-items:center;gap:22px;border-top:1px solid var(--line);padding-top:16px}
+#speak{flex:1;min-width:0;font:500 16px var(--ui);letter-spacing:.02em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#speak .cur{color:var(--c)}
+#speak b{color:var(--c);font:600 12px var(--mono);letter-spacing:.22em;margin-right:12px}
+.caret{display:inline-block;width:9px;height:17px;background:var(--c);margin-left:3px;vertical-align:-2px;box-shadow:0 0 10px var(--c);animation:bl .9s step-end infinite}
+.tags{display:flex;gap:9px;flex:none}
+.tag{font:600 10px var(--mono);letter-spacing:.2em;color:var(--dim);border:1px solid var(--line);padding:5px 10px}
+.tag b{color:var(--c2);font-weight:500}
+
+@media(prefers-reduced-motion:reduce){*{animation-duration:.001s!important}}
+</style>
+</head>
+<body data-theme="standby" class="state-idle">
+<div class="backdrop"></div><div class="grid"></div><div class="sweep"></div><div class="vig"></div>
+<div class="fr tl"></div><div class="fr tr"></div><div class="fr bl"></div><div class="fr br"></div>
+
+<div class="stage">
+  <div class="top">
+    <div class="brand"><h1 id="name">ORION</h1><span class="sub" id="ver">MK VIII · SECOND SCREEN</span></div>
+    <div class="online"><span class="dot"></span><span id="onlineTxt">SYSTEMS ONLINE</span></div>
+  </div>
+
+  <!-- LEFT -->
+  <div class="col">
+    <div class="card">
+      <div class="ch">STATUS <b id="statTier">STANDBY</b></div>
+      <div style="margin:4px 0 14px"><span id="statusWord">IDLE</span></div>
+      <div class="stat"><span class="k">UPTIME</span><span class="v" id="uptime">00:00:00</span></div>
+      <div class="stat"><span class="k">BRAIN</span><span class="v hi" id="brainv">cloud pool</span></div>
+      <div class="stat"><span class="k">THEME</span><span class="v" id="themev">standby</span></div>
+    </div>
+    <div class="card" style="flex:1;min-height:0">
+      <div class="ch">MISSION <b id="missv">—</b></div>
+      <div id="miss" style="font-size:14px;color:var(--dim);line-height:1.5">No active mission. Standing by.</div>
+    </div>
+  </div>
+
+  <!-- CENTRE -->
+  <div class="core">
+    <div class="reactor">
+      <div class="ring"></div>
+      <svg viewBox="0 0 400 400" class="rot">
+        <g id="ticks"></g>
+      </svg>
+      <svg viewBox="0 0 400 400" class="rot rev">
+        <circle class="arc d" cx="200" cy="200" r="150"/>
+        <path class="arc" d="M200 50 A150 150 0 0 1 350 200"/>
+        <path class="arc" d="M200 350 A150 150 0 0 1 50 200"/>
+      </svg>
+      <svg viewBox="0 0 400 400" class="rot fast">
+        <circle class="arc d" cx="200" cy="200" r="118"/>
+        <path class="arc" d="M82 200 A118 118 0 0 1 150 97" stroke-width="3"/>
+        <path class="arc" d="M318 200 A118 118 0 0 1 250 303" stroke-width="3"/>
+      </svg>
+      <div class="glow"></div><div class="pupil"></div>
+    </div>
+    <div class="clock">
+      <div class="time"><span id="hm">00:00</span><span class="s" id="ss">00</span></div>
+      <div class="date" id="date">—</div>
+      <div class="greet" id="greet">Standing by.</div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="col">
+    <div class="card act" style="flex:1">
+      <div class="ch">ACTIVITY <b id="actCount">LIVE</b></div>
+      <div id="feed"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM -->
+  <div class="bottom">
+    <div id="speak"><b>AWAITING</b><span class="cur">Standing by, sir.</span></div>
+    <div class="tags">
+      <div class="tag">MODEL <b id="model">—</b></div>
+      <div class="tag">KEYS <b id="keys">—</b></div>
+      <div class="tag" id="netTag">NET <b id="net">OK</b></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- ticks around the reactor ----
+(function(){var g=document.getElementById('ticks'),h='';for(var i=0;i<60;i++){var a=i*6*Math.PI/180,
+  r1=i%5?176:168,r2=190,x1=200+r1*Math.cos(a),y1=200+r1*Math.sin(a),x2=200+r2*Math.cos(a),y2=200+r2*Math.sin(a);
+  h+='<line class="tick" x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" opacity="'+(i%5?.4:.9)+'"/>';}
+  g.innerHTML=h;})();
+
+var $=function(id){return document.getElementById(id)};
+var T0=Date.now(), title='sir';
+
+function pad(n){return(n<10?'0':'')+n}
+function tick(){
+  var d=new Date();
+  $('hm').textContent=pad(d.getHours())+':'+pad(d.getMinutes());
+  $('ss').textContent=pad(d.getSeconds());
+  $('date').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  var u=Math.floor((Date.now()-T0)/1000);
+  $('uptime').textContent=pad(u/3600|0)+':'+pad((u/60|0)%60)+':'+pad(u%60);
+}
+setInterval(tick,1000);tick();
+
+function greeting(){var h=new Date().getHours();return h<5?'Burning the midnight oil':h<12?'Good morning':h<18?'Good afternoon':'Good evening';}
+$('greet').textContent=greeting()+', '+title+'.';
+
+// ---- activity feed ----
+var feed=$('feed'),MAX=9;
+function stamp(){var d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());}
+function push(kind,html,dim){
+  var r=document.createElement('div');r.className='row '+(kind||'')+(dim?' dim':'');
+  r.innerHTML='<span class="t">'+stamp()+'</span><span class="ico"></span><span class="tx">'+html+'</span>';
+  feed.appendChild(r);
+  while(feed.children.length>MAX)feed.removeChild(feed.firstChild);
+}
+function esc(s){return(s||'').replace(/[<>&]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;'}[c]})}
+
+var STATES={idle:'IDLE',thinking:'THINKING',listening:'LISTENING',speaking:'SPEAKING'};
+function setState(s){
+  s=STATES[s]?s:'idle';
+  document.body.className='state-'+s;
+  $('statusWord').textContent=STATES[s];
+  $('statTier').textContent=s==='idle'?'STANDBY':s.toUpperCase();
+}
+
+// pretty tool names
+function toolName(n){return (n||'').replace(/_/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase()})}
+
+var running={};
+function event(e){
+  if(!e||!e.kind)return;
+  var k=e.kind;
+  if(k==='state'){ setState(e.state); if(e.state==='idle'){$('speak').innerHTML='<b>AWAITING</b><span class="cur">Standing by, '+esc(title)+'.</span>';} return; }
+  if(k==='theme'){ if(e.name){document.body.setAttribute('data-theme',e.name);$('themev').textContent=e.name;} return; }
+  if(k==='tool'){
+    var nm=toolName(e.name);
+    if(e.status==='running'){ running[e.name]=1; push('tool','Running <b>'+esc(nm)+'</b>…'); }
+    else if(e.status==='done'||e.status==='ok'){ if(!running[e.name])push('tool',esc(nm)+' complete'); running[e.name]=0; }
+    return;
+  }
+  if(k==='speaking'){ setState('speaking'); if(e.text){$('speak').innerHTML='<b>SPEAKING</b><span class="cur">'+esc(e.text)+'</span><span class="caret"></span>';} return; }
+  if(k==='message'||k==='reply'){
+    if(e.role==='user'||e.from==='user'){ push('me','<b>You</b> — '+esc(e.text||'')); }
+    else { if(e.text){$('speak').innerHTML='<b>ORION</b><span class="cur">'+esc(e.text)+'</span>';push('',esc((e.text||'').slice(0,120)));}
+      if(e.model)$('model').textContent=e.model; if(e.tier)$('statTier').textContent=e.tier.toUpperCase(); }
+    return;
+  }
+  if(k==='toast'){ if(e.text)push('',esc(e.text),true); return; }
+  if(k==='mission'){
+    $('missv').textContent=(e.done?e.done.filter(Boolean).length:0)+'/'+((e.steps||[]).length);
+    $('miss').innerHTML=(e.title?'<b style="color:var(--c2)">'+esc(e.title)+'</b><br>':'')+
+      (e.steps||[]).map(function(s,i){var ok=e.done&&e.done[i];return (ok?'✓ ':'· ')+esc(s)}).join('<br>');
+    return;
+  }
+  if(k==='live'){ if(e.title)push('',esc(e.title),true); return; }
+  if(k==='net'){ $('net').textContent=e.ok===false?'DOWN':'OK'; return; }
+}
+window.ui={event:event};
+
+// ---- boot: pull initial state from ORION; fall back to a live demo if opened standalone ----
+function applyBoot(b){
+  if(!b)return; try{ if(typeof b==='string')b=JSON.parse(b); }catch(_){return;}
+  if(b.name){$('name').textContent=b.name;}
+  if(b.title){title=b.title;$('greet').textContent=greeting()+', '+title+'.';}
+  if(b.version){$('ver').textContent=b.version;}
+  if(b.theme){document.body.setAttribute('data-theme',b.theme);$('themev').textContent=b.theme;}
+  if(b.brain){$('brainv').textContent=b.brain;}
+  if(b.model){$('model').textContent=b.model;}
+  if(typeof b.keys!=='undefined'){$('keys').textContent=b.keys;}
+  if(b.started){T0=b.started*1000;}
+  if(b.feed&&b.feed.length){b.feed.forEach(function(f){event(f)});}
+  if(b.online===false){$('onlineTxt').textContent='OFFLINE';}
+}
+function boot(){
+  try{
+    if(window.pywebview&&pywebview.api&&pywebview.api.hud_boot){
+      pywebview.api.hud_boot().then(applyBoot).catch(function(){});
+      return true;
+    }
+  }catch(_){}
+  return false;
+}
+if(!boot()){
+  // not inside ORION (preview) — show it alive so the look can be judged
+  window.addEventListener('pywebviewready',boot);
+  $('model').textContent='gpt-oss-120b';$('keys').textContent='7';
+  var demo=[['state',{state:'thinking'}],['tool',{name:'web_search',status:'running'}],
+    ['tool',{name:'web_search',status:'done'}],['tool',{name:'clip_brief',status:'running'}],
+    ['speaking',{text:'Cutting your clip to the brief now, sir — 9:16, hook on the cold open.'}],
+    ['message',{text:'Done. Two clips rendered and the caption drafted.',model:'gpt-oss-120b',tier:'smart'}],
+    ['state',{state:'idle'}]];
+  var i=0;(function step(){if(i<demo.length){event({kind:demo[i][0],...demo[i][1]});i++;setTimeout(step,1400);}})();
+  event({kind:'mission',title:'Clip to brief — TLRP',steps:['Read requirements','Find the moment','Render 9:16','Draft caption'],done:[1,1,1,0]});
+}
+</script>
+</body>
+</html>

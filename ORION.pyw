@@ -35,7 +35,7 @@ from core import money                                      # noqa: E402
 from core import holo                                       # noqa: E402,F401
 from core import plus                                       # noqa: E402
 from core import skillbook                                  # noqa: E402
-from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools  # noqa: E402,F401
+from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud  # noqa: E402,F401
 from core.autonomy import Autonomy                          # noqa: E402
 from core import gaming as gaming_mod                        # noqa: E402
 from core.routines import NightShift                        # noqa: E402
@@ -83,6 +83,10 @@ class Api:
         self._busy = threading.Lock()
         self._cancel = threading.Event()
         self._pending = {}
+        self._started = time.time()
+        self._hud = None             # second-screen HUD window (v8.8)
+        self._hud_log = []           # recent activity, backfilled into the HUD when it opens
+        self._last_model = ""
         tools.CTX.update(memory=self._memory, config=self._cfg, notify=self._notify,
                          set_theme=self._set_theme, cancel=self._cancel,
                          emit=self._emit)
@@ -106,6 +110,7 @@ class Api:
             pass
         tools.CTX["brain"] = self._brain
         tools.CTX["lite"] = self.lite_profile
+        tools.CTX["hud"] = self.hud_toggle          # v8.8: second-screen HUD open/close/move
         try:   # instant "clip that" hotkey, works inside games
             import keyboard
             keyboard.add_hotkey(self._cfg.setdefault("gaming", {}).get("clip_hotkey", "ctrl+alt+c"),
@@ -300,6 +305,20 @@ class Api:
                 bar.evaluate_js(f"window.ui && window.ui.event({json.dumps({'kind': kind, **data})})")
             except Exception:
                 self._bar = None
+        # v8.8: mirror live activity to the second-screen HUD, and keep a short log to backfill it on open
+        if kind == "message" and data.get("model"):
+            self._last_model = data.get("model")
+        if kind in ("tool", "message", "toast", "mission", "live"):
+            try:
+                self._hud_log = (self._hud_log + [{"kind": kind, **data}])[-12:]
+            except Exception:
+                pass
+        hudw = getattr(self, "_hud", None)
+        if hudw and kind in ("state", "speaking", "tool", "delta", "message", "toast", "theme", "mission", "live"):
+            try:
+                hudw.evaluate_js(f"window.ui && window.ui.event({json.dumps({'kind': kind, **data})})")
+            except Exception:
+                self._hud = None
         if not self._window:
             return
         try:
@@ -1991,6 +2010,88 @@ class Api:
             self._window.toggle_fullscreen()
         return True
 
+    # ---------------------------------------------------------------- 8.8 second-screen HUD
+    def hud_toggle(self, on=None, monitor=None):
+        """Open / close / move the ambient HUD on a second monitor. Returns {open, msg}."""
+        import webview
+        title = self._cfg.get("user_title", "sir")
+        have = bool(getattr(self, "_hud", None))
+        want = (not have) if on is None else bool(on)
+        if not want:                                   # close
+            if have:
+                try:
+                    self._hud.destroy()
+                except Exception:
+                    pass
+            self._hud = None
+            self._cfg.setdefault("hud", {})["enabled"] = False
+            try:
+                config_mod.save(self._cfg)
+            except Exception:
+                pass
+            return {"open": False, "msg": f"Taken the HUD off your second monitor, {title}."}
+        if have:
+            return {"open": True, "msg": "The HUD's already up on your second monitor."}
+        try:
+            screens = list(webview.screens)
+        except Exception:
+            screens = []
+        want_mon = monitor if monitor is not None else self._cfg.get("hud", {}).get("monitor", "auto")
+        explicit = isinstance(want_mon, int) or (isinstance(want_mon, str) and str(want_mon).isdigit())
+        idx = target = None
+        if len(screens) >= 2:
+            idx = min(max(int(want_mon) - 1, 0), len(screens) - 1) if explicit else len(screens) - 1
+            target = screens[idx]
+        elif len(screens) == 1 and not explicit:
+            return {"open": False,
+                    "msg": f"I can only see one monitor, {title} — plug the second screen in and ask me again."}
+        hud_url = os.path.join(os.path.dirname(UI_PATH), "hud.html")
+        kw = dict(js_api=self, fullscreen=True, background_color="#02050a", text_select=False)
+        try:
+            if target is not None:
+                self._hud = webview.create_window("ORION HUD", url=hud_url, screen=target, **kw)
+            else:
+                self._hud = webview.create_window("ORION HUD", url=hud_url, **kw)
+        except TypeError:                              # older pywebview has no screen= kwarg — position by coords
+            x = int(getattr(target, "x", 0) or 0)
+            y = int(getattr(target, "y", 0) or 0)
+            w = int(getattr(target, "width", 1920) or 1920)
+            h = int(getattr(target, "height", 1080) or 1080)
+            kw.pop("fullscreen", None)
+            self._hud = webview.create_window("ORION HUD", url=hud_url, x=x, y=y, width=w, height=h,
+                                              frameless=True, **kw)
+        except Exception as e:                         # noqa: BLE001
+            self._hud = None
+            return {"open": False, "msg": f"Couldn't open the HUD window: {e}"}
+        self._cfg.setdefault("hud", {})["enabled"] = True
+        try:
+            config_mod.save(self._cfg)
+        except Exception:
+            pass
+        where = f" (display {idx + 1})" if idx is not None else ""
+        return {"open": True, "msg": f"Done — I've put the HUD on your second monitor{where}, {title}."}
+
+    def hud_boot(self):
+        """Initial snapshot the HUD page pulls when it opens."""
+        c = self._cfg
+        keys = 0
+        for p in (c.get("providers") or []):
+            keys += len([k for k in re.split(r"[,\s]+", str(p.get("api_key", "") or "")) if k])
+        brainmode = {"auto": "cloud pool", "cloud": "cloud", "local": "local"}.get(c.get("brain", "auto"),
+                                                                                    c.get("brain", "auto"))
+        return {
+            "name": c.get("assistant_name", "ORION"),
+            "title": c.get("user_title", "sir"),
+            "version": f"MK VIII · {config_mod.VERSION}",
+            "theme": c.get("theme", "standby"),
+            "brain": brainmode,
+            "model": getattr(self, "_last_model", "") or "",
+            "keys": keys,
+            "started": int(getattr(self, "_started", time.time())),
+            "online": True,
+            "feed": list(getattr(self, "_hud_log", []))[-8:],
+        }
+
     def minimize(self):
         if self._window:
             self._window.minimize()
@@ -2851,6 +2952,9 @@ def main():
         window.events.closing += api._on_closing
     except Exception:
         pass
+    _h = api._cfg.get("hud", {})
+    if _h.get("enabled") and _h.get("auto_open"):      # v8.8: reopen the HUD on the second screen at launch
+        threading.Timer(2.5, lambda: api.hud_toggle(True)).start()
     log.info("starting UI")
     webview.start(debug=False)
 
