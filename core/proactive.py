@@ -213,10 +213,27 @@ class Proactive:
         if delta < 0 or delta > 3 * 3600:       # only within 3h after the set time (no late-night catch-up)
             return
         self.brief_pushed = today
+        plan_line = ""
+        if b.get("auto_plan", True):               # v8.17: ORION plans (and optionally books) the day each morning
+            try:
+                from . import strategist
+                if b.get("auto_book", True):
+                    strategist.book_my_day("today")
+                else:
+                    strategist.plan_day("today")
+                st = strategist.latest() or {}
+                if st.get("headline"):
+                    plan_line = f"\n\n📋 Today's plan: {st['headline']}."
+                    if st.get("focus"):
+                        plan_line += f" Focus: {st['focus']}."
+                    if b.get("auto_book", True):
+                        plan_line += " I've booked it into your calendar and put it on your HUD."
+            except Exception:
+                pass
         try:
             items, text = build_brief(self.cfg, with_email=True)
-            if items:
-                self.notify(text, important=True)
+            if items or plan_line:
+                self.notify((text or "") + plan_line, important=True)
         except Exception:
             pass
 

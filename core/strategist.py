@@ -162,6 +162,31 @@ def decide_now():
     return "\n".join(out)
 
 
+@tool("Turn ORION's automatic morning day-planning on or off. When on, ORION plans (and books) your day each "
+      "morning and shows it in your brief + on the HUD. Use for 'plan my mornings automatically', "
+      "'auto-plan my day', 'stop planning my mornings', 'don't auto-book my day'.",
+      {"on": ("boolean", "true to enable, false to disable", True),
+       "book": ("boolean", "also book it into the calendar (default true)", False)})
+def auto_plan_set(on, book=True):
+    cfg = CTX.get("config")
+    if not cfg:
+        return "I can't reach your settings right now, sir."
+    b = cfg.setdefault("brief", {})
+    b["auto_plan"] = bool(on)
+    b["auto_book"] = bool(book)
+    save = CTX.get("save_config")
+    if save:
+        try:
+            save()
+        except Exception:
+            pass
+    if on:
+        return ("Right, sir — every morning I'll plan your day"
+                + (" and book it straight into your calendar." if book else " and show it (without booking it).")
+                + " It'll be in your brief and up on the HUD.")
+    return "Done — I'll stop auto-planning your mornings, sir. Just say 'plan my day' whenever you want it."
+
+
 @tool("ORION invents fresh business / money ideas for Kiyan on its own — new, realistic, low-cost ideas he could "
       "start this week, each with why it fits and a first step. Use for 'new business idea', 'money ideas', "
       "'give me a side hustle', 'think of a new idea', 'ways to make money'.",
