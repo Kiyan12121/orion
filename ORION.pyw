@@ -923,6 +923,12 @@ class Api:
                 "auto_mode": c.get("auto_mode", True), "per_mode": c["voice"].get("per_mode", True),
                 "custom_modes": c.get("custom_modes", {}),
                 "hud": c.get("hud", {"enabled": False, "monitor": "auto", "auto_open": False, "main_monitor": 1}),
+                "automation": {"auto_plan": c.get("brief", {}).get("auto_plan", True),
+                               "auto_book": c.get("brief", {}).get("auto_book", True),
+                               "checkin": c.get("checkin", {}).get("enabled", True),
+                               "clipfactory": c.get("clipfactory", {}).get("enabled", False),
+                               "backup": c.get("backup", {}).get("enabled", True),
+                               "auto_restart": c.get("watchdog", {}).get("auto_restart", True)},
                 "monitors": self.list_monitors()}
 
     def save_settings(self, s):
@@ -974,7 +980,28 @@ class Api:
                     self._move_main_to(hc["main_monitor"])
                 except Exception:
                     pass
+        a = s.get("automation")
+        if isinstance(a, dict):                          # v8.24: automation & safety toggles
+            if "auto_plan" in a:
+                c.setdefault("brief", {})["auto_plan"] = bool(a["auto_plan"])
+            if "auto_book" in a:
+                c.setdefault("brief", {})["auto_book"] = bool(a["auto_book"])
+            if "checkin" in a:
+                c.setdefault("checkin", {})["enabled"] = bool(a["checkin"])
+            if "clipfactory" in a:
+                c.setdefault("clipfactory", {})["enabled"] = bool(a["clipfactory"])
+            if "backup" in a:
+                c.setdefault("backup", {})["enabled"] = bool(a["backup"])
+            if "auto_restart" in a:
+                c.setdefault("watchdog", {})["auto_restart"] = bool(a["auto_restart"])
         config_mod.save(c)
+        try:                                             # apply start/stop for the background workers right away
+            if c.get("clipfactory", {}).get("enabled"):
+                clipfactory.start()
+            if c.get("backup", {}).get("enabled"):
+                backup.start_if_enabled()
+        except Exception:
+            pass
         self._brain.reload_providers()
         return self.init()
 

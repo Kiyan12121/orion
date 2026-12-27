@@ -1940,6 +1940,14 @@ body.embed .shell::before,body.embed .shell::after{display:none}
   <label class="tog"><input type="checkbox" id="sHud"> Show the ambient HUD on my second monitor</label>
   <label class="tog"><input type="checkbox" id="sHudAuto"> Open it automatically when ORION starts</label>
   <button class="btn small" id="sHudTest" style="margin-top:6px">⬛ PUT HUD ON SECOND SCREEN NOW</button>
+  <h3>AUTOMATION &amp; SAFETY</h3>
+  <p class="sub2" style="margin:0 0 8px">What ORION does on its own. You can also change any of these just by asking.</p>
+  <label class="tog"><input type="checkbox" id="aPlan"> Plan my day automatically each morning</label>
+  <label class="tog"><input type="checkbox" id="aBook"> …and book the plan into my calendar</label>
+  <label class="tog"><input type="checkbox" id="aCheckin"> Ask what I'm up to in free time (and log it)</label>
+  <label class="tog"><input type="checkbox" id="aClip"> AFK Clip Factory — auto-cut clips from dropped recordings</label>
+  <label class="tog"><input type="checkbox" id="aBackup"> Back up my data daily (kept on this PC only)</label>
+  <label class="tog"><input type="checkbox" id="aRestart"> Auto-restart if ORION ever crashes</label>
   <h3>MAKE YOUR OWN MODE</h3>
   <div class="two"><div class="field"><label>NAME</label><input type="text" id="cmName" placeholder="e.g. Content Creator"></div><div class="field"><label>COLOUR</label><input type="color" id="cmCol" value="#ff8bd1" style="height:38px;padding:2px"></div></div>
   <div class="field"><label>PERSONALITY &amp; JOB</label><input type="text" id="cmPersona" placeholder="e.g. A hype YouTube strategist: scripts, titles, thumbnails, posting plans"></div>
@@ -2186,7 +2194,9 @@ $("#nSet").onclick=async()=>{ const s=await api.get_settings(); try{ const vx=aw
     <input type="password" data-pid="${esc(p.id)}" value="${esc(p.key)}" placeholder="${p.id==="groq"?"gsk_…  (voice + captions) — add more, comma-separated":p.id==="gemini"?"best free vision brain":p.id==="cloudflare"?"paste your Workers AI token here":"optional — paste 1+ keys, comma-separated"}">${p.needs_account?`<input data-aid="${esc(p.id)}" value="${esc(p.account||"")}" placeholder="Account ID (the long code — not secret)" style="margin-top:6px">`:""}</div>`).join("");
   $("#sVoice").innerHTML=s.voices.map(([id,l])=>`<option value="${id}" ${id===s.voice?"selected":""}>${esc(l)}</option>`).join("");
   $("#sEngine").value=s.engine; $("#sSpeak").checked=s.speak; $("#sSafe").checked=s.safe_mode; $("#sFs").checked=s.fullscreen; $("#sBoot").checked=s.skip_boot; $("#sVis").value=s.visuals;
-  paintMonitors(s.monitors||[], s.hud||{}); $("#vSet").classList.add("show"); };
+  paintMonitors(s.monitors||[], s.hud||{});
+  (function(a){a=s.automation||{};$("#aPlan").checked=a.auto_plan!==false;$("#aBook").checked=a.auto_book!==false;$("#aCheckin").checked=a.checkin!==false;$("#aClip").checked=!!a.clipfactory;$("#aBackup").checked=a.backup!==false;$("#aRestart").checked=a.auto_restart!==false;})();
+  $("#vSet").classList.add("show"); };
 function paintMonitors(mons,hud){
   $("#sMonitors").innerHTML = mons.length
     ? mons.map(m=>`<div style="padding:2px 0">• <b>Display ${m.n}</b> — ${m.w}×${m.h}${m.primary?' <i>(Windows primary)</i>':''}${m.main?' · <b style="color:var(--c)">your main</b>':''}</div>`).join("")
@@ -2210,7 +2220,8 @@ $("#sSave").onclick=async()=>{ const keys={}, accounts={}; $$("#sKeys input").fo
   api.voice_settings({patience:$("#sPatience").value,conversation:$("#sConvo").checked,barge_in:$("#sBarge").checked,duck:$("#sDuck").checked,mic_sensitivity:+$("#sSens").value});
   const r=await api.save_settings({name:$("#sName").value,title:$("#sTitle").value,owner:$("#sOwner").value,about:$("#sAbout").value,keys,accounts,local_model:$("#sLocal").value,local_vision:$("#sLocalV").value,voice:$("#sVoice").value,engine:$("#sEngine").value,
     speak:(api.voice_extras&&api.voice_extras({acks:$("#sAcks").checked,greetings:$("#sGreet").checked}),$("#sSpeak").checked),safe_mode:$("#sSafe").checked,auto_mode:(saveUi({skin:$("#sSkin").value,text:$("#sText").value,simple:$("#sSimple").checked,proactive:$("#sPro").checked}),api.suitup_apps&&api.suitup_apps($("#sSuit").value.split(",")),api.saver_set&&api.saver_set({enabled:$("#sSaver").checked,idle_minutes:+$("#sSaverMin").value||0,break_minutes:+$("#sBreakMin").value||0,break_voice:$("#sBreakVoice").checked}),$("#sAutoMode").checked),per_mode:$("#sModeVoice").checked,fullscreen:$("#sFs").checked,skip_boot:$("#sBoot").checked,visuals:$("#sVis").value,
-    hud:{enabled:$("#sHud").checked,auto_open:$("#sHudAuto").checked,monitor:$("#sHudMon").value,main_monitor:+$("#sMainMon").value}});
+    hud:{enabled:$("#sHud").checked,auto_open:$("#sHudAuto").checked,monitor:$("#sHudMon").value,main_monitor:+$("#sMainMon").value},
+    automation:{auto_plan:$("#aPlan").checked,auto_book:$("#aBook").checked,checkin:$("#aCheckin").checked,clipfactory:$("#aClip").checked,backup:$("#aBackup").checked,auto_restart:$("#aRestart").checked}});
   applyCfg(r); $("#vSet").classList.remove("show"); toast("Configuration saved."); paintLinks(await api.status()); pollMeters(); };
 $("#mClose").onclick=()=>$("#vMem").classList.remove("show");
 $("#clearChat").onclick=async()=>{ await api.clear_chat(); $("#log").innerHTML=""; $("#vMem").classList.remove("show"); toast("Chat history cleared."); };
@@ -3823,7 +3834,7 @@ setTimeout(()=>{ if(api||window.pywebview||(EMBED&&!window.parent.OS_PREVIEW)) r
     browser_click_at:async()=>{ await wait(500); return {img:window.__PIMG||"",url:"https://www.bbc.co.uk/weather",title:"BBC Weather - Desford"}; },
     browser_scroll:async()=>{ await wait(300); return {img:window.__PIMG||""}; },browser_go:async u=>{ await wait(600); return {img:window.__PIMG||"",url:u,title:u}; },
     browser_type_text:async()=>({img:window.__PIMG||""}),browser_show_real:()=>A(true),toggle_speak:()=>A(true),undo:()=>A(""),open_link:()=>A(),audio_failed:()=>A(),preview_voice:()=>A(),
-    get_settings:()=>A({name:"ORION",title:"sir",owner:"Kiyan",providers:[{id:"groq",label:"Groq",key:"gsk_x",key_url:"#"},{id:"gemini",label:"Gemini",key:"",key_url:"#"}],local_model:"qwen2.5:3b",local_vision:"",speak:true,engine:"neural",voice:"en-GB-SoniaNeural",voices:[["en-GB-SoniaNeural","Sonia — British, polished"]],safe_mode:false,fullscreen:true,visuals:"auto",skip_boot:false,hud:{enabled:false,monitor:"auto",auto_open:false,main_monitor:1},monitors:[{n:1,w:1920,h:1080,x:0,y:0,primary:true,main:true},{n:2,w:2560,h:1440,x:1920,y:0,primary:false,main:false}]}),
+    get_settings:()=>A({name:"ORION",title:"sir",owner:"Kiyan",providers:[{id:"groq",label:"Groq",key:"gsk_x",key_url:"#"},{id:"gemini",label:"Gemini",key:"",key_url:"#"}],local_model:"qwen2.5:3b",local_vision:"",speak:true,engine:"neural",voice:"en-GB-SoniaNeural",voices:[["en-GB-SoniaNeural","Sonia — British, polished"]],safe_mode:false,fullscreen:true,visuals:"auto",skip_boot:false,hud:{enabled:false,monitor:"auto",auto_open:false,main_monitor:1},automation:{auto_plan:true,auto_book:true,checkin:true,clipfactory:false,backup:true,auto_restart:true},monitors:[{n:1,w:1920,h:1080,x:0,y:0,primary:true,main:true},{n:2,w:2560,h:1440,x:1920,y:0,primary:false,main:false}]}),
     save_settings:s=>A({name:s.name,title:s.title,speak:s.speak,theme:document.body.dataset.theme}),memories:()=>A(["Runs Script Super"]),clear_chat:()=>A(true),
     list_monitors:()=>A([{n:1,w:1920,h:1080,x:0,y:0,primary:true,main:true},{n:2,w:2560,h:1440,x:1920,y:0,primary:false,main:false}]),hud_toggle:(on,m)=>A({open:!!on,msg:"demo"}),
     autopilot:async()=>{ ui.event({kind:"state",state:"thinking"}); const st=["Create project close_all_apps","Write main.py with a keep-list","Test run and fix errors","Package as a double-clickable .exe"]; ui.event({kind:"plan",steps:st,current:2,done:false,note:"exit code 0 — tests pass"}); },
