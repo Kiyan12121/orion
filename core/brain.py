@@ -83,6 +83,10 @@ GROUPS = {
               r"brief me|morning brief|my brief|daily brief|rundown|catch me up|what'?s (?:my day|today|on today)|how'?s (?:today|my day)|sum(?:marise)? up my day|schedule (?:a |the |my )?brief|brief (?:at|time)"),
     "hud": ({"second_screen"},
             r"\bhud\b|\bmsi\b|second (?:monitor|screen|display)|2nd (?:monitor|screen)|other (?:monitor|screen)|put yourself on|ambient display|second-?screen"),
+    "content": ({"content_ideas", "clip_titles", "best_time_to_post", "content_plan"},
+                r"content idea|video idea|clip idea|what should i (?:post|stream|make|clip|upload)|title idea|caption for|"
+                r"hashtags?\b|what should i call|best time to post|when should i (?:post|go live|stream)|content plan|plan my content|"
+                r"grow my (?:channel|tiktok|following|account)|go viral|more views|more followers"),
     "backup": ({"backup_now", "backup_list", "restore_backup"},
                r"back ?up|backup|restore|save everything|save my data|lost my data|data safe|snapshot of my data"),
     "clipfactory": ({"clip_factory", "clip_factory_brief"},
