@@ -21,9 +21,13 @@ if not defined PY (
 )
 
 echo.
-echo  Starting ORION in BOX MODE (no window, minimised to the taskbar).
+echo  Starting ORION in BOX MODE (always-on). It auto-restarts if it ever stops.
 echo  Your phone connects to this laptop over Tailscale while it is running.
-echo  Leave it running when you are out; close the little window to stop it.
+echo  Leave it running when you are out; CLOSE THIS WINDOW to stop it for good.
 echo.
-start "ORION Box" /min "%PY%" "%~dp0ORION.pyw" --box
-exit /b
+:loop
+"%PY%" "%~dp0ORION.pyw" --box
+echo.
+echo  [%date% %time%] ORION box stopped (exit %errorlevel%). Restarting in 5s - close this window to stop.
+timeout /t 5 /nobreak >nul
+goto loop

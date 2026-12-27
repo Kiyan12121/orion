@@ -35,7 +35,7 @@ from core import money                                      # noqa: E402
 from core import holo                                       # noqa: E402,F401
 from core import plus                                       # noqa: E402
 from core import skillbook                                  # noqa: E402
-from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud, strategist, clipfactory, backup  # noqa: E402,F401
+from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud, strategist, clipfactory, backup, watchdog  # noqa: E402,F401
 from core.autonomy import Autonomy                          # noqa: E402
 from core import gaming as gaming_mod                        # noqa: E402
 from core.routines import NightShift                        # noqa: E402
@@ -2998,6 +2998,7 @@ def _box_main():
     Light enough for a 4 GB laptop to be the always-on box. The phone reaches it over Tailscale."""
     print("=== ORION box mode ===  (no window — your phone is the screen)")
     api = Api()
+    watchdog.set_notify(api._notify)
     try:
         api._cfg["brain"] = "cloud"                     # never load a local model on a low-RAM box
         r = api._cfg.setdefault("remote", {})
@@ -3128,6 +3129,7 @@ def _box_window(api, port):
 
 
 def main():
+    watchdog.install()                 # v8.22: log unhandled errors (incl. background threads) instead of dying silently
     if HEADLESS:
         _box_main()
         return
@@ -3137,6 +3139,7 @@ def main():
         _fatal("pywebview isn't installed. Double-click 1_SETUP.bat first.")
         return
     api = Api()
+    watchdog.set_notify(api._notify)
     # warm up the app index in the background so the first "open X" is instant
     threading.Thread(target=tools._start_menu_index, daemon=True).start()
     if oslinux.ACTIVE:
@@ -3172,4 +3175,17 @@ if __name__ == "__main__":
     try:
         main()
     except Exception:
-        _fatal(traceback.format_exc())
+        tb = traceback.format_exc()
+        watchdog.record_crash("startup", tb)
+        _fatal(tb)
+        try:                                           # v8.22: auto-restart on crash, unless crash-looping or disabled
+            auto = config_mod.load().get("watchdog", {}).get("auto_restart", True)
+        except Exception:
+            auto = True
+        if auto and watchdog.record_and_should_restart():
+            try:
+                import subprocess
+                subprocess.Popen([sys.executable, os.path.abspath(__file__)] + sys.argv[1:],
+                                 close_fds=True)
+            except Exception:
+                pass
