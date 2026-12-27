@@ -87,6 +87,7 @@ class Api:
         self._hud = None             # second-screen HUD window (v8.8)
         self._hud_log = []           # recent activity, backfilled into the HUD when it opens
         self._last_model = ""
+        self._hud_tele_stop = threading.Event()
         tools.CTX.update(memory=self._memory, config=self._cfg, notify=self._notify,
                          set_theme=self._set_theme, cancel=self._cancel,
                          emit=self._emit)
@@ -919,7 +920,9 @@ class Api:
                 "voices": config_mod.NEURAL_VOICES, "safe_mode": c["safe_mode"],
                 "fullscreen": c["fullscreen"], "visuals": c["visuals"], "skip_boot": c.get("skip_boot", False),
                 "auto_mode": c.get("auto_mode", True), "per_mode": c["voice"].get("per_mode", True),
-                "custom_modes": c.get("custom_modes", {})}
+                "custom_modes": c.get("custom_modes", {}),
+                "hud": c.get("hud", {"enabled": False, "monitor": "auto", "auto_open": False, "main_monitor": 1}),
+                "monitors": self.list_monitors()}
 
     def save_settings(self, s):
         c = self._cfg
@@ -954,9 +957,37 @@ class Api:
         if nv != c.get("visuals"):
             c.pop("auto_lite", None)                 # choosing visuals by hand resets the automatic smooth mode
         c["visuals"] = nv
+        h = s.get("hud")
+        if isinstance(h, dict):                          # v8.9: HUD + display preferences
+            hc = c.setdefault("hud", {})
+            if "enabled" in h:
+                hc["enabled"] = bool(h["enabled"])
+            if "auto_open" in h:
+                hc["auto_open"] = bool(h["auto_open"])
+            if "monitor" in h:
+                m = h["monitor"]
+                hc["monitor"] = int(m) if str(m).isdigit() else "auto"
+            if "main_monitor" in h:
+                try:
+                    hc["main_monitor"] = int(h["main_monitor"])
+                    self._move_main_to(hc["main_monitor"])
+                except Exception:
+                    pass
         config_mod.save(c)
         self._brain.reload_providers()
         return self.init()
+
+    def _move_main_to(self, n):
+        """Move ORION's main window onto display n (1-based), if that monitor exists."""
+        import webview
+        try:
+            screens = list(webview.screens)
+            i = int(n) - 1
+            if self._window and 0 <= i < len(screens):
+                s = screens[i]
+                self._window.move(int(getattr(s, "x", 0) or 0), int(getattr(s, "y", 0) or 0))
+        except Exception:
+            pass
 
     # ---------------------------------------------------------------- schedule / skills / gaming panels
     def schedule_get(self, days=14):
@@ -2018,6 +2049,7 @@ class Api:
         have = bool(getattr(self, "_hud", None))
         want = (not have) if on is None else bool(on)
         if not want:                                   # close
+            self._hud_tele_stop.set()
             if have:
                 try:
                     self._hud.destroy()
@@ -2036,11 +2068,20 @@ class Api:
             screens = list(webview.screens)
         except Exception:
             screens = []
-        want_mon = monitor if monitor is not None else self._cfg.get("hud", {}).get("monitor", "auto")
+        hcfg = self._cfg.get("hud", {})
+        want_mon = monitor if monitor is not None else hcfg.get("monitor", "auto")
         explicit = isinstance(want_mon, int) or (isinstance(want_mon, str) and str(want_mon).isdigit())
+        main_i = hcfg.get("main_monitor")
+        main_set = isinstance(main_i, int) or (isinstance(main_i, str) and str(main_i).isdigit())
         idx = target = None
         if len(screens) >= 2:
-            idx = min(max(int(want_mon) - 1, 0), len(screens) - 1) if explicit else len(screens) - 1
+            if explicit:
+                idx = min(max(int(want_mon) - 1, 0), len(screens) - 1)
+            elif main_set:                              # auto = whichever screen isn't your main one
+                mi = min(max(int(main_i) - 1, 0), len(screens) - 1)
+                idx = next((j for j in range(len(screens)) if j != mi), len(screens) - 1)
+            else:
+                idx = len(screens) - 1                  # no main set yet — assume the secondary is last
             target = screens[idx]
         elif len(screens) == 1 and not explicit:
             return {"open": False,
@@ -2068,8 +2109,39 @@ class Api:
             config_mod.save(self._cfg)
         except Exception:
             pass
+        self._hud_tele_stop.clear()
+        threading.Thread(target=self._hud_telemetry_loop, daemon=True).start()
         where = f" (display {idx + 1})" if idx is not None else ""
         return {"open": True, "msg": f"Done — I've put the HUD on your second monitor{where}, {title}."}
+
+    def _hud_telemetry_loop(self):
+        """While the HUD is open, stream real CPU / RAM / network to it so it feels alive."""
+        try:
+            import psutil
+        except Exception:
+            psutil = None
+        last = None
+        while getattr(self, "_hud", None) and not self._hud_tele_stop.is_set():
+            d = {"kind": "telemetry"}
+            if psutil:
+                try:
+                    d["cpu"] = round(psutil.cpu_percent(interval=None))
+                    d["ram"] = round(psutil.virtual_memory().percent)
+                    n = psutil.net_io_counters()
+                    if last:
+                        d["net_dn"] = max(0, n.bytes_recv - last[0]) / 1.4
+                        d["net_up"] = max(0, n.bytes_sent - last[1]) / 1.4
+                    last = (n.bytes_recv, n.bytes_sent)
+                except Exception:
+                    pass
+            h = getattr(self, "_hud", None)
+            if not h:
+                break
+            try:
+                h.evaluate_js("window.ui&&window.ui.event(%s)" % json.dumps(d))
+            except Exception:
+                break
+            self._hud_tele_stop.wait(1.4)
 
     def hud_boot(self):
         """Initial snapshot the HUD page pulls when it opens."""
@@ -2091,6 +2163,30 @@ class Api:
             "online": True,
             "feed": list(getattr(self, "_hud_log", []))[-8:],
         }
+
+    def list_monitors(self):
+        """Detect connected displays for the Settings panel. Returns [{n, w, h, x, y, primary, main, hud}]."""
+        import webview
+        try:
+            screens = list(webview.screens)
+        except Exception:
+            screens = []
+        hcfg = self._cfg.get("hud", {})
+        try:
+            main_i = int(hcfg.get("main_monitor") or 1)
+        except Exception:
+            main_i = 1
+        out = []
+        for j, s in enumerate(screens):
+            w = int(getattr(s, "width", 0) or 0)
+            h = int(getattr(s, "height", 0) or 0)
+            x = int(getattr(s, "x", 0) or 0)
+            y = int(getattr(s, "y", 0) or 0)
+            out.append({"n": j + 1, "w": w, "h": h, "x": x, "y": y,
+                        "primary": (x == 0 and y == 0),
+                        "main": (j + 1 == main_i),
+                        "hud": bool(getattr(self, "_hud", None)) and False})
+        return out
 
     def minimize(self):
         if self._window:
