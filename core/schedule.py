@@ -230,6 +230,85 @@ def check_availability(date, from_hour=8, to_hour=23):
     return f"Free on {day:%a %d %b}: " + ", ".join(f"{a:%H:%M}-{b:%H:%M}" for a, b in slots)
 
 
+_PARTS = {"morning": (8, 12), "afternoon": (12, 17), "evening": (17, 23), "night": (19, 23),
+          "lunch": (12, 14), "after school": (15, 18), "afterschool": (15, 18), "any": (8, 23)}
+
+
+def _day_from(word):
+    w = (word or "today").strip().lower()
+    today = dt.date.today()
+    if w in ("today", "", "now"):
+        return today
+    if w in ("tomorrow", "tmrw", "tmr"):
+        return today + dt.timedelta(days=1)
+    try:
+        return _parse(w).date()
+    except Exception:
+        return today
+
+
+@tool("Find a free gap and book something into it automatically — ORION picks the time for you. Use for "
+      "'book me an hour of revision this evening', 'find time for X tomorrow afternoon', 'fit in a stream tonight'.",
+      {"title": ("string", "What to book", True),
+       "day": ("string", "today, tomorrow or YYYY-MM-DD (default today)", False),
+       "part": ("string", "morning, afternoon, evening, after school, or any (default any)", False),
+       "duration_minutes": ("integer", "How long (default 60)", False),
+       "remind_minutes": ("integer", "Remind this many minutes before (default 10)", False)})
+def book_time(title, day="today", part="any", duration_minutes=60, remind_minutes=10):
+    d = _day_from(day)
+    dur = max(10, int(duration_minutes or 60))
+    sh, eh = _PARTS.get((part or "any").strip().lower(), (8, 23))
+    slots = free_slots(d, sh, eh)
+    pick = next((s for s in slots if (s[1] - s[0]).total_seconds() >= dur * 60), None)
+    if not pick:
+        slots = free_slots(d, 8, 23)
+        pick = next((s for s in slots if (s[1] - s[0]).total_seconds() >= dur * 60), None)
+    if not pick:
+        return f"No free {dur}-min gap on {d:%a %d %b}, sir — your day's full. Want me to move something?"
+    start = pick[0].replace(second=0, microsecond=0)
+    e = add_event(title, start.strftime(FMT), dur, "none", remind_minutes if remind_minutes is not None else 10)
+    return f"Booked: {e['title']} at {start:%a %H:%M} for {dur} min, sir. I'll remind you {e['remind']} min before."
+
+
+@tool("Log what the user is doing right now (or just did) onto the calendar as a quick entry — use after asking "
+      "them what they're up to. Use for 'log that I'm revising', 'note I'm streaming now', 'I'm doing X'.",
+      {"activity": ("string", "What they're doing", True),
+       "minutes": ("integer", "How long it's taking (default 30)", False)})
+def log_now(activity, minutes=30):
+    now = dt.datetime.now().replace(second=0, microsecond=0)
+    e = add_event(activity, now.strftime(FMT), max(5, int(minutes or 30)), "none", 0, False, "", "LOG")
+    return f"Logged: {e['title']} from {now:%H:%M}, sir."
+
+
+def rebook_plan(blocks, day=None):
+    """Replace today's auto-booked plan with these timed blocks (notes=PLAN). Returns how many were booked."""
+    day = day or dt.date.today()
+    with _lock:
+        d = _load()
+        d["events"] = [e for e in d["events"]
+                       if not (str(e.get("notes", "")) == "PLAN" and _parse(e["start"]).date() == day)]
+        _save(d)
+    n = 0
+    for b in blocks:
+        t = (b.get("time") or "").strip()
+        task = (b.get("task") or "").strip()
+        if not t or not task:
+            continue
+        tt = None
+        for fmt in ("%H:%M", "%I:%M %p", "%I%p", "%I %p"):
+            try:
+                tt = dt.datetime.strptime(t.upper().replace(".", ""), fmt).time()
+                break
+            except Exception:
+                continue
+        if tt is None:
+            continue
+        when = dt.datetime.combine(day, tt)
+        add_event(task, when.strftime(FMT), int(b.get("duration") or 60), "none", 10, False, "", "PLAN")
+        n += 1
+    return n
+
+
 # ------------------------------------------------------------------ background reminders + briefing
 class Scheduler:
     def __init__(self, cfg, notify, is_quiet=lambda: False):

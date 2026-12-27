@@ -83,7 +83,7 @@ GROUPS = {
               r"brief me|morning brief|my brief|daily brief|rundown|catch me up|what'?s (?:my day|today|on today)|how'?s (?:today|my day)|sum(?:marise)? up my day|schedule (?:a |the |my )?brief|brief (?:at|time)"),
     "hud": ({"second_screen"},
             r"\bhud\b|\bmsi\b|second (?:monitor|screen|display)|2nd (?:monitor|screen)|other (?:monitor|screen)|put yourself on|ambient display|second-?screen"),
-    "strategy": ({"plan_day", "decide_now", "business_ideas"},
+    "strategy": ({"plan_day", "decide_now", "business_ideas", "book_my_day"},
                  r"plan (?:my|the|out my) day|sort (?:out )?my day|organ(?:ise|ize) my day|what'?s the plan|what should i do(?: (?:now|next))?|what (?:do|shall) i do|decide (?:for me|what)|what now\b|new (?:business|money|side ?hustle)? ?idea|money ideas?|side ?hustle|ways? to make money|think of (?:a |an )?(?:new )?idea|come up with .*idea"),
     "merch": ({"merch_log", "merch_summary", "merch_shop", "currency_convert"}, r"merch|fourthwall|hoodie|t-?shirt|tee\b|shop|order|design idea|sold a|payout|dollars?|usd|in £|convert"),
     "telegram": ({"telegram_setup", "telegram_status"}, r"telegram|tg\b|botfather|bot token"),
@@ -126,9 +126,12 @@ GROUPS = {
     "web": ({"web_search", "fetch_page", "open_website"},
             r"search|look up|google|website|news|who |what is|price|weather|latest|find|link|url|read this"),
     "memory": ({"remember", "forget"}, r"remember|forget|memory|my name|i like|i am|i'm"),
-    "schedule": ({"schedule_add", "schedule_list", "schedule_remove", "check_availability", "set_timer"},
+    "schedule": ({"schedule_add", "schedule_list", "schedule_remove", "check_availability", "set_timer",
+                  "book_time", "log_now", "book_my_day"},
                  r"schedule|book|remind|calendar|free|busy|plan|tomorrow|tonight|monday|tuesday|wednesday|"
-                 r"thursday|friday|saturday|sunday|week|appointment|revision|event|\bat \d|pm\b|am\b"),
+                 r"thursday|friday|saturday|sunday|week|appointment|revision|event|\bat \d|pm\b|am\b|"
+                 r"what'?s on|what am i doing|fit in|find time|fill my|\blog (?:that|this|what|i|it)|"
+                 r"i'?m (?:doing|working|revising|streaming|playing|busy|on)\b|note (?:that )?i"),
     "skills": ({"skill_create", "skill_list", "skill_delete", "shortcut_add", "shortcut_list", "shortcut_remove"},
                r"learn|skill|teach yourself|new ability|shortcut|when i say|every time i say|macro"),
     "ventures": ({"dev_task_add", "dev_task_list", "leads_find", "earning_add", "earnings_summary", "mission_start"},

@@ -65,17 +65,21 @@ def _ask_json(system, user, tier="smart"):
         return None
 
 
-@tool("ORION plans Kiyan's whole day for him — a realistic, prioritised timeline that fits a Year 11 student on a "
-      "£0 budget, built from his schedule, money goals and ventures. It decides what he does. Also pushes the plan "
-      "to the second-screen HUD. Use for 'plan my day', 'sort my day', 'what's the plan today', 'organise my day'.",
-      {"when": ("string", "today or tomorrow (default today)", False)})
-def plan_day(when="today"):
+def _gen_plan(when):
     system = ("You are ORION, Kiyan's decisive personal chief of staff. Plan his " + str(when or "today") +
               " as a realistic, prioritised timeline. You CHOOSE for him — be specific and confident, not wishy-washy. "
               "Fit school hours and energy, protect a little downtime, and push high-leverage venture + revision work. "
               'Reply JSON only: {"headline":"one punchy line for the day","blocks":[{"time":"HH:MM","task":"...",'
               '"why":"a few words"}],"focus":"the single most important thing today"}. 5-8 blocks.')
-    data = _ask_json(system, WHO + "\n\nHis situation now:\n" + _context() + f"\n\nPlan {when}.")
+    return _ask_json(system, WHO + "\n\nHis situation now:\n" + _context() + f"\n\nPlan {when}.")
+
+
+@tool("ORION plans Kiyan's whole day for him — a realistic, prioritised timeline that fits a Year 11 student on a "
+      "£0 budget, built from his schedule, money goals and ventures. It decides what he does. Also pushes the plan "
+      "to the second-screen HUD. Use for 'plan my day', 'sort my day', 'what's the plan today', 'organise my day'.",
+      {"when": ("string", "today or tomorrow (default today)", False)})
+def plan_day(when="today"):
+    data = _gen_plan(when)
     if not data or not data.get("blocks"):
         return "I couldn't put a plan together just now, sir — the brain didn't answer. Try again in a moment."
     blocks = data["blocks"][:8]
@@ -98,6 +102,42 @@ def plan_day(when="today"):
         lines.append(f"🎯 Focus: {data['focus']}")
     lines.append("")
     lines.append("I've put this up as today's mission on your HUD, sir.")
+    return "\n".join(lines)
+
+
+@tool("ORION plans Kiyan's day AND books every block straight into his calendar as real timed events with "
+      "reminders — it fills the day for him. Use for 'book my day', 'plan and book my day', 'fill my calendar', "
+      "'sort and book my day'. Only for today unless told otherwise.",
+      {"when": ("string", "today or tomorrow (default today)", False)})
+def book_my_day(when="today"):
+    import datetime as _dt
+    from . import schedule
+    data = _gen_plan(when)
+    if not data or not data.get("blocks"):
+        return "Couldn't build a plan to book just now, sir — the brain didn't answer. Try again shortly."
+    blocks = data["blocks"][:8]
+    day = _dt.date.today() + (_dt.timedelta(days=1) if str(when).strip().lower() == "tomorrow" else _dt.timedelta(0))
+    try:
+        n = schedule.rebook_plan(blocks, day)
+    except Exception as e:  # noqa: BLE001
+        return f"I planned your day but couldn't book it: {e}"
+    _STATE.clear()
+    _STATE.update({"kind": "plan", "headline": data.get("headline", "Today's plan"),
+                   "focus": data.get("focus", ""), "blocks": blocks, "at": _dt.datetime.now().strftime("%H:%M")})
+    emit = CTX.get("emit")
+    if emit:
+        try:
+            emit("mission", title=data.get("headline", "Today's plan"),
+                 steps=[f"{b.get('time', '')} {b.get('task', '')}".strip() for b in blocks], done=[False] * len(blocks))
+            emit("schedule_changed")
+        except Exception:
+            pass
+    lines = [f"Done, sir — I've planned and **booked {n} block(s)** into your calendar for {day:%A}:", ""]
+    for b in blocks:
+        lines.append(f"**{b.get('time', '')}** — {b.get('task', '')}")
+    if data.get("focus"):
+        lines += ["", f"🎯 Focus: {data['focus']}"]
+    lines += ["", "Each one's got a 10-minute reminder. Say *'what's on today'* any time, or tell me to move something."]
     return "\n".join(lines)
 
 

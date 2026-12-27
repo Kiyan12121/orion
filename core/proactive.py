@@ -121,7 +121,37 @@ class Proactive:
         self.away_since = None
         self.last_card = 0
         self.brief_pushed = ""            # date the scheduled brief was last pushed
+        self.last_checkin = 0             # v8.14: "what are you up to?" nudge throttle
         threading.Thread(target=self._loop, daemon=True).start()
+
+    def _checkin(self):
+        """Occasionally ask what Kiyan's up to, so ORION can log it — gentle, throttled, waking hours only."""
+        c = self.cfg.get("checkin") or {}
+        if not c.get("enabled", True) or not self.cfg.get("proactive", True):
+            return
+        hr = dt.datetime.now().hour
+        if hr < int(c.get("from_hour", 10)) or hr >= int(c.get("to_hour", 22)):
+            return
+        every = max(1, int(c.get("every_hours", 3))) * 3600
+        if time.time() - self.last_checkin < every:
+            return
+        try:                                       # don't interrupt a booked do-not-disturb block
+            from .schedule import busy_now
+            if busy_now():
+                return
+        except Exception:
+            pass
+        self.last_checkin = time.time()
+        t = self.cfg.get("user_title", "sir")
+        line = f"What are you working on right now, {t}? Tell me and I'll log it and work round it."
+        try:
+            self.say(line)
+        except Exception:
+            pass
+        try:
+            self.emit("toast", text="📋 What are you up to? Tell me and I'll log it.")
+        except Exception:
+            pass
 
     def _card(self, key, kind, title, sound=True, **data):
         if key in self.seen:
@@ -162,6 +192,7 @@ class Proactive:
                         self._briefing()
                         first = False
                     self._checks()
+                    self._checkin()
             except Exception:
                 pass
             _nap(45)
