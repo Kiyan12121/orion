@@ -997,7 +997,8 @@ class Api:
             out.append({"id": o["id"], "title": o["title"], "date": o["at"].strftime("%Y-%m-%d"),
                         "day": o["at"].strftime("%a %d %b"), "time": o["at"].strftime("%H:%M"),
                         "until": o["until"].strftime("%H:%M"), "repeat": o.get("repeat", "none"),
-                        "busy": o.get("busy", False), "with": o.get("with", "")})
+                        "busy": o.get("busy", False), "with": o.get("with", ""),
+                        "type": o.get("type", "event"), "location": o.get("location", "")})
         b = schedule.busy_now()
         return {"items": out, "busy": b["title"] if b else None}
 
@@ -2220,7 +2221,9 @@ class Api:
         s = self.schedule_get(14)
         its = s.get("items") or []
         return {"busy": s.get("busy"),
-                "next": [{"title": x["title"], "day": x["day"], "time": x["time"]} for x in its[:4]]}
+                "next": [{"title": x["title"], "day": x["day"], "time": x["time"],
+                          "with": x.get("with", ""), "type": x.get("type", "event"),
+                          "location": x.get("location", "")} for x in its[:5]]}
 
     def _hud_creator(self):
         o = self.streams_get() or {}

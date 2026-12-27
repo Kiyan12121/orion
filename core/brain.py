@@ -127,11 +127,13 @@ GROUPS = {
             r"search|look up|google|website|news|who |what is|price|weather|latest|find|link|url|read this"),
     "memory": ({"remember", "forget"}, r"remember|forget|memory|my name|i like|i am|i'm"),
     "schedule": ({"schedule_add", "schedule_list", "schedule_remove", "check_availability", "set_timer",
-                  "book_time", "log_now", "book_my_day"},
+                  "book_time", "log_now", "book_my_day", "schedule_meeting", "reschedule", "meetings_list"},
                  r"schedule|book|remind|calendar|free|busy|plan|tomorrow|tonight|monday|tuesday|wednesday|"
                  r"thursday|friday|saturday|sunday|week|appointment|revision|event|\bat \d|pm\b|am\b|"
                  r"what'?s on|what am i doing|fit in|find time|fill my|\blog (?:that|this|what|i|it)|"
-                 r"i'?m (?:doing|working|revising|streaming|playing|busy|on)\b|note (?:that )?i"),
+                 r"i'?m (?:doing|working|revising|streaming|playing|busy|on)\b|note (?:that )?i|"
+                 r"meeting|\bcall with\b|\bzoom\b|teams|google meet|reschedul|move (?:my|the) |push (?:my|the|it)|"
+                 r"clash|overlaps?|every (?:week|day|month|other)|fortnight|monthly|biweekly"),
     "skills": ({"skill_create", "skill_list", "skill_delete", "shortcut_add", "shortcut_list", "shortcut_remove"},
                r"learn|skill|teach yourself|new ability|shortcut|when i say|every time i say|macro"),
     "ventures": ({"dev_task_add", "dev_task_list", "leads_find", "earning_add", "earnings_summary", "mission_start"},

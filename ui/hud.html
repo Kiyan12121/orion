@@ -409,7 +409,8 @@ function buildSpots(){
   var ag=DATA.agenda;
   if(ag&&((ag.next&&ag.next.length)||ag.busy))spots.push({t:'AGENDA',tag:'SCHEDULE',html:
     (ag.busy?'<div class="spotbig" style="font-size:18px;line-height:1.1">● '+esc(ag.busy)+'</div><div class="spotrow"><span class="k">NOW</span><span class="v">in progress</span></div>':'')+
-    (ag.next||[]).slice(0,4).map(function(x){return '<div class="spotrow"><span class="k">'+esc(x.day)+' '+esc(x.time)+'</span><span class="v" style="max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.title)+'</span></div>';}).join('')});
+    (ag.next||[]).slice(0,5).map(function(x){var mt=x.type==='meeting';
+      return '<div class="spotrow"><span class="k">'+(mt?'👥 ':'')+esc(x.day)+' '+esc(x.time)+'</span><span class="v" style="max-width:56%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.title)+(x.with?' · '+esc(x.with):'')+'</span></div>';}).join('')});
   var u=DATA.usage;
   if(u)spots.push({t:'SESSION',tag:'AI',html:
     '<div class="spotbig">'+fmtK(u.requests)+' <small>requests today</small></div>'+

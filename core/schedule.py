@@ -59,8 +59,13 @@ def occurrences(start, end, events=None):
             day = max(first.date(), (start - dur).date())
             while day <= end.date():
                 t = dt.datetime.combine(day, first.time())
-                ok = (rep == "daily" or (rep == "weekdays" and day.weekday() < 5)
-                      or (rep == "weekly" and day.weekday() == first.weekday()))
+                ok = (rep == "daily"
+                      or (rep == "weekdays" and day.weekday() < 5)
+                      or (rep == "weekends" and day.weekday() >= 5)
+                      or (rep == "weekly" and day.weekday() == first.weekday())
+                      or (rep == "biweekly" and day.weekday() == first.weekday()
+                          and (day - first.date()).days % 14 == 0)
+                      or (rep == "monthly" and day.day == first.day))
                 if ok and t >= first:
                     cands.append(t)
                 day += dt.timedelta(days=1)
@@ -85,13 +90,20 @@ def _fmt_occ(o, today=None):
             + (f" ({', '.join(tags)})" if tags else "") + f" [id {o['id']}]")
 
 
-def add_event(title, start, duration=60, repeat="none", remind=10, busy=False, with_who="", notes=""):
+REPEATS = ("none", "daily", "weekdays", "weekends", "weekly", "biweekly", "monthly")
+
+
+def add_event(title, start, duration=60, repeat="none", remind=10, busy=False, with_who="", notes="",
+              ev_type="event", location="", link="", prep=0):
     t = _parse(start)
-    if repeat not in ("none", "daily", "weekdays", "weekly"):
+    if repeat not in REPEATS:
         repeat = "none"
+    dur = int(duration) if str(duration) not in ("", "None") else 60
     e = {"id": uuid.uuid4().hex[:6], "title": title.strip()[:80], "start": t.strftime(FMT),
-         "duration": int(duration or 60), "repeat": repeat, "remind": int(remind if remind is not None else 10),
-         "busy": bool(busy), "with": (with_who or "").strip()[:40], "notes": (notes or "")[:200]}
+         "duration": dur, "repeat": repeat, "remind": int(remind if remind is not None else 10),
+         "busy": bool(busy), "with": (with_who or "").strip()[:60], "notes": (notes or "")[:200],
+         "type": ev_type if ev_type in ("event", "meeting", "deadline") else "event",
+         "location": (location or "").strip()[:80], "link": (link or "").strip()[:200], "prep": int(prep or 0)}
     with _lock:
         d = _load()
         d["events"].append(e)
@@ -128,9 +140,17 @@ def week(start=None, days=7):
                     "start": o["at"].strftime("%H:%M"), "end": o["until"].strftime("%H:%M"),
                     "mins": int((o["until"] - o["at"]).total_seconds() // 60), "busy": o.get("busy", False),
                     "repeat": o.get("repeat", "none"), "with": o.get("with", ""), "clash": clash[:3],
-                    "kind": "revision" if str(o.get("notes", "")).startswith("REVISION") else
+                    "location": o.get("location", ""), "link": o.get("link", ""),
+                    "kind": o["type"] if o.get("type") in ("meeting", "deadline") else
+                            "revision" if str(o.get("notes", "")).startswith("REVISION") else
                             "party" if str(o.get("notes", "")).startswith("PARTY") else "event"})
     return out
+
+
+def conflicts(start_dt, dur_min, ignore_id=None):
+    """Existing occurrences that overlap [start_dt, start_dt+dur]."""
+    end = start_dt + dt.timedelta(minutes=max(1, int(dur_min or 1)))
+    return [o for o in occurrences(start_dt, end) if o["id"] != ignore_id]
 
 
 def remove_event(key):
@@ -194,7 +214,7 @@ def briefing_text(title="sir"):
       {"title": ("string", "What it is, e.g. 'Gaming with Sam'", True),
        "start": ("string", "Start as 'YYYY-MM-DD HH:MM' (24h)", True),
        "duration_minutes": ("integer", "Length in minutes (default 60)", False),
-       "repeat": ("string", "none, daily, weekdays or weekly", False),
+       "repeat": ("string", "none, daily, weekdays, weekends, weekly, biweekly or monthly", False),
        "remind_minutes": ("integer", "Remind this many minutes before (default 10, 0 = at start)", False),
        "busy": ("boolean", "True = user is busy / do-not-disturb during it", False),
        "with_who": ("string", "Who it's with, if anyone", False)})
@@ -228,6 +248,75 @@ def check_availability(date, from_hour=8, to_hour=23):
     if not slots:
         return f"Fully booked on {day:%a %d %b}."
     return f"Free on {day:%a %d %b}: " + ", ".join(f"{a:%H:%M}-{b:%H:%M}" for a, b in slots)
+
+
+@tool("Book a MEETING — with people/attendees, a place or video link, and an automatic prep reminder beforehand. "
+      "Work out the exact date from today in the system prompt. Use for 'set up a meeting', 'book a call with X', "
+      "'meeting with ... on ...', 'schedule a Zoom/Teams call'.",
+      {"title": ("string", "What the meeting is", True),
+       "start": ("string", "YYYY-MM-DD HH:MM", True),
+       "duration_minutes": ("integer", "How long (default 30)", False),
+       "with_who": ("string", "Who it's with / attendees", False),
+       "location": ("string", "Place, or leave blank for a call", False),
+       "link": ("string", "Video link (Zoom/Teams/Meet), if any", False),
+       "prep_minutes": ("integer", "Nudge this many minutes before to prep (default 15, 0 = off)", False),
+       "remind_minutes": ("integer", "Reminder before it starts (default 10)", False),
+       "repeat": ("string", "none, daily, weekdays, weekends, weekly, biweekly or monthly", False)})
+def schedule_meeting(title, start, duration_minutes=30, with_who="", location="", link="",
+                     prep_minutes=15, remind_minutes=10, repeat="none"):
+    e = add_event(title, start, duration_minutes or 30, repeat, remind_minutes, False, with_who, "",
+                  "meeting", location, link, prep_minutes)
+    st = _parse(e["start"])
+    msg = f"Meeting booked: {e['title']}"
+    if with_who:
+        msg += f" with {with_who}"
+    msg += f" on {st:%a %d %b at %H:%M}"
+    if location:
+        msg += f", at {location}"
+    if link:
+        msg += f" ({link})"
+    if repeat and repeat != "none":
+        msg += f", repeating {repeat}"
+    if prep_minutes:
+        msg += f". I'll give you a {prep_minutes}-min heads-up to prep"
+    cl = conflicts(st, e["duration"], e["id"])
+    if cl:
+        msg += ". ⚠ Heads up — this clashes with " + ", ".join(c["title"] for c in cl[:2])
+    return msg + "."
+
+
+@tool("Move or reschedule an existing event/meeting to a new time (by its id or part of its title). "
+      "Checks for clashes at the new time. Use for 'move my ... to ...', 'push ... back', 'reschedule ...'.",
+      {"event": ("string", "Event id or part of its title", True),
+       "new_start": ("string", "YYYY-MM-DD HH:MM", True),
+       "duration_minutes": ("integer", "New length (optional)", False)})
+def reschedule(event, new_start, duration_minutes=None):
+    key = str(event).lower().strip()
+    d = _load()
+    match = next((e for e in d["events"] if e["id"] == key or key in e["title"].lower()), None)
+    if not match:
+        return f"Couldn't find '{event}' in your calendar, sir."
+    nt = _parse(new_start)
+    e = move_event(match["id"], new_start, duration_minutes)
+    if not e:
+        return f"Couldn't move '{match['title']}'."
+    cl = conflicts(nt, e["duration"], e["id"])
+    msg = f"Moved '{e['title']}' to {nt:%a %d %b %H:%M}, sir."
+    if cl:
+        msg += " ⚠ Note it now clashes with " + ", ".join(c["title"] for c in cl[:2]) + "."
+    return msg
+
+
+@tool("List upcoming meetings (just meetings, not every event).",
+      {"days": ("integer", "How many days ahead (default 14)", False)})
+def meetings_list(days=14):
+    ms = [o for o in upcoming(days or 14) if o.get("type") == "meeting"]
+    if not ms:
+        return "No meetings coming up, sir."
+    return "Upcoming meetings: " + "; ".join(
+        f"{o['title']}" + (f" with {o['with']}" if o.get("with") else "")
+        + f" {o['at']:%a %d %b %H:%M}" + (f" @ {o['location']}" if o.get("location") else "")
+        for o in ms[:8])
 
 
 _PARTS = {"morning": (8, 12), "afternoon": (12, 17), "evening": (17, 23), "night": (19, 23),
@@ -336,12 +425,26 @@ class Scheduler:
                 key = f"{o['id']}@{o['at']:%Y%m%d%H%M}"
                 if key in fired:
                     continue
+                title_who = self.cfg.get("user_title", "sir")
+                prep = int(o.get("prep", 0) or 0)
+                pkey = key + "#prep"
+                if prep > 0 and pkey not in fired and o["at"] - dt.timedelta(minutes=prep) <= now < o["at"] - dt.timedelta(minutes=max(0, int(o.get("remind", 10)))):
+                    where = f" — {o['location']}" if o.get("location") else ""
+                    self.notify(f"Prep time, {title_who}: {o['title']} starts in {prep} minutes{where}.", True)
+                    fired.add(pkey)
+                    changed = True
                 remind_at = o["at"] - dt.timedelta(minutes=int(o.get("remind", 10)))
-                if remind_at <= now <= o["at"] + dt.timedelta(minutes=2):
+                if key not in fired and remind_at <= now <= o["at"] + dt.timedelta(minutes=2):
                     mins = int((o["at"] - now).total_seconds() // 60)
                     when = "now" if mins <= 0 else f"in {mins} minute{'s' if mins != 1 else ''}"
                     who = f" with {o['with']}" if o.get("with") else ""
-                    self.notify(f"Reminder, {self.cfg.get('user_title', 'sir')}: {o['title']}{who} {when}.", True)
+                    label = "Meeting" if o.get("type") == "meeting" else "Reminder"
+                    extra = ""
+                    if o.get("location"):
+                        extra += f", at {o['location']}"
+                    if o.get("link"):
+                        extra += f" ({o['link']})"
+                    self.notify(f"{label}, {title_who}: {o['title']}{who} {when}{extra}.", True)
                     fired.add(key)
                     if str(o.get("notes", "")).startswith("PARTY:") and CTX.get("party_reminder"):
                         threading.Thread(target=CTX["party_reminder"], args=(o, when), daemon=True).start()
