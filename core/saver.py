@@ -60,6 +60,7 @@ class Saver:
         s.setdefault("enabled", True)
         s.setdefault("idle_minutes", 0)            # 0 = same as autonomous mode (30 min)
         s.setdefault("only_autonomy", False)
+        s.setdefault("second_screen", True)        # also light up the HUD on a second monitor
         return s
 
     def _idle_needed(self):
@@ -106,6 +107,14 @@ class Saver:
             if self._toggled:
                 tryop(w.toggle_fullscreen)
             tryop(lambda: setattr(w, "on_top", True))
+        if self.sc.get("second_screen", True):     # dual-monitor: bring the HUD up on the other screen too
+            try:
+                fn = CTX.get("hud")
+                if fn:
+                    r = fn(True) or {}
+                    self._opened_hud = bool(r.get("open"))
+            except Exception:
+                self._opened_hud = False
 
     def hide(self):
         if not self.on:
@@ -113,6 +122,14 @@ class Saver:
         self.on = False
         w = self.get_window()
         self.emit("saver", on=False)
+        if getattr(self, "_opened_hud", False):    # only close the HUD if the saver was the one that opened it
+            try:
+                fn = CTX.get("hud")
+                if fn:
+                    fn(False)
+            except Exception:
+                pass
+            self._opened_hud = False
         if w:
             try:
                 setattr(w, "on_top", False)

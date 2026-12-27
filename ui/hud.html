@@ -158,10 +158,25 @@ body.state-speaking .wave b,body.state-listening .wave b{animation-duration:.5s}
 .ticker .track span{display:inline-block;padding-left:100%;font:500 13px var(--ui);letter-spacing:.03em;color:var(--text);animation:marq 42s linear infinite}
 .ticker .track span i{color:var(--c);font-style:normal;margin:0 7px}
 @keyframes marq{to{transform:translateX(-100%)}}
+/* power-on sequence */
+#boot{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .9s}
+#boot.gone{opacity:0;pointer-events:none}
+#boot .bz{position:relative;width:150px;height:150px;border-radius:50%;border:2px solid var(--line2)}
+#boot .bz::before{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid transparent;border-top-color:var(--c);animation:spin 1s linear infinite}
+#boot .bz::after{content:"";position:absolute;inset:26px;border-radius:50%;background:radial-gradient(circle,var(--c2),rgba(var(--cr),.2) 60%,transparent 72%);box-shadow:0 0 40px rgba(var(--cr),.7);animation:breathe 1.4s ease-in-out infinite}
+#boot .bt{font:900 26px var(--disp);letter-spacing:.44em;color:var(--c2);text-shadow:0 0 22px rgba(var(--cr),.6)}
+#boot .bl{font:600 11px var(--mono);letter-spacing:.3em;color:var(--dim);height:15px}
+/* alert banner */
+#alert{position:fixed;top:72px;left:50%;transform:translate(-50%,-18px);z-index:50;opacity:0;background:var(--c);color:#02050a;
+  font:700 13px var(--mono);letter-spacing:.14em;padding:9px 24px;box-shadow:0 0 34px rgba(var(--cr),.6);
+  transition:opacity .4s,transform .4s;pointer-events:none;max-width:62vw;text-align:center;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+#alert.show{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.001s!important}}
 </style>
 </head>
 <body data-theme="standby" class="state-idle">
+<div id="boot"><div class="bz"></div><div class="bt">ORION</div><div class="bl" id="bootLine">INITIALISING…</div></div>
+<div id="alert"></div>
 <div class="backdrop"></div><div class="grid"></div><canvas id="stars"></canvas><div class="sweep"></div><div class="vig"></div>
 <div class="fr tl"></div><div class="fr tr"></div><div class="fr bl"></div><div class="fr br"></div>
 
@@ -200,6 +215,7 @@ body.state-speaking .wave b,body.state-listening .wave b{animation-duration:.5s}
   <div class="core">
     <div class="reactor">
       <div class="ring"></div>
+      <svg viewBox="0 0 400 400"><circle id="rCpu" cx="200" cy="200" r="158" fill="none" stroke="var(--c)" stroke-width="3" stroke-linecap="round" stroke-dasharray="992.7" stroke-dashoffset="992.7" transform="rotate(-90 200 200)" style="filter:drop-shadow(0 0 5px rgba(var(--cr),.75));transition:stroke-dashoffset .7s"/><circle id="rRam" cx="200" cy="200" r="107" fill="none" stroke="rgba(var(--cr),.5)" stroke-width="2" stroke-linecap="round" stroke-dasharray="672.3" stroke-dashoffset="672.3" transform="rotate(-90 200 200)" style="transition:stroke-dashoffset .7s"/></svg>
       <svg viewBox="0 0 400 400" class="rot"><g id="ticks"></g></svg>
       <svg viewBox="0 0 400 400" class="rot rev"><circle class="arc d" cx="200" cy="200" r="150"/><path class="arc" d="M200 50 A150 150 0 0 1 350 200"/><path class="arc" d="M200 350 A150 150 0 0 1 50 200"/><polygon class="hex" id="hex" points=""/></svg>
       <svg viewBox="0 0 400 400" class="rot fast"><circle class="arc d" cx="200" cy="200" r="118"/><path class="arc" d="M82 200 A118 118 0 0 1 150 97" stroke-width="3"/><path class="arc" d="M318 200 A118 118 0 0 1 250 303" stroke-width="3"/></svg>
@@ -260,10 +276,18 @@ var DATA={};   // latest hud_data bundle
   var zones=[['LON','Europe/London'],['NYC','America/New_York'],['LA','America/Los_Angeles'],['TOK','Asia/Tokyo']];
   $('wclocks').innerHTML=zones.map(function(z){return '<div><b data-tz="'+z[1]+'">--:--</b><span>'+z[0]+'</span></div>';}).join('');
 })();
-(function(){var c=$('stars'),x=c.getContext('2d'),st=[];function rs(){c.width=innerWidth;c.height=innerHeight;}rs();addEventListener('resize',rs);
-  for(var i=0;i<80;i++)st.push({x:Math.random(),y:Math.random(),z:Math.random()*.8+.2,s:Math.random()*1.3+.3});
+(function(){var c=$('stars'),x=c.getContext('2d'),st=[],pr=[];function rs(){c.width=innerWidth;c.height=innerHeight;}rs();addEventListener('resize',rs);
+  for(var i=0;i<60;i++)st.push({x:Math.random(),y:Math.random(),z:Math.random()*.8+.2,s:Math.random()*1.3+.3});
+  function spawn(){var a=Math.random()*Math.PI*2,r=.5+Math.random()*.5;return{a:a,r:r,sp:.0016+Math.random()*.0024,life:1};}
+  for(var j=0;j<46;j++)pr.push(spawn());
   (function d(){x.clearRect(0,0,c.width,c.height);var col=getComputedStyle(document.body).getPropertyValue('--ar');
-   for(var i=0;i<st.length;i++){var p=st[i];p.y-=p.z*.0004;if(p.y<0)p.y=1;x.globalAlpha=p.z*.5;x.fillStyle='rgba('+col+',1)';x.fillRect(p.x*c.width,p.y*c.height,p.s,p.s);}requestAnimationFrame(d);})();})();
+   for(var i=0;i<st.length;i++){var p=st[i];p.y-=p.z*.0004;if(p.y<0)p.y=1;x.globalAlpha=p.z*.5;x.fillStyle='rgba('+col+',1)';x.fillRect(p.x*c.width,p.y*c.height,p.s,p.s);}
+   var cx=c.width*.5,cy=c.height*.40;                 // data particles stream toward the reactor core
+   for(var k=0;k<pr.length;k++){var q=pr[k];q.r-=q.sp;if(q.r<=.04){pr[k]=spawn();continue;}
+     var dd=Math.min(c.width,c.height)*q.r,x1=cx+Math.cos(q.a)*dd,y1=cy+Math.sin(q.a)*dd,
+         x2=cx+Math.cos(q.a)*(dd+16),y2=cy+Math.sin(q.a)*(dd+16);
+     x.globalAlpha=(1-q.r)*.6;x.strokeStyle='rgba('+col+',1)';x.lineWidth=1.3;x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();}
+   requestAnimationFrame(d);})();})();
 
 function pad(n){return(n<10?'0':'')+n}
 function esc(s){return(''+ (s==null?'':s)).replace(/[<>&]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;'}[c]})}
@@ -303,8 +327,8 @@ var running={};
 function event(e){
   if(!e||!e.kind)return;var k=e.kind;
   if(k==='telemetry'){
-    if(typeof e.cpu!=='undefined'){$('cpuv').textContent=e.cpu+'%';gauge('cpuArc',e.cpu);}
-    if(typeof e.ram!=='undefined'){$('ramv').textContent=e.ram+'%';gauge('ramArc',e.ram);}
+    if(typeof e.cpu!=='undefined'){$('cpuv').textContent=e.cpu+'%';gauge('cpuArc',e.cpu);var rc=$('rCpu');if(rc)rc.style.strokeDashoffset=(992.7*(1-Math.min(100,e.cpu)/100)).toFixed(1);}
+    if(typeof e.ram!=='undefined'){$('ramv').textContent=e.ram+'%';gauge('ramArc',e.ram);var rr=$('rRam');if(rr)rr.style.strokeDashoffset=(672.3*(1-Math.min(100,e.ram)/100)).toFixed(1);}
     if(typeof e.disk!=='undefined')$('diskv').textContent=e.disk+'%';
     if(typeof e.batt!=='undefined')$('battv').textContent=e.batt+'%'+(e.plug?' ⚡':'');else if(e.batt===undefined&&DATA._nobatt)$('battWrap').style.display='none';
     if(typeof e.net_dn!=='undefined')$('netDn').textContent=kb(e.net_dn);
@@ -316,12 +340,19 @@ function event(e){
   if(k==='tool'){var nm=toolName(e.name);if(e.status==='running'){running[e.name]=1;push('tool','Running <b>'+esc(nm)+'</b>…');}else if(e.status==='done'||e.status==='ok'){if(!running[e.name])push('tool',esc(nm)+' complete');running[e.name]=0;}return;}
   if(k==='speaking'){setState('speaking');if(e.text)$('speak').innerHTML='<b>SPEAKING</b><span>'+esc(e.text)+'</span><span class="caret"></span>';return;}
   if(k==='message'||k==='reply'){if(e.role==='user'||e.from==='user'){push('me','<b>You</b> — '+esc(e.text||''));}else{if(e.text){$('speak').innerHTML='<b>ORION</b><span>'+esc(e.text)+'</span>';push('',esc((e.text||'').slice(0,120)));}if(e.model)$('model').textContent=e.model;if(e.tier)$('statTier').textContent=e.tier.toUpperCase();}return;}
-  if(k==='toast'){if(e.text)push('',esc(e.text),true);return;}
+  if(k==='toast'){if(e.text){push('',esc(e.text),true);alertBanner(e.text);}return;}
   if(k==='mission'){$('missv').textContent=(e.done?e.done.filter(Boolean).length:0)+'/'+((e.steps||[]).length);$('miss').innerHTML=(e.title?'<b>'+esc(e.title)+'</b><br>':'')+(e.steps||[]).map(function(s,i){return(e.done&&e.done[i]?'✓ ':'· ')+esc(s)}).join('<br>');return;}
   if(k==='live'){if(e.title)push('',esc(e.title),true);return;}
   if(k==='net'){$('net').textContent=e.ok===false?'DOWN':'OK';return;}
 }
 window.ui={event:event};
+
+// alert banner
+function alertBanner(t){var a=$('alert');if(!a)return;a.textContent=t;a.classList.add('show');clearTimeout(a._t);a._t=setTimeout(function(){a.classList.remove('show');},4200);}
+// power-on sequence (plays once when the HUD opens)
+(function(){var el=$('boot');if(!el)return;var lines=['INITIALISING CORE…','LINKING AI PROVIDERS…','SYNCING TELEMETRY…','SECOND SCREEN ONLINE'],i=0,bl=$('bootLine');
+  var iv=setInterval(function(){bl.textContent=lines[i++]||lines[lines.length-1];if(i>=lines.length)clearInterval(iv);},600);
+  setTimeout(function(){el.classList.add('gone');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},900);},2700);})();
 
 // ---------- data panels (providers, usage, spotlight, ticker) ----------
 function renderProviders(p){if(!p)return;$('provCount').textContent=p.length;var keys=0;
