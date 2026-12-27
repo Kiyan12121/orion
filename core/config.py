@@ -5,7 +5,7 @@ import os
 
 from .paths import CONFIG_PATH
 
-VERSION = "8.15.0"
+VERSION = "8.16.0"
 
 # Any OpenAI-compatible service can be added here. Each has its OWN free allowance,
 # so ORION spreads work across all providers that have a key.
@@ -66,8 +66,8 @@ DEFAULT_PROVIDERS = [
     # Needs your Account ID in the URL, so paste the token in the KEY box and the Account ID in the ACCOUNT box.
     {"id": "cloudflare", "label": "Cloudflare Workers AI (free daily)", "api_key": "", "account": "",
      "base_url": "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1",
-     "fast": ["@cf/meta/llama-3.1-8b-instruct", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"],
-     "smart": ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"],
+     "fast": ["@cf/meta/llama-3.1-8b-instruct-fp8-fast", "@cf/openai/gpt-oss-20b"],
+     "smart": ["@cf/openai/gpt-oss-120b", "@cf/openai/gpt-oss-20b"],
      "vision": ["@cf/meta/llama-3.2-11b-vision-instruct"],
      "key_url": "https://dash.cloudflare.com/profile/api-tokens"},
 
@@ -192,6 +192,10 @@ def _migrate(data):
                         if m not in lst:
                             lst.append(m)
                     p[k] = lst
+            if p.get("id") == "cloudflare" and not data.get("_cf_tuned"):  # 8.16: best-value verified models, drop pricey 70B
+                p["fast"] = ["@cf/meta/llama-3.1-8b-instruct-fp8-fast", "@cf/openai/gpt-oss-20b"]
+                p["smart"] = ["@cf/openai/gpt-oss-120b", "@cf/openai/gpt-oss-20b"]
+                p["vision"] = ["@cf/meta/llama-3.2-11b-vision-instruct"]
             if p.get("id") == "openrouter":      # 2.0.1: use OpenRouter's free auto-router (handles images)
                 for k in ("vision", "fast", "smart"):
                     lst = p.setdefault(k, [])
@@ -207,6 +211,7 @@ def _migrate(data):
     if loc.get("model") in ("qwen2.5:3b", "", None) and not data.get("_v3"):
         loc["model"] = "auto"                 # 3.0: pick the best installed model automatically
     data["_v3"] = True
+    data["_cf_tuned"] = True                   # 8.16: Cloudflare model retune applied once
     v = data.get("voice", {})
     for old in ("rate", "prefer_voice", "stt_model"):
         v.pop(old, None)
