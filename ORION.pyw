@@ -88,6 +88,7 @@ class Api:
         self._hud_log = []           # recent activity, backfilled into the HUD when it opens
         self._last_model = ""
         self._hud_tele_stop = threading.Event()
+        self._hcache = {}            # short-lived cache for HUD data panels
         tools.CTX.update(memory=self._memory, config=self._cfg, notify=self._notify,
                          set_theme=self._set_theme, cancel=self._cancel,
                          emit=self._emit)
@@ -2125,8 +2126,21 @@ class Api:
             d = {"kind": "telemetry"}
             if psutil:
                 try:
-                    d["cpu"] = round(psutil.cpu_percent(interval=None))
+                    cores = psutil.cpu_percent(interval=None, percpu=True)
+                    d["cores"] = [round(x) for x in cores][:12]
+                    d["cpu"] = round(sum(cores) / len(cores)) if cores else 0
                     d["ram"] = round(psutil.virtual_memory().percent)
+                    try:
+                        d["disk"] = round(psutil.disk_usage(os.path.abspath(os.sep)).percent)
+                    except Exception:
+                        pass
+                    try:
+                        b = psutil.sensors_battery() if hasattr(psutil, "sensors_battery") else None
+                        if b is not None:
+                            d["batt"] = round(b.percent)
+                            d["plug"] = bool(b.power_plugged)
+                    except Exception:
+                        pass
                     n = psutil.net_io_counters()
                     if last:
                         d["net_dn"] = max(0, n.bytes_recv - last[0]) / 1.4
@@ -2163,6 +2177,84 @@ class Api:
             "online": True,
             "feed": list(getattr(self, "_hud_log", []))[-8:],
         }
+
+    def _hcache_get(self, key, ttl, fn):
+        """Return cached value for key, refreshing with fn() when older than ttl seconds."""
+        now = time.time()
+        v = self._hcache.get(key)
+        if v and now - v[0] < ttl:
+            return v[1]
+        try:
+            val = fn()
+        except Exception:
+            val = v[1] if v else None
+        self._hcache[key] = (now, val)
+        return val
+
+    def hud_data(self):
+        """Rich data bundle the HUD polls for its cycling panels (money, weather, world, keys, usage)."""
+        out = {}
+        try:
+            provs = []
+            for p in getattr(self._brain, "cloud", []):
+                provs.append({"label": getattr(p, "label", getattr(p, "id", "?")),
+                              "keys": int(getattr(p, "key_count", 1) or 1),
+                              "ok": bool(getattr(p, "configured", True))})
+            out["providers"] = provs[:10]
+        except Exception:
+            pass
+        out["money"] = self._hcache_get("money", 240, self._hud_money)
+        out["weather"] = self._hcache_get("weather", 900, self._hud_weather)
+        out["world"] = self._hcache_get("world", 900, self._hud_world)
+        out["usage"] = self._hcache_get("usage", 45, self._hud_usage)
+        return out
+
+    def _hud_money(self):
+        from core import money
+        c = money.centre()
+        bv = c.get("by_venture") or []
+        best = None
+        if bv:
+            b0 = bv[0]
+            best = {"name": b0[0], "amount": b0[1]} if isinstance(b0, (list, tuple)) and len(b0) >= 2 else {"name": str(b0)}
+        return {"last7": c.get("last7"), "last30": c.get("last30"), "this_month": c.get("this_month"),
+                "total": c.get("total"), "trend": c.get("trend"), "spark": c.get("spark"),
+                "next": c.get("next_action"), "best": best}
+
+    def _hud_weather(self):
+        from core import localintel
+        a = localintel.area() or {}
+        w = a.get("weather") or {}
+        if not w and not a.get("sunrise"):
+            return None
+        r = a.get("river") or {}
+        return {"temp": w.get("temp"), "sky": w.get("sky"), "wind": w.get("wind"),
+                "rain_at": w.get("rain_at"), "sunrise": a.get("sunrise"), "sunset": a.get("sunset"),
+                "river": r.get("name"), "river_state": r.get("state") or r.get("trend")}
+
+    def _hud_world(self):
+        try:
+            g = self.globe_feeds() or {}
+        except Exception:
+            return None
+        launches = g.get("launches") or []
+        big = g.get("big") or g.get("quake")
+        nxt = launches[0] if launches else None
+        return {"launch": ({"name": nxt.get("name"), "when": nxt.get("when") or nxt.get("net")} if isinstance(nxt, dict) else None),
+                "quake": (big if isinstance(big, (str, dict)) else None),
+                "count_launch": len(launches)}
+
+    def _hud_usage(self):
+        from core import providers as P
+        try:
+            u = P._load_usage()
+        except Exception:
+            return None
+        req = tok = 0
+        for pid, v in (u.get("providers") or {}).items():
+            req += int(v.get("requests", 0) or 0)
+            tok += int(v.get("tokens", 0) or 0)
+        return {"requests": req, "tokens": tok, "model": getattr(self, "_last_model", "") or ""}
 
     def list_monitors(self):
         """Detect connected displays for the Settings panel. Returns [{n, w, h, x, y, primary, main, hud}]."""
