@@ -83,6 +83,8 @@ GROUPS = {
               r"brief me|morning brief|my brief|daily brief|rundown|catch me up|what'?s (?:my day|today|on today)|how'?s (?:today|my day)|sum(?:marise)? up my day|schedule (?:a |the |my )?brief|brief (?:at|time)"),
     "hud": ({"second_screen"},
             r"\bhud\b|\bmsi\b|second (?:monitor|screen|display)|2nd (?:monitor|screen)|other (?:monitor|screen)|put yourself on|ambient display|second-?screen"),
+    "backup": ({"backup_now", "backup_list", "restore_backup"},
+               r"back ?up|backup|restore|save everything|save my data|lost my data|data safe|snapshot of my data"),
     "clipfactory": ({"clip_factory", "clip_factory_brief"},
                     r"clip factory|afk clip|auto[- ]?clip|drop ?folder|clip while (?:i'?m |you'?re )?(?:away|afk)|factory brief|clip campaign|clips? on (?:my|the) (?:laptop|box)"),
     "strategy": ({"plan_day", "decide_now", "business_ideas", "book_my_day", "auto_plan_set"},

@@ -35,7 +35,7 @@ from core import money                                      # noqa: E402
 from core import holo                                       # noqa: E402,F401
 from core import plus                                       # noqa: E402
 from core import skillbook                                  # noqa: E402
-from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud, strategist, clipfactory  # noqa: E402,F401
+from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud, strategist, clipfactory, backup  # noqa: E402,F401
 from core.autonomy import Autonomy                          # noqa: E402
 from core import gaming as gaming_mod                        # noqa: E402
 from core.routines import NightShift                        # noqa: E402
@@ -114,6 +114,7 @@ class Api:
         tools.CTX["lite"] = self.lite_profile
         tools.CTX["hud"] = self.hud_toggle          # v8.8: second-screen HUD open/close/move
         clipfactory.start_if_enabled()              # v8.18: resume AFK clip factory if it was left on
+        backup.start_if_enabled()                   # v8.20: daily local data backups
         try:   # instant "clip that" hotkey, works inside games
             import keyboard
             keyboard.add_hotkey(self._cfg.setdefault("gaming", {}).get("clip_hotkey", "ctrl+alt+c"),
