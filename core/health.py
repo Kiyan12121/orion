@@ -35,13 +35,21 @@ def _bad(id, name, detail, fix=None, fix_label="FIX"):
 
 
 def _check_key(p):
-    if not p.get("api_key"):
+    if not str(p.get("api_key", "")).strip():
         return "missing"
+    base = str(p.get("base_url", ""))
+    if "{account}" in base:                          # Cloudflare etc. need an Account ID in the URL
+        acct = str(p.get("account", "")).strip()
+        if not acct:
+            return "noaccount"
+        base = base.replace("{account}", acct)
     try:
-        r = requests.get(p["base_url"].rstrip("/") + "/models", timeout=8,
+        r = requests.get(base.rstrip("/") + "/models", timeout=8,
                          headers={"Authorization": f"Bearer {p['api_key']}"})
         if r.status_code in (401, 403):
             return "rejected"
+        if r.status_code == 404:                     # some providers don't expose /models but the key is valid
+            return "ok"
         return "ok" if r.status_code < 500 else "down"
     except Exception:
         return "offline"
@@ -70,6 +78,8 @@ def run_checks(api):
             out.append(_warn("key_" + p["id"], nm, "No key — free extra allowance if you add one.", "open:" + p.get("key_url", ""), "GET KEY"))
         elif st == "rejected":
             out.append(_bad("key_" + p["id"], nm, "Key was rejected — make a new one and paste it in Settings.", "open:" + p.get("key_url", ""), "NEW KEY"))
+        elif st == "noaccount":
+            out.append(_bad("key_" + p["id"], nm, "Key added but the Account ID is missing — paste your Cloudflare Account ID in Settings, or this brain can't run.", "settings", "SETTINGS"))
         else:
             out.append(_warn("key_" + p["id"], nm, "Couldn't reach it right now (internet or their servers)."))
     if not working:
@@ -184,6 +194,17 @@ def run_checks(api):
         out.append(_warn("backup", "Cloud backup", "No cloud backup this week.", "backup", "BACK UP"))
     else:
         out.append(_ok("backup", "Cloud backup", "Last backup " + time.strftime("%a %d %b %H:%M", time.localtime(last)), "backup", "BACK UP"))
+    try:                                             # v8.20: local data backups (separate from cloud)
+        from . import backup as _bk
+        bl = _bk.list_backups()
+        if not bl:
+            out.append(_warn("localbackup", "Local backups", "No local backup yet — one command keeps your data safe.", "backup_local", "BACK UP"))
+        elif time.time() - os.path.getmtime(bl[0]["path"]) > 2 * 86400:
+            out.append(_warn("localbackup", "Local backups", f"Last local backup {bl[0]['when']} — getting old.", "backup_local", "BACK UP"))
+        else:
+            out.append(_ok("localbackup", "Local backups", f"{len(bl)} kept · latest {bl[0]['when']}.", "backup_local", "BACK UP"))
+    except Exception:
+        pass
     out.append(_ok("profile", "Device profile", ("Lite (low-RAM laptop): wake word, clip buffer and overnight video "
                                                  "jobs are off.") if api.lite_profile else "Full — every feature on."))
     order = {"bad": 0, "warn": 1, "ok": 2}
@@ -226,6 +247,10 @@ def fix(api, fid):
     if fid == "extras":
         api._install_extras(voice_id=True)
         return "Installing voice extras — watch the chat for progress."
+    if fid == "backup_local":
+        from . import backup as _bk
+        p = _bk.make_backup("manual")
+        return f"Backed up locally to {os.path.basename(p)} — kept on this PC only."
     if fid == "remote_on":
         api.devices_action("remote_on")
         return "Phone access is on — see Devices for the address and PIN."
