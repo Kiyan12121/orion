@@ -50,6 +50,27 @@ def _context():
                         + (", LIVE now" if o.get("live") else ""))
     except Exception:
         pass
+    try:                                           # v8.23: exams + revision so plans go exam-first when they're near
+        from .study import overview as _study_ov
+        s = _study_ov()
+        exams = s.get("exams") or []
+        due = sum(int(d.get("due", 0) or 0) for d in (s.get("decks") or []))
+        if exams:
+            nx = exams[0]
+            label = nx.get("subject") or nx.get("name") or nx.get("title") or "exam"
+            bits.append(f"EXAMS: next is {label} in {nx.get('days')} day(s)"
+                        + (f" ({len(exams)} exams coming up)" if len(exams) > 1 else ""))
+        if due:
+            bits.append(f"{due} flashcard(s) due for revision")
+    except Exception:
+        pass
+    try:
+        from .scholar import weakest_topics
+        weak = weakest_topics(4)
+        if weak:
+            bits.append("Weakest topics to revise: " + "; ".join(weak))
+    except Exception:
+        pass
     return "\n".join(bits)
 
 
@@ -68,7 +89,9 @@ def _ask_json(system, user, tier="smart"):
 def _gen_plan(when):
     system = ("You are ORION, Kiyan's decisive personal chief of staff. Plan his " + str(when or "today") +
               " as a realistic, prioritised timeline. You CHOOSE for him — be specific and confident, not wishy-washy. "
-              "Fit school hours and energy, protect a little downtime, and push high-leverage venture + revision work. "
+              "Fit school hours and energy, protect a little downtime. If an exam is within ~10 days, make revising "
+              "the WEAKEST named topics the day's top priority over hustle work, and name the topic in the task; "
+              "otherwise balance revision and his money ventures. "
               'Reply JSON only: {"headline":"one punchy line for the day","blocks":[{"time":"HH:MM","task":"...",'
               '"why":"a few words"}],"focus":"the single most important thing today"}. 5-8 blocks.')
     return _ask_json(system, WHO + "\n\nHis situation now:\n" + _context() + f"\n\nPlan {when}.")
@@ -146,7 +169,8 @@ def book_my_day(when="today"):
       {})
 def decide_now():
     system = ("You are ORION, Kiyan's decisive chief of staff. Pick the SINGLE best thing he should do right now, "
-              "given the time of day and his situation. Be confident and concrete — you decide. "
+              "given the time of day and his situation. Be confident and concrete — you decide. If an exam is near "
+              "and flashcards or weak topics are pending, revising a weak topic usually wins over hustle work. "
               'Reply JSON only: {"do":"the one action","why":"one sentence","first_step":"a 1-line starting point"}.')
     data = _ask_json(system, WHO + "\n\nHis situation now:\n" + _context() + "\n\nWhat should he do right now?")
     if not data or not data.get("do"):
