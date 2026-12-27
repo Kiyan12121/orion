@@ -377,6 +377,17 @@ class Provider:
 
     # ------------------------------------------------------------------ speech to text
     def transcribe(self, wav_bytes, filename="speech.wav", mime="audio/wav", prompt=None):
+        # Cloudflare Workers AI: free Whisper via the native /ai/run endpoint (base64 JSON, not OpenAI-compat)
+        if self.id == "cloudflare" or (self.stt and str(self.stt).startswith("@cf/")):
+            import base64 as _b64
+            model = self.stt or "@cf/openai/whisper-large-v3-turbo"
+            run_url = self.base_url.rsplit("/ai/v1", 1)[0] + "/ai/run/" + model
+            r = requests.post(run_url, headers={"Authorization": f"Bearer {self.api_key}",
+                                                "Content-Type": "application/json"},
+                              json={"audio": _b64.b64encode(wav_bytes).decode(), "language": "en"}, timeout=90)
+            if r.status_code == 200:
+                return ((r.json().get("result") or {}).get("text") or "").strip()
+            raise ProviderError(f"Cloudflare transcription failed: HTTP {r.status_code} {r.text[:150]}")
         last = None
         for model in [self.stt, "whisper-large-v3"]:
             if not model:

@@ -5,7 +5,7 @@ import os
 
 from .paths import CONFIG_PATH
 
-VERSION = "8.18.0"
+VERSION = "8.19.0"
 
 # Any OpenAI-compatible service can be added here. Each has its OWN free allowance,
 # so ORION spreads work across all providers that have a key.
@@ -69,6 +69,7 @@ DEFAULT_PROVIDERS = [
      "fast": ["@cf/meta/llama-3.1-8b-instruct-fp8-fast", "@cf/openai/gpt-oss-20b"],
      "smart": ["@cf/openai/gpt-oss-120b", "@cf/openai/gpt-oss-20b"],
      "vision": ["@cf/meta/llama-3.2-11b-vision-instruct"],
+     "stt": "@cf/openai/whisper-large-v3-turbo",
      "key_url": "https://dash.cloudflare.com/profile/api-tokens"},
 
     # Cohere — free trial key, ~1,000 calls/month, no card, OpenAI-compatible (good Command models).
@@ -197,6 +198,8 @@ def _migrate(data):
                 p["fast"] = ["@cf/meta/llama-3.1-8b-instruct-fp8-fast", "@cf/openai/gpt-oss-20b"]
                 p["smart"] = ["@cf/openai/gpt-oss-120b", "@cf/openai/gpt-oss-20b"]
                 p["vision"] = ["@cf/meta/llama-3.2-11b-vision-instruct"]
+            if p.get("id") == "cloudflare":      # 8.19: enable free Cloudflare Whisper for transcription
+                p.setdefault("stt", "@cf/openai/whisper-large-v3-turbo")
             if p.get("id") == "openrouter":      # 2.0.1: use OpenRouter's free auto-router (handles images)
                 for k in ("vision", "fast", "smart"):
                     lst = p.setdefault(k, [])

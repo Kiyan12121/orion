@@ -396,11 +396,10 @@ class Api:
             calls.maybe_call(self._cfg, "morning", "Here's your morning report. " + text[:250], self._gaming)
 
     def _wake_command(self, wav):
-        prov = self._brain.groq_like
-        if not prov:
+        if not self._brain.stt_chain:
             return
         try:
-            text = prov.transcribe(wav)
+            text = self._brain.transcribe(wav)
         except Exception:
             return
         if text:
@@ -421,10 +420,9 @@ class Api:
     _speaking = False
 
     def _transcribe(self, wav, prompt=None):
-        prov = self._brain.groq_like
-        if not prov:
-            raise RuntimeError("Voice input needs a Groq key (free) — add it in Settings.")
-        return prov.transcribe(wav, prompt=prompt)
+        if not self._brain.stt_chain:
+            raise RuntimeError("Voice input needs a free speech key (Cloudflare or Groq) — add one in Settings.")
+        return self._brain.transcribe(wav, prompt=prompt)
 
     def _listen_session(self, purpose="command", start_timeout=8.0):
         """Listen until the user has finished, then hand the text to the interface to send."""
@@ -846,8 +844,8 @@ class Api:
         if not self._ears.available:
             self._emit("toast", level="warn", text="Microphone support isn't installed (sounddevice) — run 1_SETUP.bat.")
             return False
-        if not self._brain.groq_like:
-            self._emit("toast", level="warn", text="Voice input needs a Groq key (free) — add it in Settings.")
+        if not self._brain.stt_chain:
+            self._emit("toast", level="warn", text="Voice input needs a free speech key (Cloudflare or Groq) — add one in Settings.")
             return False
         self._followup = False
         threading.Thread(target=self._listen_session, daemon=True).start()
@@ -1610,8 +1608,7 @@ class Api:
         return self._shift.listing()
 
     def transcribe_bytes(self, raw):
-        prov = self._brain.groq_like
-        if not prov or not raw:
+        if not self._brain.stt_chain or not raw:
             return ""
         head = raw[:12]
         name, mime = ("speech.webm", "audio/webm")
@@ -1622,7 +1619,7 @@ class Api:
         elif head[:4] == b"RIFF":
             name, mime = "speech.wav", "audio/wav"
         try:
-            return prov.transcribe(raw, name, mime, prompt=self._ears.vocab())
+            return self._brain.transcribe(raw, name, mime, prompt=self._ears.vocab())
         except Exception:
             return ""
 

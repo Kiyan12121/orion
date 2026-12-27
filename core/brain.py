@@ -231,6 +231,9 @@ class Brain:
         self.cloud = [self._Provider(p) for p in self.cfg["providers"] if p.get("api_key") or p.get("keyless")]
         self.local = self._Provider({**self.cfg["local"], "id": "local"}, local=True)
         self.groq_like = next((p for p in self.cloud if p.stt), None)
+        # 8.19: transcription chain — free Cloudflare Whisper first, then Groq/others as fallback
+        self.stt_chain = sorted((p for p in self.cloud if p.stt),
+                                key=lambda p: 0 if p.id == "cloudflare" else 1)
 
     def status(self):
         return {"brain": self.cfg["brain"], "theme": self.cfg["theme"],
@@ -325,6 +328,19 @@ class Brain:
                 if n:
                     self.emit("toast", level="info", text=f"🧠 Learned {n} new thing(s) about you.")
             threading.Thread(target=learn, daemon=True).start()
+
+    def transcribe(self, wav, filename="speech.wav", mime="audio/wav", prompt=None):
+        """Speech-to-text with failover: free Cloudflare Whisper first, then Groq/others."""
+        chain = getattr(self, "stt_chain", None) or ([self.groq_like] if self.groq_like else [])
+        errs = []
+        for p in chain:
+            if not p or not p.configured:
+                continue
+            try:
+                return p.transcribe(wav, filename, mime, prompt=prompt)
+            except Exception as e:  # noqa: BLE001 — try the next STT provider
+                errs.append(f"{p.label}: {str(e)[:120]}")
+        raise ProviderError("Transcription failed: " + ("; ".join(errs[-3:]) if errs else "no speech provider configured"))
 
     def quick(self, system, user, allowed=frozenset(), tier="smart", max_steps=4):
         """A small, fenced-off agent: only the given tools, no memory, no streaming.
