@@ -171,6 +171,13 @@ body.state-speaking .wave b,body.state-listening .wave b{animation-duration:.5s}
   font:700 13px var(--mono);letter-spacing:.14em;padding:9px 24px;box-shadow:0 0 34px rgba(var(--cr),.6);
   transition:opacity .4s,transform .4s;pointer-events:none;max-width:62vw;text-align:center;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 #alert.show{opacity:1;transform:translate(-50%,0)}
+/* ambient idle mode — panels recede, the clock + reactor take over */
+.col,.midbar,.ticker,.top{transition:opacity 1.2s,filter 1.2s}
+.core{transition:transform 1.2s}
+body.ambient .col,body.ambient .midbar,body.ambient .ticker{opacity:.1;filter:blur(1.4px);pointer-events:none}
+body.ambient .top{opacity:.32}
+body.ambient .core{transform:scale(1.16)}
+body.ambient .wclocks,body.ambient .progs,body.ambient .wave{opacity:.5}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.001s!important}}
 </style>
 </head>
@@ -324,8 +331,12 @@ function gauge(id,pct){pct=Math.max(0,Math.min(100,pct||0));$(id).style.strokeDa
 function kb(n){n=n||0;return n>=1048576?(n/1048576).toFixed(1):(n/1024).toFixed(1);}
 
 var running={};
+var lastActive=Date.now();
+function bumpActive(){lastActive=Date.now();document.body.classList.remove('ambient');}
+setInterval(function(){if(Date.now()-lastActive>75000 && document.body.className.indexOf('state-idle')>=0 && !document.getElementById('boot'))document.body.classList.add('ambient');},4000);
 function event(e){
   if(!e||!e.kind)return;var k=e.kind;
+  if(k==='tool'||k==='message'||k==='reply'||k==='speaking'||k==='toast'||(k==='state'&&e.state&&e.state!=='idle'))bumpActive();
   if(k==='telemetry'){
     if(typeof e.cpu!=='undefined'){$('cpuv').textContent=e.cpu+'%';gauge('cpuArc',e.cpu);var rc=$('rCpu');if(rc)rc.style.strokeDashoffset=(992.7*(1-Math.min(100,e.cpu)/100)).toFixed(1);}
     if(typeof e.ram!=='undefined'){$('ramv').textContent=e.ram+'%';gauge('ramArc',e.ram);var rr=$('rRam');if(rr)rr.style.strokeDashoffset=(672.3*(1-Math.min(100,e.ram)/100)).toFixed(1);}
@@ -388,6 +399,24 @@ function buildSpots(){
     (wd.launch?'<div class="spotbig" style="font-size:19px;line-height:1.1">🚀 '+esc(wd.launch.name||'Launch')+'</div><div class="spotrow"><span class="k">WHEN</span><span class="v">'+esc(wd.launch.when||'soon')+'</span></div>':'')+
     (wd.count_launch?'<div class="spotrow"><span class="k">UPCOMING</span><span class="v">'+wd.count_launch+' launches</span></div>':'')+
     (wd.quake?'<div class="spotrow"><span class="k">QUAKE</span><span class="v">'+esc(typeof wd.quake==='string'?wd.quake:(wd.quake.place||wd.quake.title||''))+'</span></div>':'')});
+  var cr=DATA.creator;
+  if(cr&&(cr.followers!=null||cr.live))spots.push({t:'CREATOR',tag:cr.live?'🔴 LIVE':'TIKTOK',html:
+    '<div class="spotbig">'+(cr.followers!=null?fmtK(cr.followers):'—')+' <small>followers</small></div>'+
+    (cr.d7!=null?'<div class="spotrow"><span class="k">THIS WEEK</span><span class="v"><span class="trend '+(cr.d7>0?'up':cr.d7<0?'down':'flat')+'">'+(cr.d7>0?'+':'')+cr.d7+'</span></span></div>':'')+
+    (cr.likes!=null?'<div class="spotrow"><span class="k">LIKES</span><span class="v">'+fmtK(cr.likes)+'</span></div>':'')+
+    (cr.videos!=null?'<div class="spotrow"><span class="k">VIDEOS</span><span class="v">'+cr.videos+'</span></div>':'')+
+    (cr.live?'<div class="nextact">🔴 You\'re LIVE right now, '+esc(title)+'.</div>':'')});
+  var ag=DATA.agenda;
+  if(ag&&((ag.next&&ag.next.length)||ag.busy))spots.push({t:'AGENDA',tag:'SCHEDULE',html:
+    (ag.busy?'<div class="spotbig" style="font-size:18px;line-height:1.1">● '+esc(ag.busy)+'</div><div class="spotrow"><span class="k">NOW</span><span class="v">in progress</span></div>':'')+
+    (ag.next||[]).slice(0,4).map(function(x){return '<div class="spotrow"><span class="k">'+esc(x.day)+' '+esc(x.time)+'</span><span class="v" style="max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.title)+'</span></div>';}).join('')});
+  var u=DATA.usage;
+  if(u)spots.push({t:'SESSION',tag:'AI',html:
+    '<div class="spotbig">'+fmtK(u.requests)+' <small>requests today</small></div>'+
+    (u.tokens!=null?'<div class="spotrow"><span class="k">TOKENS</span><span class="v">'+fmtK(u.tokens)+'</span></div>':'')+
+    (u.model?'<div class="spotrow"><span class="k">MODEL</span><span class="v">'+esc(u.model)+'</span></div>':'')+
+    '<div class="spotrow"><span class="k">PROVIDERS</span><span class="v">'+((DATA.providers||[]).length)+' linked</span></div>'});
+  spots.push(spotCalendar());
   spots.push(spotCountdown());
   // dots
   $('spotDots').innerHTML=spots.map(function(){return '<i></i>';}).join('');
@@ -400,6 +429,15 @@ function spotAstro(){var mo=moon();return{t:'ASTRO',tag:'SKY',html:
   '<div class="spotrow"><span class="k">PHASE</span><span class="v">'+mo.name+'</span></div>'+
   '<div class="spotrow"><span class="k">MOON AGE</span><span class="v">'+mo.age+' days</span></div>'+
   (DATA.weather&&DATA.weather.sunrise?'<div class="spotrow"><span class="k">SUN</span><span class="v">↑'+esc(DATA.weather.sunrise)+' ↓'+esc(DATA.weather.sunset||'')+'</span></div>':'')};}
+function spotCalendar(){var d=new Date(),y=d.getFullYear(),m=d.getMonth(),today=d.getDate(),
+  first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),
+  evDays={};(DATA.agenda&&DATA.agenda.next||[]).forEach(function(x){var mm=(''+x.day).match(/\b(\d{1,2})\b/);if(mm)evDays[+mm[1]]=1;});
+  var mn=d.toLocaleDateString('en-GB',{month:'long'}).toUpperCase(),g='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font:600 10px var(--mono);text-align:center">';
+  ['M','T','W','T','F','S','S'].forEach(function(w){g+='<span style="color:var(--dim)">'+w+'</span>';});
+  for(var i=0;i<first;i++)g+='<span></span>';
+  for(var dd=1;dd<=days;dd++){var is=dd===today;g+='<span style="padding:2px 0;border-radius:3px;'+(is?'background:var(--c);color:#02050a;font-weight:700':'color:var(--text)')+(evDays[dd]&&!is?';box-shadow:inset 0 -3px 0 rgba(var(--cr),.7)':'')+'">'+dd+'</span>';}
+  g+='</div>';
+  return{t:'CALENDAR',tag:mn,html:'<div style="margin-top:2px">'+g+'</div>'};}
 function spotCountdown(){var d=new Date(),wd=d.getDay(),target,label;
   if(wd>=1&&wd<=5&&(d.getHours()<15||(d.getHours()===15&&d.getMinutes()<10))){target=new Date(d);target.setHours(15,10,0,0);label='HOME TIME (15:10)';}
   else{target=new Date(d);target.setHours(24,0,0,0);label='DAY ENDS';}
@@ -457,7 +495,9 @@ if(!boot()){
     usage:{requests:342,tokens:184000,model:'gpt-oss-120b'},
     money:{last7:128,last30:540,this_month:612,total:4820,trend:'up',spark:'▂▃▅▄▆▇',next:"£40/week to hit 'new GPU' (23d left)",best:{name:'Clipping',amount:210}},
     weather:{temp:6,sky:'Light rain',wind:'12 mph SW',rain_at:'20:00',sunrise:'08:16',sunset:'15:54',river:'River Soar'},
-    world:{launch:{name:'Falcon 9 · Starlink',when:'Tomorrow 04:12'},count_launch:3,quake:{place:'M5.1 — off Japan'}}});
+    world:{launch:{name:'Falcon 9 · Starlink',when:'Tomorrow 04:12'},count_launch:3,quake:{place:'M5.1 — off Japan'}},
+    creator:{followers:1820,likes:24300,videos:48,d7:64,live:false},
+    agenda:{busy:null,next:[{title:'Maths exam',day:'Wed 30 Dec',time:'09:00'},{title:'Go live — Rivals',day:'Fri 02 Jan',time:'19:00'}]}});
   var demo=[['state',{state:'thinking'}],['tool',{name:'web_search',status:'running'}],['tool',{name:'web_search',status:'done'}],['tool',{name:'clip_brief',status:'running'}],['speaking',{text:'Cutting your clip to the brief now, sir — 9:16, hook on the cold open.'}],['message',{text:'Done. Two clips rendered and the caption drafted.',model:'gpt-oss-120b',tier:'smart'}],['state',{state:'idle'}]];
   var i=0;(function step(){if(i<demo.length){event(Object.assign({kind:demo[i][0]},demo[i][1]));i++;setTimeout(step,1300);}})();
   event({kind:'mission',title:'Clip to brief — TLRP',steps:['Read requirements','Find the moment','Render 9:16','Draft caption'],done:[1,1,1,0]});

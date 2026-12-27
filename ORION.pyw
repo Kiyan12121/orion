@@ -2207,7 +2207,21 @@ class Api:
         out["weather"] = self._hcache_get("weather", 900, self._hud_weather)
         out["world"] = self._hcache_get("world", 900, self._hud_world)
         out["usage"] = self._hcache_get("usage", 45, self._hud_usage)
+        out["agenda"] = self._hcache_get("agenda", 120, self._hud_agenda)
+        out["creator"] = self._hcache_get("creator", 180, self._hud_creator)
         return out
+
+    def _hud_agenda(self):
+        s = self.schedule_get(14)
+        its = s.get("items") or []
+        return {"busy": s.get("busy"),
+                "next": [{"title": x["title"], "day": x["day"], "time": x["time"]} for x in its[:4]]}
+
+    def _hud_creator(self):
+        o = self.streams_get() or {}
+        last = o.get("last") or {}
+        return {"followers": last.get("followers"), "likes": last.get("likes"),
+                "videos": last.get("videos"), "d7": o.get("d7"), "live": bool(o.get("live"))}
 
     def _hud_money(self):
         from core import money
