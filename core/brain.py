@@ -83,6 +83,8 @@ GROUPS = {
               r"brief me|morning brief|my brief|daily brief|rundown|catch me up|what'?s (?:my day|today|on today)|how'?s (?:today|my day)|sum(?:marise)? up my day|schedule (?:a |the |my )?brief|brief (?:at|time)"),
     "hud": ({"second_screen"},
             r"\bhud\b|\bmsi\b|second (?:monitor|screen|display)|2nd (?:monitor|screen)|other (?:monitor|screen)|put yourself on|ambient display|second-?screen"),
+    "strategy": ({"plan_day", "decide_now", "business_ideas"},
+                 r"plan (?:my|the|out my) day|sort (?:out )?my day|organ(?:ise|ize) my day|what'?s the plan|what should i do(?: (?:now|next))?|what (?:do|shall) i do|decide (?:for me|what)|what now\b|new (?:business|money|side ?hustle)? ?idea|money ideas?|side ?hustle|ways? to make money|think of (?:a |an )?(?:new )?idea|come up with .*idea"),
     "merch": ({"merch_log", "merch_summary", "merch_shop", "currency_convert"}, r"merch|fourthwall|hoodie|t-?shirt|tee\b|shop|order|design idea|sold a|payout|dollars?|usd|in £|convert"),
     "telegram": ({"telegram_setup", "telegram_status"}, r"telegram|tg\b|botfather|bot token"),
     "bookmarklet": ({"make_bookmarklet"}, r"bookmarklet|book ?mark|javascript:|js snippet|run on (the|a) page|browser button"),

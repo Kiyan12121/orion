@@ -35,7 +35,7 @@ from core import money                                      # noqa: E402
 from core import holo                                       # noqa: E402,F401
 from core import plus                                       # noqa: E402
 from core import skillbook                                  # noqa: E402
-from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud  # noqa: E402,F401
+from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud, strategist  # noqa: E402,F401
 from core.autonomy import Autonomy                          # noqa: E402
 from core import gaming as gaming_mod                        # noqa: E402
 from core.routines import NightShift                        # noqa: E402
@@ -2209,6 +2209,11 @@ class Api:
         out["usage"] = self._hcache_get("usage", 45, self._hud_usage)
         out["agenda"] = self._hcache_get("agenda", 120, self._hud_agenda)
         out["creator"] = self._hcache_get("creator", 180, self._hud_creator)
+        try:
+            from core import strategist
+            out["strategy"] = strategist.latest()
+        except Exception:
+            pass
         return out
 
     def _hud_agenda(self):

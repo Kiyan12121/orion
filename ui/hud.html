@@ -416,6 +416,20 @@ function buildSpots(){
     (u.tokens!=null?'<div class="spotrow"><span class="k">TOKENS</span><span class="v">'+fmtK(u.tokens)+'</span></div>':'')+
     (u.model?'<div class="spotrow"><span class="k">MODEL</span><span class="v">'+esc(u.model)+'</span></div>':'')+
     '<div class="spotrow"><span class="k">PROVIDERS</span><span class="v">'+((DATA.providers||[]).length)+' linked</span></div>'});
+  var st=DATA.strategy;
+  if(st){
+    if(st.kind==='plan'&&st.blocks)spots.push({t:"ORION'S PLAN",tag:'TODAY',html:
+      '<div class="spotbig" style="font-size:16px;line-height:1.15">'+esc(st.headline||'Today')+'</div>'+
+      st.blocks.slice(0,4).map(function(b){return '<div class="spotrow"><span class="k">'+esc(b.time||'')+'</span><span class="v" style="max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(b.task||'')+'</span></div>';}).join('')+
+      (st.focus?'<div class="nextact">🎯 '+esc(st.focus)+'</div>':'')});
+    else if(st.kind==='now'&&st.do)spots.push({t:'DO NOW',tag:'ORION',html:
+      '<div class="spotbig" style="font-size:18px;line-height:1.15">'+esc(st.do)+'</div>'+
+      (st.why?'<div class="spotrow"><span class="v" style="max-width:100%;white-space:normal;color:var(--dim)">'+esc(st.why)+'</span></div>':'')+
+      (st.first_step?'<div class="nextact">→ '+esc(st.first_step)+'</div>':'')});
+    else if(st.kind==='ideas'&&st.ideas)spots.push({t:'NEW IDEAS',tag:'ORION',html:
+      '<div class="spotbig" style="font-size:15px;line-height:1.15">💡 '+esc((st.ideas[0]||{}).name||'')+'</div>'+
+      st.ideas.slice(0,3).map(function(x){return '<div class="spotrow"><span class="k" style="max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.name||'')+'</span><span class="v">'+esc(x.potential||'')+'</span></div>';}).join('')});
+  }
   spots.push(spotCalendar());
   spots.push(spotCountdown());
   // dots
@@ -497,7 +511,8 @@ if(!boot()){
     weather:{temp:6,sky:'Light rain',wind:'12 mph SW',rain_at:'20:00',sunrise:'08:16',sunset:'15:54',river:'River Soar'},
     world:{launch:{name:'Falcon 9 · Starlink',when:'Tomorrow 04:12'},count_launch:3,quake:{place:'M5.1 — off Japan'}},
     creator:{followers:1820,likes:24300,videos:48,d7:64,live:false},
-    agenda:{busy:null,next:[{title:'Maths exam',day:'Wed 30 Dec',time:'09:00'},{title:'Go live — Rivals',day:'Fri 02 Jan',time:'19:00'}]}});
+    agenda:{busy:null,next:[{title:'Maths exam',day:'Wed 30 Dec',time:'09:00'},{title:'Go live — Rivals',day:'Fri 02 Jan',time:'19:00'}]},
+    strategy:{kind:'plan',headline:'Revise hard, then go live',focus:'Two Maths past-paper sections before 6pm',blocks:[{time:'16:00',task:'Maths past paper',why:'exam in 3 days'},{time:'17:30',task:'Cut 3 clips from last stream',why:'clipping £'},{time:'19:00',task:'Go live — Rivals',why:'followers'},{time:'21:00',task:'List 5 Vinted items',why:'flips'}]}});
   var demo=[['state',{state:'thinking'}],['tool',{name:'web_search',status:'running'}],['tool',{name:'web_search',status:'done'}],['tool',{name:'clip_brief',status:'running'}],['speaking',{text:'Cutting your clip to the brief now, sir — 9:16, hook on the cold open.'}],['message',{text:'Done. Two clips rendered and the caption drafted.',model:'gpt-oss-120b',tier:'smart'}],['state',{state:'idle'}]];
   var i=0;(function step(){if(i<demo.length){event(Object.assign({kind:demo[i][0]},demo[i][1]));i++;setTimeout(step,1300);}})();
   event({kind:'mission',title:'Clip to brief — TLRP',steps:['Read requirements','Find the moment','Render 9:16','Draft caption'],done:[1,1,1,0]});
