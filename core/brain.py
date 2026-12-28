@@ -83,6 +83,8 @@ GROUPS = {
               r"brief me|morning brief|my brief|daily brief|rundown|catch me up|what'?s (?:my day|today|on today)|how'?s (?:today|my day)|sum(?:marise)? up my day|schedule (?:a |the |my )?brief|brief (?:at|time)"),
     "hud": ({"second_screen"},
             r"\bhud\b|\bmsi\b|second (?:monitor|screen|display)|2nd (?:monitor|screen)|other (?:monitor|screen)|put yourself on|ambient display|second-?screen"),
+    "help": ({"abilities"},
+             r"what can you do|what can orion do|\bhelp\b|your commands|what are you able|how do i use you|what else can you|list your|what can you help"),
     "content": ({"content_ideas", "clip_titles", "best_time_to_post", "content_plan"},
                 r"content idea|video idea|clip idea|what should i (?:post|stream|make|clip|upload)|title idea|caption for|"
                 r"hashtags?\b|what should i call|best time to post|when should i (?:post|go live|stream)|content plan|plan my content|"

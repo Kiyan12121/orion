@@ -1,0 +1,57 @@
+# ORION — what it can do
+
+Everything below works in plain English, by voice or chat. You don't need the exact words.
+
+## Your day
+- "Plan my day" — ORION builds a prioritised timeline and puts it on your HUD
+- "Book my day" — same, but it also books every block into your calendar
+- "What should I do now?" — the single best next move, with a first step
+- "What's on today?" — your schedule
+- ORION also plans your day automatically each morning (toggle in Settings → Automation)
+
+## Calendar & meetings
+- "Book a meeting with Joe tomorrow at 4" — with people, a place/link and a prep reminder
+- "Book me an hour of revision this evening" — ORION finds a free gap and books it
+- "Move my revision to 6pm" / "reschedule the meeting to Friday"
+- "Remind me to ... at ..."  ·  "what meetings do I have?"  ·  repeats: daily/weekly/biweekly/monthly
+
+## Money & ventures
+- "Money centre" — 7/30-day and all-time totals, trend and next move across every venture
+- "Log £20 from a flip"  ·  "what did I earn this week?"
+- Reselling: "price check ...", "log a flip", "what sold", "make me a listing"
+
+## Content & growth (Creator Coach)
+- "Content ideas" / "what should I stream?" — fresh ideas for your niche, each with a hook
+- "Title ideas for this clip" / "hashtags for a clutch win"
+- "Best time to post" / "when should I go live?"
+- "Plan my content this week"
+
+## Clipping
+- "Edit this video to these requirements ..." — ORION cuts a clip to a paid-campaign brief
+- "Start the clip factory" — drop stream/podcast recordings in a folder and it auto-cuts clips while you're away
+- "Set clip factory brief ..." — every drop gets cut to that campaign
+
+## Study & GCSEs
+- "Quiz me on ..."  ·  "make flashcards for ..."  ·  spaced-repetition built in
+- "Build my revision timetable" — aimed at your weakest topics and soonest exams
+- "How long until my exams?"  ·  "tutor me on ..."  ·  "mark this essay"
+- When an exam is near, ORION automatically makes your day revision-first
+
+## Second screen (HUD)
+- "Put yourself on my second monitor" — the ambient command-deck HUD
+- Settings → Displays: pick your main monitor and which screen the HUD uses
+- It also lights up automatically when the screensaver kicks in
+
+## Email & comms
+- "Connect my Gmail"  ·  "list my email accounts"  ·  "check my mail" / "any unread?"
+- "Reply to that" / "send an email to ..." — ORION shows it first, only sends on your yes
+
+## Ideas & strategy
+- "Give me a new money idea" — realistic, low-cost ideas tailored to you
+- "Decide for me" — ORION makes the call when you're stuck
+
+## Automation & safety
+- "Back up my data" / "restore the latest backup" — daily local backups (kept on your PC only)
+- "Health check" — tells you what's working and what needs fixing
+- Auto-restart if it ever crashes; morning auto-planning; free-time check-ins — all in Settings → Automation
+- Add API keys or set the connect PIN in Settings (or just paste keys in chat)
