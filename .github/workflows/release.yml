@@ -17,6 +17,18 @@ permissions:
   contents: write
 
 jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Minimal deps for import checks
+        run: pip install requests psutil || true
+      - name: ORION self-test (compile + routing + config)
+        run: PYTHONPATH=. python scripts/selftest.py
+
   build:
     runs-on: ubuntu-latest
     steps:
