@@ -10,6 +10,10 @@ Everything below works in plain English, by voice or chat. You don't need the ex
 - "What's on today?" — your schedule
 - ORION also plans your day automatically each morning (toggle in Settings → Automation)
 
+## Catching up
+- "What did I miss?" — reminders and alerts you haven't seen; the bell keeps two weeks of them, even after a restart
+- Ctrl+K — find any page or command by typing roughly what you want; start with "jot" to capture a thought
+
 ## Jots (quick capture)
 - Ctrl+J, or "jot ..." — throw a thought at ORION and it files it: homework, calendar, exams, habits, ideas or notes
 - "Jot maths homework page 42 due Friday"  ·  "jot dentist Tuesday at 4"  ·  "jot video idea: ..."

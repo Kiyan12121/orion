@@ -81,6 +81,8 @@ GROUPS = {
                   r"playbook|flip finder|clip night|money check|revision set|content plan|run (?:my|the|a) \w+|game ?plan|workflow"),
     "brief": ({"morning_brief", "brief_schedule"},
               r"brief me|morning brief|my brief|daily brief|rundown|catch me up|what'?s (?:my day|today|on today)|how'?s (?:today|my day)|sum(?:marise)? up my day|schedule (?:a |the |my )?brief|brief (?:at|time)"),
+    "activity": ({"activity_recent"},
+                 r"(?:did|have) i miss|\bnotifications?\b|what happened|while i was (?:away|out|gone|afk|asleep|at school)|activity (?:log|centre|center|feed)"),
     "today": ({"today_page"},
               r"\btoday(?:'?s)? (?:page|screen|view|board)\b|(?:show|open|see) (?:me )?(?:my day|today)\b|day at a glance|day dial"),
     "jots": ({"jot", "jots_list", "jot_move"},

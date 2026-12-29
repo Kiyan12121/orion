@@ -5,7 +5,7 @@ import os
 
 from .paths import CONFIG_PATH
 
-VERSION = "8.29.0"
+VERSION = "8.30.0"
 
 # Any OpenAI-compatible service can be added here. Each has its OWN free allowance,
 # so ORION spreads work across all providers that have a key.
@@ -94,6 +94,7 @@ DEFAULTS = {
     "clipfactory": {"enabled": False, "in_dir": "", "brief": "", "mode": "brief", "count": 3},  # v8.18: AFK clip factory
     "backup": {"enabled": True, "keep": 20, "daily": True},  # v8.20: automatic local data backups
     "jots": {"auto_file": True},             # v8.28: file clear jots straight away (off = everything waits in the inbox)
+    "activity": {"enabled": True, "days": 14},   # v8.30: saved notification history behind the bell
     "watchdog": {"auto_restart": True},  # v8.22: relaunch after a crash (crash-loop protected)
     "brain": "auto",            # auto = cloud pool -> local | cloud | local
     "theme": "standby",         # standby | serious | stealth | executive | hacker

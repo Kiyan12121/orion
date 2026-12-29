@@ -147,3 +147,66 @@ const Today=(()=>{
   const _ev=ui.event; ui.event=e=>{ _ev(e); if(on("today")&&["schedule_changed","mission","synced"].includes(e.kind)) load(); };
   return {load};
 })();
+/* ================= activity: what ORION told you, kept ================= */
+const Activity=(()=>{
+  let items=[], unread=0, filter="", timer=0; const drawer=$("#drawer"), list=$("#nlist");
+  const bell=()=>{ const c=$("#ncount"); c.textContent=unread>9?"9+":unread; c.classList.toggle("show",unread>0); $("#bBell").setAttribute("aria-label",unread?`Activity, ${unread} new`:"Activity"); };
+  const dayName=t=>{ const d=new Date(t*1000), n=new Date(); const k=Math.round((new Date(n.toDateString())-new Date(d.toDateString()))/864e5); return k<=0?"Today":k===1?"Yesterday":d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"}); };
+  function paint(){ bell(); const show=items.filter(x=>!filter||(filter==="needs"?x.kind==="alert"||x.kind==="warn":x.kind===filter));
+    $("#nclear").hidden=!items.length;
+    if(!show.length){ list.innerHTML=`<div class="actnone"><span class="arcmark"><i></i><b></b></span><p>${items.length?"Nothing of that kind lately.":"All quiet, sir. Reminders, alerts and cards will be kept here."}</p></div>`; return; }
+    let day=""; list.innerHTML=show.map(x=>{ const d=dayName(x.t), h=d!==day?`<h3>${esc(d)}</h3>`:""; day=d; const tm=new Date(x.t*1000).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+      return `${h}<div class="act is-${x.kind}${x.read?"":" new"}" data-id="${esc(x.id)}"><time>${tm}</time><div>${x.card?`<button class="actopen" title="Open this card again">${esc(x.text)}</button>`:`<p>${esc(x.text)}</p>`}${x.n>1?`<small>${x.n} times</small>`:""}</div><button class="actx" aria-label="Dismiss"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`; }).join(""); }
+  const take=r=>{ if(r&&r.items){ items=r.items; unread=r.unread; } paint(); };
+  async function load(){ try{ take(await api.activity_get()); }catch(e){} }
+  async function act(b){ try{ take(await api.activity_action(b)); }catch(e){ toast("That didn't save. Try again.","warn"); } }
+  function open(){ drawer.classList.add("show"); load().then(()=>{ if(unread) api.activity_action({action:"read"}).then(()=>{ unread=0; bell(); }).catch(()=>{}); }); }   /* new ones stay marked until it's closed */
+  function close(){ drawer.classList.remove("show"); items.forEach(x=>x.read=true); }
+  $("#bBell").onclick=()=>drawer.classList.contains("show")?close():open();
+  $("#nclose").onclick=close; $("#nclear").onclick=()=>act({action:"clear"});
+  $("#actfilt").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; filter=b.dataset.f; $$("#actfilt button").forEach(x=>x.classList.toggle("on",x===b)); paint(); };
+  list.onclick=e=>{ const row=e.target.closest(".act"); if(!row) return; const x=items.find(i=>i.id===row.dataset.id);
+    if(e.target.closest(".actx")) act({action:"remove",id:row.dataset.id}); else if(e.target.closest(".actopen")&&x) holoCard({...x.card,proactive:false}); };
+  const _ev=ui.event; ui.event=e=>{ _ev(e); if(e.kind==="toast"||e.kind==="card"){ clearTimeout(timer); timer=setTimeout(async()=>{ await load(); if(drawer.classList.contains("show")&&unread) api.activity_action({action:"read"}).then(()=>{ unread=0; bell(); }).catch(()=>{}); },500); } };
+  const booted=setInterval(()=>{ if(api&&$("#boot").classList.contains("gone")){ clearInterval(booted); load(); } },700);
+  return {open,close,load};
+})();
+
+/* ================= command palette: rough typing, recents, jots ================= */
+CMDS.push(["What did I miss","what did i miss","CATCH UP"],["Plan my day","plan my day","TODAY"],["Decide for me","what should I do now","TODAY"],["Show my activity",()=>Activity.open(),"CATCH UP"],
+  ["Put the HUD on my second screen","put yourself on my second monitor","VIEW"],["Change the look",()=>$("#skinBtn").click(),"VIEW"],["What can you do","what can you do","HELP"]);
+const Palette=(()=>{
+  const box=$("#palin"), out=$("#palitems"); let sel=0, list=[], hint=0;
+  const nice=s=>{ s=s.toLowerCase(); return s[0].toUpperCase()+s.slice(1); };
+  const pages=()=>$$(".nav[data-page]").filter(n=>!n.classList.contains("osonly")||document.body.classList.contains("os")).map(n=>({t:nice(n.querySelector(".tip").textContent),k:"page",run:()=>go(n.dataset.page)}));
+  const cmds=()=>CMDS.filter(c=>!(c[2]==="PAGE"&&/^Open /.test(c[0]))).map(c=>({t:c[0],k:nice(c[2]),run:typeof c[1]==="function"?c[1]:()=>{ go("comms"); send(c[1]); }}));
+  /* every word has to be found: best at the start of a word, then inside one, then as letters in order */
+  function score(q,item){ const hay=(item.t+" "+item.k).toLowerCase(); let total=0;
+    for(const w of q.split(/\s+/)){ let s=0; const i=hay.indexOf(w);
+      if(i===0) s=12; else if(i>0&&/\W/.test(hay[i-1])) s=9; else if(i>0&&w.length>1) s=5;
+      else if(w.length>2){ let j=-1, first=-1, ok=true; for(const ch of w){ j=hay.indexOf(ch,j+1); if(j<0){ ok=false; break; } if(first<0) first=j; } if(ok&&j-first<=w.length*2) s=2; }
+      if(!s) return 0; total+=s; }
+    return total-item.t.length/60; }
+  function build(){ const raw=box.value.trim(), q=raw.toLowerCase(), all=[...pages(),...cmds()], rec=UIP.recent||[]; sel=0;
+    const jot=raw.match(/^jot(?:\s+(.*))?$/i);
+    if(jot){ const text=(jot[1]||"").trim(); list=text?[{t:`Jot “${text}”`,k:"",id:"paljot",sec:"Jots",run:()=>Jots.add(text)}]:[{t:"Keep typing your thought",k:"",sec:"Jots",stay:true},{t:"Open my jots",k:"",sec:"Jots",run:()=>Jots.open()}];
+      if(text){ const n=++hint; api.jot_preview(text).then(p=>{ if(n===hint&&p.label){ const e=$("#paljot small"); if(e) e.textContent="to "+p.label; } }).catch(()=>{}); } }
+    else if(!q){ const r=rec.map(t=>all.find(x=>x.t===t)).filter(Boolean);
+      list=[...r.map(x=>({...x,sec:"Recent"})),...pages().map(x=>({...x,k:"",sec:"Go to"})),...cmds().map(x=>({...x,sec:"Do"}))]; }
+    else { const hits=all.map(x=>({...x,s:score(q,x)+(rec.includes(x.t)?1.5:0)})).filter(x=>x.s>1.5).sort((a,b)=>b.s-a.s).slice(0,12);
+      const ask={t:`Ask ORION “${raw}”`,k:"",sec:"Ask",run:()=>{ go("comms"); send(raw); }};
+      /* a whole sentence is a question for ORION, not a menu search */
+      list=raw.split(/\s+/).length>3&&!(hits[0]&&hits[0].t.toLowerCase().startsWith(q))?[ask,...hits.map(x=>({...x,sec:"Commands"}))]:[...hits.map(x=>({...x,sec:"Best matches"})),ask]; }
+    draw(); }
+  function draw(){ let sec=""; out.innerHTML=list.map((c,i)=>{ const h=c.sec!==sec?`<h6>${c.sec}</h6>`:""; sec=c.sec; return `${h}<div class="it${i===sel?" sel":""}" role="option" id="${c.id||"pal"+i}" aria-selected="${i===sel}" data-i="${i}"><span>${esc(c.t)}</span><small>${esc(c.k==="page"?"page":c.k)}</small></div>`; }).join(""); mark(true); }
+  function mark(top){ [...out.querySelectorAll(".it")].forEach((e,i)=>{ e.classList.toggle("sel",i===sel); e.setAttribute("aria-selected",i===sel); if(i===sel){ box.setAttribute("aria-activedescendant",e.id); if(top) out.scrollTop=0; else e.scrollIntoView({block:"nearest"}); } }); }
+  function run(i){ const c=list[i]; if(!c||c.stay) return; close(); if(c.sec!=="Ask"&&c.sec!=="Jots") saveUi({recent:[c.t,...(UIP.recent||[]).filter(t=>t!==c.t)].slice(0,5)}); c.run(); }
+  function open(){ $("#palette").classList.add("show"); box.value=""; build(); setTimeout(()=>box.focus(),10); }
+  function close(){ $("#palette").classList.remove("show"); }
+  box.addEventListener("input",build);
+  box.addEventListener("keydown",e=>{ const n=list.length; if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); if(n) sel=(sel+(e.key==="ArrowDown"?1:-1)+n)%n; mark(); } else if(e.key==="Enter"){ e.preventDefault(); run(sel); } });
+  out.addEventListener("click",e=>{ const it=e.target.closest(".it"); if(it) run(+it.dataset.i); });
+  $("#palette").addEventListener("mousedown",e=>{ if(e.target.id==="palette") close(); });
+  return {open,close};
+})();
+function openPal(){ Palette.open(); } function closePal(){ Palette.close(); }

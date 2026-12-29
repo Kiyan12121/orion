@@ -1871,9 +1871,10 @@ body.embed .shell::before,body.embed .shell::after{display:none}
 <div id="toasts"></div>
 <div id="upd"><span id="updtxt">Update available</span><button class="btn small" id="updGo">INSTALL</button><button class="x" id="updX">×</button></div>
 
-<div class="drawer" id="drawer"><div class="ph">TODAY'S FEED <span><button id="nclear">CLEAR</button> <button id="nclose">CLOSE</button></span></div><div class="feedwrap"><h6 class="feedh">POP-UPS · CLICK TO REOPEN</h6><div id="feedList"></div><h6 class="feedh">NOTIFICATIONS</h6></div><div style="flex:1;overflow:auto" id="nlist"><div class="nt"><div class="empty">Nothing yet.</div></div></div></div>
+<div class="drawer" id="drawer" role="dialog" aria-label="Activity"><div class="acttop"><h2>Activity</h2><button class="jotlink" id="nclear">Clear all</button><button class="ib" id="nclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="actfilt" id="actfilt" role="group" aria-label="Show"><button data-f="" class="on">Everything</button><button data-f="needs">Needed you</button><button data-f="card">Cards</button></div><div class="actlist" id="nlist"></div></div>
 
-<div id="palette"><div class="pal"><input id="palin" placeholder="Type a command or ask anything…"><div class="items" id="palitems"></div></div></div>
+<div id="palette"><div class="pal" role="dialog" aria-label="Commands"><div class="jotin"><span class="arcmark"><i></i><b></b></span><input id="palin" role="combobox" aria-expanded="true" aria-controls="palitems" aria-label="Find a command" autocomplete="off" spellcheck="false" placeholder="Find a page, run a command or ask anything"></div><div class="items" id="palitems" role="listbox"></div><div class="palfoot"><span><kbd>↑</kbd><kbd>↓</kbd> choose</span><span><kbd>Enter</kbd> run</span><span><kbd>jot</kbd> + a thought files it</span></div></div></div>
 
 <div class="veil" id="vJot"><div class="jotbox" role="dialog" aria-label="Jot something down">
   <div class="jotin"><span class="arcmark"><i></i><b></b></span>
@@ -1990,7 +1991,7 @@ body.embed .shell::before,body.embed .shell::after{display:none}
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let api=null, cfg={name:"ORION",title:"sir"}, state="idle", busy=false, micOn=false, micLevel=0, audioLevel=0, lite=false, speaking=false;
-let pendingConfirm=null, actN=0, current=null, notes=[], unread=0;
+let pendingConfirm=null, actN=0, current=null;
 const THEMES={standby:"STANDBY",serious:"SERIOUS",stealth:"STEALTH",executive:"CEO",scholar:"SCHOLAR",hacker:"HACKER"};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const hhmm=()=>new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
@@ -2156,11 +2157,7 @@ function toast(text,level){ const t=document.createElement("div"); t.className="
   t.onclick=()=>{ t.classList.add("out"); setTimeout(()=>t.remove(),300); };
   if($("#toasts").children.length>4) $("#toasts").firstElementChild.remove();
   setTimeout(()=>{t.classList.add("out"); setTimeout(()=>t.remove(),300);},4600);
-  notes.unshift({t:hhmm(),text,level}); notes=notes.slice(0,80); if(!$("#drawer").classList.contains("show")){ unread++; paintBell(); } renderNotes(); }
-function paintBell(){ $("#ncount").textContent=unread>9?"9+":unread; $("#ncount").classList.toggle("show",unread>0); }
-function renderNotes(){ $("#nlist").innerHTML=notes.length?notes.map(n=>`<div class="nt"><time>${n.t}</time>${esc(n.text)}</div>`).join(""):'<div class="nt"><div class="empty">Nothing yet.</div></div>'; }
-$("#bBell").onclick=()=>{ $("#drawer").classList.toggle("show"); unread=0; paintBell(); };
-$("#nclose").onclick=()=>$("#drawer").classList.remove("show"); $("#nclear").onclick=()=>{ notes=[]; renderNotes(); };
+}
 
 /* ================= confirm ================= */
 function showConfirm(e){ pendingConfirm=e.id; $("#confirmText").textContent=e.text; $("#vConfirm").classList.add("show"); }
@@ -2641,13 +2638,10 @@ function holoCard(c){ c=c||{};
   if(life) h.timer=setTimeout(()=>{ if(!h.pinned) holoKill(h); },life*1000);
   el.addEventListener("mouseenter",()=>{ clearTimeout(h.timer); el.classList.add("hold"); });
   el.addEventListener("mouseleave",()=>{ el.classList.remove("hold"); if(!h.pinned&&life) h.timer=setTimeout(()=>{ if(!h.pinned) holoKill(h); },8000); });
-  if(!FEED.length||FEED[0].c.title!==c.title) FEED.unshift({t:hhmm(),c}); FEED=FEED.slice(0,60); renderFeed(); }
-let FEED=[];
+  }
 function holoBeam(el){ const core=document.querySelector(".orb"); if(!core||document.body.classList.contains("lite")) return; const a=core.getBoundingClientRect(), b=el.getBoundingClientRect();
   const sv=document.createElementNS("http://www.w3.org/2000/svg","svg"); sv.setAttribute("class","hbeam"); const x1=a.left+a.width/2, y1=a.top+a.height/2, x2=b.left+(b.left>x1?0:b.width), y2=b.top+20;
   sv.innerHTML=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><circle cx="${x2}" cy="${y2}" r="4"/>`; document.body.appendChild(sv); setTimeout(()=>sv.remove(),900); }
-function renderFeed(){ const l=$("#feedList"); if(!l) return; l.innerHTML=FEED.length?FEED.map((f,i)=>`<div class="fd" data-i="${i}"><time>${f.t}</time><b>${esc(f.c.title||"")}</b><small>${esc(((f.c.items||[]).join(" · ")||f.c.text||"").slice(0,110))}</small></div>`).join(""):'<div class="empty" style="padding:12px 14px">Nothing yet today.</div>';
-  $$("#feedList .fd").forEach(d=>d.onclick=()=>holoCard({...FEED[+d.dataset.i].c,proactive:false})); }
 function holoKill(h){ clearTimeout(h.timer); h.el.classList.add("out"); setTimeout(()=>h.el.remove(),500); HOLO.list=HOLO.list.filter(x=>x!==h); }
 function holoClear(){ HOLO.list.filter(h=>!h.pinned).forEach(holoKill); }
 
@@ -2800,18 +2794,7 @@ CMDS.push(["Dictation mode (type what I say)",()=>api.dictate_toggle(),"VOICE"],
   ["Find my phone",()=>api.ring_phone(),"PHONE"],["Clip that",()=>api.clip_now(),"GAMING"],["Quiz me",()=>send("quiz me on my flashcards"),"STUDY"],["Start a 25-minute focus session",()=>api.study_action({action:"focus",minutes:25,brk:5}),"STUDY"],
   ["Back up to the cloud",async()=>toast(await api.backup_now()),"UPKEEP"],["Gaming stats",()=>send("how much have I played this week"),"GAMING"],["How much have I earned",()=>send("how much have I earned this month"),"VENTURES"],["Globe mode",()=>globeOpen(null),"STARK"],["Local intel: crime around home",()=>globeOpen(null,true),"STARK"],["Threat scan",()=>scanOpen(),"STARK"],["Suit up",()=>api.suit_up(),"STARK"],["Hologram: DNA",()=>holoOpen("dna","DNA double helix",""),"STARK"],["Hologram: water molecule",()=>holoOpen("molecule","Water — H₂O","h2o"),"STARK"]);
 CMDS.push(["Jot something down",()=>Jots.open(),"JOTS"]);
-let palSel=0, palList=[];
-function openPal(){ $("#palette").classList.add("show"); $("#palin").value=""; filterPal(); setTimeout(()=>$("#palin").focus(),10); }
-function closePal(){ $("#palette").classList.remove("show"); }
-function filterPal(){ const q=$("#palin").value.toLowerCase().trim(); palList=CMDS.filter(c=>!q||c[0].toLowerCase().includes(q)||c[2].toLowerCase().includes(q));
-  if(q) palList.push([`Ask ORION: “${$("#palin").value}”`,$("#palin").value,"ASK"]); palSel=0; drawPal(); }
-function drawPal(){ $("#palitems").innerHTML=palList.map((c,i)=>`<div class="it ${i===palSel?"sel":""}" data-i="${i}">${esc(c[0])}<small>${c[2]}</small></div>`).join("");
-  $$("#palitems .it").forEach(el=>el.onclick=()=>runPal(+el.dataset.i)); }
-function runPal(i){ const c=palList[i]; if(!c) return; closePal(); typeof c[1]==="function"?c[1]():send(c[1]); }
-$("#palin").addEventListener("input",filterPal);
-$("#palin").addEventListener("keydown",e=>{ if(e.key==="ArrowDown"){ palSel=Math.min(palSel+1,palList.length-1); drawPal(); e.preventDefault(); }
-  else if(e.key==="ArrowUp"){ palSel=Math.max(palSel-1,0); drawPal(); e.preventDefault(); } else if(e.key==="Enter"){ runPal(palSel); } else if(e.key==="Escape") closePal(); });
-$("#palette").addEventListener("click",e=>{ if(e.target.id==="palette") closePal(); });
+/* the palette itself lives in arc.js (openPal, closePal) */
 
 /* ================= keys ================= */
 document.addEventListener("keydown",e=>{
@@ -3981,6 +3964,10 @@ setTimeout(()=>{ if(api||window.pywebview||(EMBED&&!window.parent.OS_PREVIEW)) r
       money:{month:142,last7:38,trend:"up",next:"£7/week to hit 'Summer fund'",bars:[20,55,48,90,118,142],chase:["Fade Lab Barbers"],goal:{name:"Summer fund",got:186.5,target:500,pct:37}},
       channel:{followers:958,week:42,live:false},habits:H.map(h=>({name:h.name,streak:h.streak,today:h.today,week:h.week})),jots:Jots.data.inbox.length,
       next:{title:"Revise Biology Paper 1: Transport",why:"The exam is in 3 days, and it's your weakest topic there.",page:"study",say:"start a 25 minute focus session on Biology",label:"Start 25 minutes"}}; };
+  { const T=Date.now()/1000, D=86400; let N=[{id:"n1",t:T-400,kind:"alert",text:"Revise Biology starts in 10 minutes, sir.",read:false},{id:"n2",t:T-1500,kind:"card",text:"Rain at 15:00",read:false,card:{title:"Rain at 15:00",kind:"weather",icon:"🌧",text:"Bring a coat for the ride home."}},
+      {id:"n3",t:T-5200,kind:"warn",text:"Couldn't reach Vinted, so I'll try again in 10 minutes.",read:true,n:3},{id:"n4",t:T-9000,kind:"info",text:"Backed up your data (4 MB).",read:true},{id:"n5",t:T-D,kind:"alert",text:"New mail from Fade Lab Barbers: “Yes, let's talk about the booking bot”",read:true},{id:"n6",t:T-D-3600,kind:"info",text:"🎬 Made 3 Shorts from stream_oct30.mp4",read:true}];
+    if(/[?&]empty\b/.test(location.search)) N=[]; const V=()=>A({items:N.map(x=>({...x})),unread:N.filter(x=>!x.read).length});
+    Object.assign(api,{activity_get:V,activity_action:b=>{ if(b.action==="read") N.forEach(x=>x.read=true); else if(b.action==="clear") N=[]; else N=N.filter(x=>x.id!==b.id); return V(); }}); }
   boot(); },1500);
 </script>
 <div id="hwins"></div><div id="hwdock"></div>
