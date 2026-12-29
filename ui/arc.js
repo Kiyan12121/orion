@@ -156,7 +156,7 @@ const Activity=(()=>{
     $("#nclear").hidden=!items.length;
     if(!show.length){ list.innerHTML=`<div class="actnone"><span class="arcmark"><i></i><b></b></span><p>${items.length?"Nothing of that kind lately.":"All quiet, sir. Reminders, alerts and cards will be kept here."}</p></div>`; return; }
     let day=""; list.innerHTML=show.map(x=>{ const d=dayName(x.t), h=d!==day?`<h3>${esc(d)}</h3>`:""; day=d; const tm=new Date(x.t*1000).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
-      return `${h}<div class="act is-${x.kind}${x.read?"":" new"}" data-id="${esc(x.id)}"><time>${tm}</time><div>${x.card?`<button class="actopen" title="Open this card again">${esc(x.text)}</button>`:`<p>${esc(x.text)}</p>`}${x.n>1?`<small>${x.n} times</small>`:""}</div><button class="actx" aria-label="Dismiss"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`; }).join(""); }
+      return `${h}<div class="actrow is-${x.kind}${x.read?"":" new"}" data-id="${esc(x.id)}"><time>${tm}</time><div>${x.card?`<button class="actopen" title="Open this card again">${esc(x.text)}</button>`:`<p>${esc(x.text)}</p>`}${x.n>1?`<small>${x.n} times</small>`:""}</div><button class="actx" aria-label="Dismiss"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`; }).join(""); }
   const take=r=>{ if(r&&r.items){ items=r.items; unread=r.unread; } paint(); };
   async function load(){ try{ take(await api.activity_get()); }catch(e){} }
   async function act(b){ try{ take(await api.activity_action(b)); }catch(e){ toast("That didn't save. Try again.","warn"); } }
@@ -165,7 +165,7 @@ const Activity=(()=>{
   $("#bBell").onclick=()=>drawer.classList.contains("show")?close():open();
   $("#nclose").onclick=close; $("#nclear").onclick=()=>act({action:"clear"});
   $("#actfilt").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; filter=b.dataset.f; $$("#actfilt button").forEach(x=>x.classList.toggle("on",x===b)); paint(); };
-  list.onclick=e=>{ const row=e.target.closest(".act"); if(!row) return; const x=items.find(i=>i.id===row.dataset.id);
+  list.onclick=e=>{ const row=e.target.closest(".actrow"); if(!row) return; const x=items.find(i=>i.id===row.dataset.id);
     if(e.target.closest(".actx")) act({action:"remove",id:row.dataset.id}); else if(e.target.closest(".actopen")&&x) holoCard({...x.card,proactive:false}); };
   const _ev=ui.event; ui.event=e=>{ _ev(e); if(e.kind==="toast"||e.kind==="card"){ clearTimeout(timer); timer=setTimeout(async()=>{ await load(); if(drawer.classList.contains("show")&&unread) api.activity_action({action:"read"}).then(()=>{ unread=0; bell(); }).catch(()=>{}); },500); } };
   const booted=setInterval(()=>{ if(api&&$("#boot").classList.contains("gone")){ clearInterval(booted); load(); } },700);
@@ -210,3 +210,17 @@ const Palette=(()=>{
   return {open,close};
 })();
 function openPal(){ Palette.open(); } function closePal(){ Palette.close(); }
+/* ================= one icon set: drawn lines in place of emoji on ORION's own buttons ================= */
+(()=>{
+  const I={"✉":"M3 6h18v12H3zM3 7l9 7 9-7","📅":"M4 6h16v14H4zM4 10h16M8 3v4M16 3v4","⚙":"M5 5h14v14H5zM9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3","👁":"M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6zM12 9a3 3 0 100 6 3 3 0 000-6","📚":"M4 5h7v15H4zM11 5h5v15h-5M16 6l4-1 2 14-4 1z",
+    "📢":"M4 10v4h4l8 5V5L8 10zM19 9a4 4 0 010 6","💤":"M20 14A8 8 0 1110 4a7 7 0 0010 10z","✍":"M4 20l1-5L16 4l4 4L9 19zM14 6l4 4","🎙":"M9 4a3 3 0 016 0v7a3 3 0 01-6 0zM5 11a7 7 0 0014 0M12 18v3","🌤":"M12 8a4 4 0 100 8 4 4 0 000-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2",
+    "🌍":"M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18M12 3c-6 6-6 12 0 18M12 3c6 6 6 12 0 18","🛡":"M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4","🦾":"M12 3l7 4v6l-7 8-7-8V7zM9 11l3 2 3-2","💠":"M12 3l8 9-8 9-8-9zM4 12h16M12 3v18","◎":"M12 4a8 8 0 100 16 8 8 0 000-16M12 9a3 3 0 100 6 3 3 0 000-6M12 1v3M12 20v3M1 12h3M20 12h3",
+    "🗂":"M3 6h6l2 2h10v11H3zM8 13h8M12 11v5","↩":"M9 5L4 10l5 5M4 10h10a5 5 0 010 10h-3","📦":"M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9","👯":"M8 8h12v12H8zM4 16V4h12","🔤":"M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 16l4-9 4 9M9.500 13h5","🎨":"M13 6l5 5M4 20l1-4 9-9 4 4-9 9zM15 5l2-2 4 4-2 2","📶":"M4 17a9 9 0 1116 0M12 15l4-6M12 14a1.500 1.500 0 100 3 1.500 1.500 0 000-3",
+    "🚀":"M12 3v9M7 6a8 8 0 1010 0","🪟":"M3 5h18v14H3zM12 5v14","🎯":"M3 5h18v14H3zM7 9h10v6H7z","🌧":"M7 14a4 4 0 010-8 5 5 0 019-1 4 4 0 011 9M8 17l-1 4M13 17l-1 4M18 17l-1 4","🟫":"M3 12h2l2-6 3 12 3-9 3 6 2-3h3","⬜":"M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4","🌊":"M2 9c3-4 5 4 9 0s6 4 11 0M2 16c3-4 5 4 9 0s6 4 11 0","☕":"M4 9h13v6a5 5 0 01-5 5H9a5 5 0 01-5-5zM17 10h2a2 2 0 010 5h-2M9 3v3M13 3v3",
+    "🪐":"M12 7a5 5 0 100 10 5 5 0 000-10M5 15c-6 5 2 4 9-1s10-10 3-7","📞":"M6 3l3 5-2 2c1 3 4 6 7 7l2-2 5 3c0 2-2 3-4 3C10 21 3 14 3 7c0-2 1-4 3-4z","🎓":"M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6","📷":"M3 7h4l2-3h6l2 3h4v12H3zM12 9a4 4 0 100 8 4 4 0 000-8","🎮":"M7 7h10a5 5 0 014 8c-1 4-4 4-5 1H8c-1 3-4 3-5-1a5 5 0 014-8zM8 10v4M6 12h4M16 11v2",
+    "🎬":"M3 9h18v11H3zM3 9l1-4 16-2 1 4M9 4l2 4M15 3l2 4","📨":"M3 6h18v12H3zM3 7l9 7 9-7","⚡":"M13 2L5 14h6l-1 8 9-13h-6z","📊":"M4 20V10M10 20V4M16 20v-7M21 20H2","🔎":"M10 4a6 6 0 100 12 6 6 0 000-12M15 15l6 6","⚖":"M12 3v18M7 21h10M4 7h16M4 7l-3 7h6zM20 7l-3 7h6z","🧾":"M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6",
+    "💷":"M17 7a4 4 0 00-8 1v8c0 2-1 4-3 4h12M6 13h8","🔊":"M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 010 6M19 6a8 8 0 010 12"};
+  $$("#stage button,#stage label,#stage h5,.stage button,.stage label,.stage h5,.pages button,.pages label,.pages h5").forEach(el=>{ const t=el.firstChild; if(!t||t.nodeType!==3) return;
+    const m=t.data.match(/^\s*(\p{Extended_Pictographic}|◎)\uFE0F?\s*/u); if(!m||!I[m[1]]) return;
+    t.data=t.data.slice(m[0].length); if(el.tagName==="H5") return; t.before(Object.assign(document.createElement("template"),{innerHTML:`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[m[1]]}"/></svg>`}).content); });
+})();

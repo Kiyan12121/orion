@@ -2286,7 +2286,7 @@ function renderDMs(d){ if(!d) return; let h="";
   $("#dmlist").innerHTML=h; }
 function addRootLog(e){ if(!e) return; const ph=$("#rootlog .empty"); if(ph) ph.remove(); const d=document.createElement("div"); d.className="rl "+e.kind;
   d.innerHTML=`${esc(e.t.slice(11))} <b>${esc(e.kind.toUpperCase())}</b> ${esc(e.who)}: ${esc(e.text)}`; $("#rootlog").prepend(d); }
-$("#rootCheck").onclick=()=>{ $("#dmlist").innerHTML='<div class="empty">Reading Root…</div>'; api.root_check(); };
+$("#rootCheck").onclick=()=>{ $("#dmlist").innerHTML='<div class="empty wait">Reading Root…</div>'; api.root_check(); };
 $("#afkBtn").onclick=async()=>{ const on=!$("#afkchip").classList.contains("show"); toast(await api.root_afk(on,$("#afkNote").value)); };
 ["rWatch","rGame","rGameMode"].forEach(id=>$("#"+id).onchange=()=>api.root_settings({watch:$("#rWatch").checked,gaming_autoreply:$("#rGame").checked,gaming_reply:$("#rGameMode").value}));
 $("#rEnabled").onchange=async()=>{ await api.root_settings({enabled:$("#rEnabled").checked}); toast($("#rEnabled").checked?"Root is back on.":"Root off — ORION won't touch it or control your PC for it."); loadRoot(); };
@@ -2875,7 +2875,7 @@ function frame(t){ requestAnimationFrame(frame);
 /* ================= boot ================= */
 function fpsWatch(){ if(cfg.visuals!=="auto"||lite||fpsWatch.done) return; fpsWatch.done=1; setTimeout(()=>{ let n=0; const t0=performance.now(); const tick=()=>{ n++; if(performance.now()-t0<5000) requestAnimationFrame(tick); else { const fps=n/5;
     if(fps<28&&!document.hidden){ lite=true; document.body.classList.add("lite"); try{ initBg(); }catch(e){} api.auto_lite&&api.auto_lite(true); toast(`⚡ Smooth mode on — this machine was running at ${Math.round(fps)} fps. Change it in ⚙ Visuals.`); } } }; requestAnimationFrame(tick); },9000); }
-function applyCfg(c){ cfg=c; lite=!!c.lite; if(c.os&&!OSX.on&&!EMBED) setTimeout(osInit,50); setTimeout(fpsWatch,100); try{ addCustomDots(c.custom_modes); }catch(e){} document.body.classList.toggle("lite",lite); initBg();
+function applyCfg(c){ cfg=c; lite=!!c.lite||matchMedia("(prefers-reduced-motion:reduce)").matches; if(c.os&&!OSX.on&&!EMBED) setTimeout(osInit,50); setTimeout(fpsWatch,100); try{ addCustomDots(c.custom_modes); }catch(e){} document.body.classList.toggle("lite",lite); initBg();
   $("#name").textContent=c.name.toUpperCase(); $("#bootname").textContent=c.name.toUpperCase(); $("#bootver").textContent="v"+(c.version||"2.0"); document.title=c.name;
   $("#ringtext").textContent=`${c.name.toUpperCase()} · PERSONAL INTELLIGENCE SYSTEM · ALL SYSTEMS ONLINE · ${c.name.toUpperCase()} · AT YOUR SERVICE ·`; applyTheme(c.theme||"standby"); paintSpeak(c.speak); }
 async function boot(){ try{ applyUi(await api.ui_prefs()); }catch(e){} const c=await api.init(); applyCfg(c); const st=api.status();
