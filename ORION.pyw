@@ -35,7 +35,7 @@ from core import money                                      # noqa: E402
 from core import holo                                       # noqa: E402,F401
 from core import plus                                       # noqa: E402
 from core import skillbook                                  # noqa: E402
-from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud, strategist, clipfactory, backup, watchdog, content, guide, jots  # noqa: E402,F401
+from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud, strategist, clipfactory, backup, watchdog, content, guide, jots, today  # noqa: E402,F401
 from core.autonomy import Autonomy                          # noqa: E402
 from core import gaming as gaming_mod                        # noqa: E402
 from core.routines import NightShift                        # noqa: E402
@@ -2723,6 +2723,8 @@ class Api:
                     u[k] = str(b[k])[:10]
             if "simple" in b:
                 u["simple"] = bool(b["simple"])
+            if b.get("start") in ("comms", "today"):       # v8.29: which page ORION opens on
+                u["start"] = b["start"]
             if "proactive" in b:
                 self._cfg["proactive"] = bool(b["proactive"])
             config_mod.save(self._cfg)
@@ -2800,6 +2802,13 @@ class Api:
 
     def habits_get(self):
         return pctools.habits()
+
+    # ---------------------------------------------------------------- today page (v8.29)
+    def today_get(self):
+        """The whole day in one call. Weather only if it's already known: this page never waits on the internet."""
+        if time.time() - self._wx[0] > 900:
+            threading.Thread(target=self.life_get, daemon=True).start()
+        return {**today.snapshot(self._cfg), "weather": self._wx[1]}
 
     # ---------------------------------------------------------------- jots (v8.28)
     def jots_get(self):

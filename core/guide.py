@@ -5,6 +5,7 @@ from .tools import CTX, tool
 
 CATS = [
     ("Your day", [
+        "\"Show me my day\" — the Today page: a 24-hour dial of your day, your next move, homework, exams, money, channel and habits",
         "\"Plan my day\" — ORION builds a prioritised timeline and puts it on your HUD",
         "\"Book my day\" — same, but it also books every block into your calendar",
         "\"What should I do now?\" — the single best next move, with a first step",

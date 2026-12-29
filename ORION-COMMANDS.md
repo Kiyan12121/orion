@@ -3,6 +3,7 @@
 Everything below works in plain English, by voice or chat. You don't need the exact words.
 
 ## Your day
+- "Show me my day" — the Today page: a 24-hour dial of your day, your next move, homework, exams, money, channel and habits
 - "Plan my day" — ORION builds a prioritised timeline and puts it on your HUD
 - "Book my day" — same, but it also books every block into your calendar
 - "What should I do now?" — the single best next move, with a first step

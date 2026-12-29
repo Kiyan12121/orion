@@ -26,6 +26,8 @@ RULES = [
     (r"^(switch to |activate |engage |enable |go )?(standby|serious|stealth|executive|hacker|scholar|ceo)( mode)?$",
      "set_theme", lambda m: {"mode": m.group(2)}, None),
     (r"^(clip that|clip it|save that|record that)$", "clip_that", lambda m: {}, None),
+    (r"^(open |show )(me )?(the |my )?(today|day)( page| screen| view)?$|^today (page|screen|view)$|^my day at a glance$",
+     "today_page", lambda m: {}, None),
     (r"^(show |open |list |check )?(me )?(my |the )?jots?( inbox| list)?$|^what have i jotted( down)?$", "jots_list", lambda m: {}, None),
     (r"^(jot( (this|that|it))?( down)?|capture this|quick capture)[:,]? (.{3,})$", "jot", lambda m: {"text": m.group(5)}, None),
     (r"^(note|remember this idea)[:,]? (.{3,})$", "note_add", lambda m: {"text": m.group(2)}, lambda r, m: "Noted."),

@@ -1251,6 +1251,7 @@ body.embed .shell::before,body.embed .shell::after{display:none}
   <nav class="dock" id="dock">
     <div class="dlogo" title="ORION"><i></i><b></b><s></s></div>
     <button class="nav on" data-page="comms"><svg viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/></svg><span class="tip">COMMS</span></button>
+    <button class="nav" data-page="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/><path d="M12 1.5v2M12 20.5v2"/></svg><span class="tip">TODAY</span></button>
     <button class="nav osonly" data-page="os"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="tip">APPS · ORION OS</span></button>
     <button class="nav" data-page="dash"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></svg><span class="tip">DASHBOARD</span></button>
     <button class="nav" data-page="auto"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg><span class="tip">AUTOPILOT</span><span class="bdg" id="b-auto"></span></button>
@@ -1554,6 +1555,7 @@ body.embed .shell::before,body.embed .shell::after{display:none}
         </div>
 
         <!-- DASHBOARD -->
+        <div class="page" id="page-today" data-wide="1"><div class="scroll tdy" id="tdy"></div></div>
         <div class="page" id="page-dash" data-wide="1">
           <div class="scroll">
             <div class="hero"><div class="clk" id="hClock">--:--<small id="hDate">—</small></div>
@@ -2060,6 +2062,7 @@ window.ui={event(e){ switch(e.kind){
   case "gesture_state": gesPaint(); break;
   case "popups": if(e.what!=="cards") HW.list.filter(w=>!w.closed).forEach(w=>e.minimise?hwMin(w):hwClose(w)); if(e.what!=="windows") holoClear(); break;
   case "study": toast(e.text,e.ok?"":"warn"); $("#mkGo").textContent="✦ MAKE FLASHCARDS"; $("#mkGo").disabled=false; if(e.ok){ $("#mkTopic").value=$("#mkNotes").value=""; CARD=null; } if(on("study")) loadStudy(); break;
+  case "goto": if($("#page-"+e.page)) go(e.page); break;
   case "jots_changed": Jots.changed(e.waiting); break;
   case "health_badge": $("#b-health").classList.add("show"); break;
   case "health_fixed": toast(e.text); HC=null; if(on("health")) setTimeout(loadHealth,800); break;
@@ -2792,7 +2795,7 @@ const CMDS=[["Check my Root messages","check my messages","ROOT"],["Go AFK","I'm
   ["Lock PC","lock pc","SYSTEM"],["Open Autopilot",()=>go("auto"),"PAGE"],["Open Schedule",()=>go("sched"),"PAGE"],["Open Root",()=>go("root"),"PAGE"],["Open Studio",()=>go("studio"),"PAGE"],
   ["Open Devices",()=>go("devices"),"PAGE"],["Open Skills",()=>go("skills"),"PAGE"],["Open Night Shift",()=>go("shift"),"PAGE"],["Morning report now",()=>api.routines_action({action:"run",id:"report"}),"SHIFT"],
   ["Tidy Downloads now",()=>api.routines_action({action:"run",id:"tidy_downloads"}),"SHIFT"],["Back up ORION now",()=>api.routines_action({action:"run",id:"backup"}),"SHIFT"],["Settings",()=>$("#nSet").click(),"PAGE"]];
-CMDS.push(["Dictation mode (type what I say)",()=>api.dictate_toggle(),"VOICE"],["Take a voice memo",()=>send("take a voice memo"),"VOICE"],["Weather",()=>send("what's the weather"),"LIFE"],["News headlines",()=>send("give me the news headlines"),"LIFE"],["Homework list",()=>go("study"),"STUDY"],["Screen time today",()=>send("how much screen time today"),"LIFE"],["Open Dashboard",()=>go("dash"),"PAGE"],["Open Study",()=>go("study"),"PAGE"],["Open Gaming",()=>go("gaming"),"PAGE"],["Open Ventures",()=>go("ventures"),"PAGE"],
+CMDS.push(["Dictation mode (type what I say)",()=>api.dictate_toggle(),"VOICE"],["Take a voice memo",()=>send("take a voice memo"),"VOICE"],["Weather",()=>send("what's the weather"),"LIFE"],["News headlines",()=>send("give me the news headlines"),"LIFE"],["Homework list",()=>go("study"),"STUDY"],["Screen time today",()=>send("how much screen time today"),"LIFE"],["Open Today",()=>go("today"),"PAGE"],["Open Dashboard",()=>go("dash"),"PAGE"],["Open Study",()=>go("study"),"PAGE"],["Open Gaming",()=>go("gaming"),"PAGE"],["Open Ventures",()=>go("ventures"),"PAGE"],
   ["Open Brain & Memory",()=>go("brain"),"PAGE"],["Health check",()=>go("health"),"PAGE"],["Mini mode",()=>api.mini_toggle(),"VIEW"],["Call my phone",()=>api.call_me(""),"PHONE"],
   ["Find my phone",()=>api.ring_phone(),"PHONE"],["Clip that",()=>api.clip_now(),"GAMING"],["Quiz me",()=>send("quiz me on my flashcards"),"STUDY"],["Start a 25-minute focus session",()=>api.study_action({action:"focus",minutes:25,brk:5}),"STUDY"],
   ["Back up to the cloud",async()=>toast(await api.backup_now()),"UPKEEP"],["Gaming stats",()=>send("how much have I played this week"),"GAMING"],["How much have I earned",()=>send("how much have I earned this month"),"VENTURES"],["Globe mode",()=>globeOpen(null),"STARK"],["Local intel: crime around home",()=>globeOpen(null,true),"STARK"],["Threat scan",()=>scanOpen(),"STARK"],["Suit up",()=>api.suit_up(),"STARK"],["Hologram: DNA",()=>holoOpen("dna","DNA double helix",""),"STARK"],["Hologram: water molecule",()=>holoOpen("molecule","Water — H₂O","h2o"),"STARK"]);
@@ -2900,6 +2903,7 @@ async function boot(){ try{ applyUi(await api.ui_prefs()); }catch(e){} const c=a
   if(!c.has_key) addMsg("system","No cloud brain keys yet. Open Settings (gear, bottom-left) and paste a free Groq key for full intelligence and voice.");
   addMsg("assistant",`${greet}, ${c.title}. All systems are online.`,"reflex");
   paintGaming(c.gaming,c.game); paintAfk(c.afk,c.afk_note);
+  if(UIP.start==="today"&&!EMBED) go("today");
   if(c.hotkey) $("#hint").insertAdjacentHTML("beforeend",` · <kbd>${esc(c.hotkey)}</kbd> in-game`);
   const p=await api.plan_get(); if(p&&p.steps&&p.steps.length) renderPlan(p);
   $("#input").focus(); requestAnimationFrame(frame); setInterval(pollStats,2000); pollStats(); setInterval(pollMeters,6000); pollMeters(); setInterval(async()=>paintLinks(await api.status()),20000); }
@@ -3967,6 +3971,16 @@ setTimeout(()=>{ if(api||window.pywebview||(EMBED&&!window.parent.OS_PREVIEW)) r
         else if(b.action==="file"){ if(b.kind==="event"&&!/saturday|tomorrow/.test(x.text)) return {ok:false,error:"When is it, sir? Add a day, like 'tomorrow at 4'.",...J}; drop(); J.filed.unshift({...x,kind:b.kind,where:W[b.kind]}); }
         else if(b.action==="undo"){ drop(); J.inbox.unshift({...x,guess:"inbox"}); } else if(b.action==="done") drop();
         ui.event({kind:"jots_changed",waiting:J.inbox.length}); return {ok:true,jot,...JSON.parse(JSON.stringify(J))}; } }); }
+  api.today_get=async()=>{ const m=16*60+18, E=(id,title,start,end,kind,x)=>{ const f=t=>+t.slice(0,2)*60+ +t.slice(3); return {id,title,start,end,from:f(start),to:f(end),kind,busy:false,with:"",clash:false,...x}; };
+    const base={date:new Date().toISOString().slice(0,10),minute:m,school:{from:520,to:910},weak:[],tomorrow:{title:"Dentist",start:"16:00"},weather:(await api.life_get()).weather};
+    if(/[?&]empty\b/.test(location.search)) return {...base,school:null,events:[],plan:null,homework:[],study:{today:0,streak:0,cards_due:0,exams:[]},money:null,channel:null,habits:[],jots:0,tomorrow:null,next:{title:"Nothing pressing",why:"I can plan the rest of the day if you'd like, sir.",say:"plan my day",label:"Plan my day"}};
+    const H=await api.habits_get();
+    return {...base,events:[E("a","Revise Biology: Transport","17:00","17:45","revision",{busy:true}),E("b","Gaming with Sam","19:00","20:30","party",{with:"Sam"}),E("c","TikTok LIVE","20:00","21:30","event",{clash:true})],
+      plan:{headline:"Biology first, then earn the evening",focus:"Transport in plants"},homework:(await api.life_get()).homework.filter(h=>!h.done).map(h=>({id:h.id,subject:h.subject,task:h.task,days:h.days})),
+      study:{today:45,streak:4,cards_due:8,exams:[{subject:"Biology Paper 1",days:3,date:"2026-11-04"},{subject:"Maths",days:16,date:"2026-11-17"},{subject:"English Literature",days:22,date:"2026-11-23"}]},
+      money:{month:142,last7:38,trend:"up",next:"£7/week to hit 'Summer fund'",bars:[20,55,48,90,118,142],chase:["Fade Lab Barbers"],goal:{name:"Summer fund",got:186.5,target:500,pct:37}},
+      channel:{followers:958,week:42,live:false},habits:H.map(h=>({name:h.name,streak:h.streak,today:h.today,week:h.week})),jots:Jots.data.inbox.length,
+      next:{title:"Revise Biology Paper 1: Transport",why:"The exam is in 3 days, and it's your weakest topic there.",page:"study",say:"start a 25 minute focus session on Biology",label:"Start 25 minutes"}}; };
   boot(); },1500);
 </script>
 <div id="hwins"></div><div id="hwdock"></div>

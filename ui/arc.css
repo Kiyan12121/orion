@@ -50,3 +50,62 @@ body.lite .arcmark i{animation:none}
 .jotto button.guess{border-color:var(--edge-hot);background:rgba(var(--ar),.12);color:var(--a2)}
 .jotlink{background:none;border:0;color:var(--soft);font:500 13px var(--ui);padding:5px 6px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--edge-hot);text-underline-offset:3px}
 .jotlink:hover{color:var(--text)}
+
+/* ================= today ================= */
+.tdy{container-type:inline-size;padding:var(--s5) var(--s5) var(--s6)!important}
+.ttop{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr) minmax(250px,320px);gap:var(--s6);align-items:start}
+.dial{display:block;width:100%;overflow:visible}
+.dial .ticks path{stroke:rgba(var(--ar),.28);stroke-width:1.2}.dial .ticks .h{stroke:rgba(var(--ar),.55)}.dial .ticks .q{stroke:var(--a2);stroke-width:2.4}
+.dial .ticks text{fill:var(--soft);font:500 12.5px var(--f-num);text-anchor:middle}
+.dial .track{fill:none;stroke:rgba(var(--ar),.1);stroke-width:9}
+.dial .school{fill:none;stroke:rgba(var(--ar),.55);stroke-width:3;stroke-dasharray:1.5 4}
+.dial .ev{fill:none;stroke:rgb(var(--k));stroke-width:9;stroke-linecap:butt}
+.dial .ev.past{opacity:.28}.dial .ev.live{stroke-width:13}
+.dial .gone{fill:none;stroke:var(--a);stroke-width:2.5;opacity:.75}
+.dial .hand path{stroke:var(--a2);stroke-width:1.4}.dial .hand circle{fill:var(--a2)}
+.dial .corering{fill:none;stroke:rgba(var(--ar),.4);stroke-width:1}
+.dial .coreglow{fill:rgba(var(--ar),.07);stroke:rgba(var(--ar),.55);stroke-width:5;stroke-dasharray:38.5 6.5}
+.dial .now{fill:var(--text);font:500 45px var(--f-num);text-anchor:middle;font-variant-numeric:tabular-nums}
+.dial .till{fill:var(--a2);font:500 12px var(--ui);text-anchor:middle}
+body:not(.lite) .dial .hand circle{filter:drop-shadow(0 0 6px var(--a))}
+.tdate{font-size:15px;color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 18px}.tdate span{color:var(--text)}
+.tnext{margin:var(--s4) 0 var(--s5)}
+.tnext h2{font:500 clamp(22px,2.6cqw,31px)/1.2 var(--f-title);letter-spacing:.01em;color:var(--text);text-wrap:balance;overflow-wrap:anywhere}
+.tnext p{font-size:16px;color:var(--soft);margin-top:var(--s2);line-height:1.45}
+.tdo{display:flex;align-items:center;gap:var(--s4);margin-top:var(--s4)}
+.tdo .btn{letter-spacing:.04em;font:600 14px var(--ui);border-radius:var(--rpill);background:var(--a2);color:#04131c;border-color:transparent}
+.tdo .btn:hover{background:var(--a);color:#020a10}
+.tplan{font-size:14.5px;color:var(--soft);padding-bottom:var(--s3)}
+.tline{list-style:none;border-top:1px solid var(--edge)}
+.tline li{display:grid;grid-template-columns:62px 1fr;gap:var(--s3);padding:11px 0;border-bottom:1px solid var(--edge);position:relative}
+.tline time{font:500 15px var(--f-num);color:rgb(var(--k));font-variant-numeric:tabular-nums}
+.tline b{font-weight:600;font-size:15.5px}.tline small{display:block;font-size:13px;color:var(--soft);margin-top:2px}.tline em{font-style:normal;color:var(--amber)}
+.tline li.live b::after{content:"now";font:600 11.5px var(--ui);color:#04131c;background:rgb(var(--k));border-radius:var(--rpill);padding:1px 8px;margin-left:9px}
+.tnone{font-size:15px;color:var(--soft);line-height:1.5;padding:var(--s3) 0;border-top:1px solid var(--edge)}.tstart{margin-top:var(--s5)}
+.tside{background:var(--surf);border:1px solid var(--edge);border-radius:var(--r3);padding:var(--s4)}
+.tjot{display:flex;align-items:center;gap:var(--s3)}.tjot .arcmark{width:24px;height:24px}.tjot .arcmark b{inset:7px}
+.tjot input{flex:1;min-width:0;background:none;border:0;border-bottom:1px solid var(--edge-hot);color:var(--text);font:400 15px var(--ui);padding:8px 0;outline:0;user-select:text}
+.tjot input::placeholder{color:var(--soft)}
+.tjots{margin-top:var(--s2)}.tside .jotto{flex-basis:100%}
+.tparts{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));margin-top:var(--s6);border-top:1px solid var(--edge)}
+.tpart{padding:var(--s4) var(--s5) var(--s4) 0}.tpart+.tpart{padding-left:var(--s5);border-left:1px solid var(--edge)}
+.tpart h3{font:600 15px var(--f-title);color:var(--a2);margin-bottom:var(--s3)}
+.tpart h3 button{all:unset;cursor:pointer}.tpart h3 button:hover{text-decoration:underline;text-underline-offset:4px}
+.tpart ul{list-style:none}.tpart small{display:block;font-size:13px;color:var(--soft);font-weight:400;margin-top:1px}
+.texams li{display:flex;gap:var(--s3);align-items:center;padding:5px 0;font-size:15px}.texams b{font:500 26px var(--f-num);min-width:40px;text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+.texams .near b{color:var(--amber)}
+.tticks li{display:flex;gap:var(--s3);align-items:center;padding:6px 0;font-size:14.5px}.tticks li span{flex:1;min-width:0;overflow-wrap:anywhere;transition:opacity var(--calm)}
+.tticks .hot{color:var(--amber)}
+.tick{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--edge-hot);background:none;cursor:pointer;position:relative;transition:background var(--quick),border-color var(--quick)}
+.tick:hover{background:rgba(var(--ar),.18)}.tticks .on .tick{background:var(--green);border-color:var(--green);cursor:default}
+.tticks .on .tick::after{content:"";position:absolute;left:6.5px;top:3px;width:5px;height:9px;border:solid #04131c;border-width:0 2px 2px 0;transform:rotate(42deg)}
+.tticks .on span{opacity:.65}
+.twk{display:flex;gap:3px}.twk u{width:4px;height:16px;border-radius:1px;background:rgba(var(--ar),.18)}.twk u.on{background:var(--a)}
+.tnum{font:500 var(--t-big) var(--f-num);color:var(--text);font-variant-numeric:tabular-nums}.tpart .tnum small{display:inline;font:400 13.5px var(--ui);margin-left:8px}
+.tbars{display:flex;align-items:flex-end;gap:4px;height:38px;margin:var(--s2) 0}.tbars i{flex:1;max-width:26px;background:rgba(var(--ar),.3)}.tbars i.on{background:var(--a)}
+.tsub{font-size:13.5px;color:var(--soft)}
+.tstartpage{margin-top:var(--s5);font-size:14px;color:var(--soft)}
+@container (max-width:1000px){.ttop{grid-template-columns:minmax(240px,320px) minmax(0,1fr)}.tside{grid-column:1/-1}}
+@container (max-width:620px){.ttop{grid-template-columns:1fr}.tdial{max-width:320px}}
+#page-today .twait .dial .ticks{animation:arcwait 1.4s ease-in-out infinite alternate}@keyframes arcwait{from{opacity:.35}}
+body.lite #page-today .twait .dial .ticks{animation:none}
