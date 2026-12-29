@@ -60,6 +60,13 @@ def _gather_items(cfg, with_email=False):
             items.append(f"💷 £{c['last7']:.0f} in the last 7 days" + (f" · {c['next_action']}" if c.get("next_action") else ""))
     except Exception:
         pass
+    try:
+        from .jots import inbox as _jots
+        n = len(_jots())
+        if n:
+            items.append(f"📥 {n} jot{'s' if n != 1 else ''} waiting to be filed")
+    except Exception:
+        pass
     if with_email:
         try:
             from .inbox import unread_count

@@ -35,7 +35,7 @@ from core import money                                      # noqa: E402
 from core import holo                                       # noqa: E402,F401
 from core import plus                                       # noqa: E402
 from core import skillbook                                  # noqa: E402
-from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud, strategist, clipfactory, backup, watchdog, content, guide  # noqa: E402,F401
+from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud, strategist, clipfactory, backup, watchdog, content, guide, jots  # noqa: E402,F401
 from core.autonomy import Autonomy                          # noqa: E402
 from core import gaming as gaming_mod                        # noqa: E402
 from core.routines import NightShift                        # noqa: E402
@@ -928,7 +928,8 @@ class Api:
                                "checkin": c.get("checkin", {}).get("enabled", True),
                                "clipfactory": c.get("clipfactory", {}).get("enabled", False),
                                "backup": c.get("backup", {}).get("enabled", True),
-                               "auto_restart": c.get("watchdog", {}).get("auto_restart", True)},
+                               "auto_restart": c.get("watchdog", {}).get("auto_restart", True),
+                               "jots": c.get("jots", {}).get("auto_file", True)},
                 "monitors": self.list_monitors()}
 
     def save_settings(self, s):
@@ -994,6 +995,8 @@ class Api:
                 c.setdefault("backup", {})["enabled"] = bool(a["backup"])
             if "auto_restart" in a:
                 c.setdefault("watchdog", {})["auto_restart"] = bool(a["auto_restart"])
+            if "jots" in a:
+                c.setdefault("jots", {})["auto_file"] = bool(a["jots"])
         config_mod.save(c)
         try:                                             # apply start/stop for the background workers right away
             if c.get("clipfactory", {}).get("enabled"):
@@ -2797,6 +2800,31 @@ class Api:
 
     def habits_get(self):
         return pctools.habits()
+
+    # ---------------------------------------------------------------- jots (v8.28)
+    def jots_get(self):
+        return jots.overview()
+
+    def jot_preview(self, text):
+        return jots.preview(text)
+
+    def jot_action(self, b):
+        """add / file / undo / done / edit. Always returns the fresh lists, plus an error to show if it couldn't."""
+        a, out = b.get("action"), {"ok": True}
+        try:
+            if a == "add":
+                out["jot"] = jots.add(b.get("text", ""), b.get("kind", ""), source="app")
+            elif a == "file":
+                out["jot"] = jots.move(b.get("id"), b.get("kind"))
+            elif a == "undo":
+                out["jot"] = jots.move(b.get("id"), "inbox")
+            elif a == "done":
+                jots.done(b.get("id"))
+            elif a == "edit":
+                out["jot"] = jots.edit(b.get("id"), b.get("text", ""))
+        except ValueError as e:
+            out = {"ok": False, "error": str(e)}
+        return {**out, **jots.overview()}
 
     # ---------------------------------------------------------------- skill library
     def skilllib_get(self):

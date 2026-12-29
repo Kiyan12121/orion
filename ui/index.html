@@ -1233,6 +1233,7 @@ body.embed .shell::before,body.embed .shell::after{display:none}
 .bmkC button.cp:hover{color:var(--a2);border-color:var(--edge)}
 </style>
 <link rel="stylesheet" href="looks7.css">
+<link rel="stylesheet" href="arc.css">
 </head>
 <body class="state-idle" data-theme="standby">
 <canvas id="bgfx"></canvas><div class="backdrop"></div><div class="grid"></div><div class="sweep"></div>
@@ -1299,6 +1300,7 @@ body.embed .shell::before,body.embed .shell::after{display:none}
         <button class="ib" id="skinBtn" title="Switch style: HUD / Aurora"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
         <button class="ib" id="bSpeak" title="Voice on/off"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="spkwave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
         <button class="ib" id="gamingbtn" title="Gaming Mode"><svg viewBox="0 0 24 24"><path d="M6 9h12a4 4 0 0 1 3.9 4.9l-.6 2.6a2.5 2.5 0 0 1-4.3 1.1L15 15.5H9l-2 2.1a2.5 2.5 0 0 1-4.3-1.1l-.6-2.6A4 4 0 0 1 6 9z"/><path d="M8 11v3M6.5 12.5h3"/></svg></button>
+        <button class="ib" id="bJot" title="Jot something down (Ctrl+J)"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14 7l3 3M12 20h8"/></svg><span class="cnt" id="jcount">0</span></button>
         <button class="ib" id="bBell" title="Notifications"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><span class="cnt" id="ncount">0</span></button>
         <button class="ib" id="bMini" title="Mini mode — a small orb in the corner"><svg viewBox="0 0 24 24"><circle cx="17" cy="17" r="4"/><path d="M4 4h10v6H4z"/></svg></button>
         <button class="ib" id="bMin" title="Minimise"><svg viewBox="0 0 24 24"><path d="M5 18h14"/></svg></button>
@@ -1871,6 +1873,14 @@ body.embed .shell::before,body.embed .shell::after{display:none}
 
 <div id="palette"><div class="pal"><input id="palin" placeholder="Type a command or ask anything…"><div class="items" id="palitems"></div></div></div>
 
+<div class="veil" id="vJot"><div class="jotbox" role="dialog" aria-label="Jot something down">
+  <div class="jotin"><span class="arcmark"><i></i><b></b></span>
+    <input id="jotText" maxlength="1000" autocomplete="off" spellcheck="true" placeholder="Jot anything. ORION files it." aria-label="Your jot">
+    <button class="btn small" id="jotGo">JOT</button></div>
+  <div class="jothint" id="jotHint" aria-live="polite"></div>
+  <div class="jotlists"><h6 id="jotWaitH">WAITING TO BE FILED</h6><div id="jotWait"></div><h6 id="jotDoneH">FILED LATELY</h6><div id="jotDone"></div></div>
+</div></div>
+
 <div class="veil" id="vConfirm"><div class="modal warn">
   <h2>AUTHORISATION REQUIRED</h2><p>I'd like to perform this action:</p><div class="act" id="confirmText"></div>
   <div class="row2"><button class="btn deny" id="cNo">DENY</button><button class="btn" id="cYes">AUTHORISE</button></div>
@@ -1947,6 +1957,7 @@ body.embed .shell::before,body.embed .shell::after{display:none}
   <label class="tog"><input type="checkbox" id="aCheckin"> Ask what I'm up to in free time (and log it)</label>
   <label class="tog"><input type="checkbox" id="aClip"> AFK Clip Factory — auto-cut clips from dropped recordings</label>
   <label class="tog"><input type="checkbox" id="aBackup"> Back up my data daily (kept on this PC only)</label>
+  <label class="tog"><input type="checkbox" id="aJots"> File my jots straight away when it's clear where they go</label>
   <label class="tog"><input type="checkbox" id="aRestart"> Auto-restart if ORION ever crashes</label>
   <h3>MAKE YOUR OWN MODE</h3>
   <div class="two"><div class="field"><label>NAME</label><input type="text" id="cmName" placeholder="e.g. Content Creator"></div><div class="field"><label>COLOUR</label><input type="color" id="cmCol" value="#ff8bd1" style="height:38px;padding:2px"></div></div>
@@ -2049,6 +2060,7 @@ window.ui={event(e){ switch(e.kind){
   case "gesture_state": gesPaint(); break;
   case "popups": if(e.what!=="cards") HW.list.filter(w=>!w.closed).forEach(w=>e.minimise?hwMin(w):hwClose(w)); if(e.what!=="windows") holoClear(); break;
   case "study": toast(e.text,e.ok?"":"warn"); $("#mkGo").textContent="✦ MAKE FLASHCARDS"; $("#mkGo").disabled=false; if(e.ok){ $("#mkTopic").value=$("#mkNotes").value=""; CARD=null; } if(on("study")) loadStudy(); break;
+  case "jots_changed": Jots.changed(e.waiting); break;
   case "health_badge": $("#b-health").classList.add("show"); break;
   case "health_fixed": toast(e.text); HC=null; if(on("health")) setTimeout(loadHealth,800); break;
 }}};
@@ -2195,7 +2207,7 @@ $("#nSet").onclick=async()=>{ const s=await api.get_settings(); try{ const vx=aw
   $("#sVoice").innerHTML=s.voices.map(([id,l])=>`<option value="${id}" ${id===s.voice?"selected":""}>${esc(l)}</option>`).join("");
   $("#sEngine").value=s.engine; $("#sSpeak").checked=s.speak; $("#sSafe").checked=s.safe_mode; $("#sFs").checked=s.fullscreen; $("#sBoot").checked=s.skip_boot; $("#sVis").value=s.visuals;
   paintMonitors(s.monitors||[], s.hud||{});
-  (function(a){a=s.automation||{};$("#aPlan").checked=a.auto_plan!==false;$("#aBook").checked=a.auto_book!==false;$("#aCheckin").checked=a.checkin!==false;$("#aClip").checked=!!a.clipfactory;$("#aBackup").checked=a.backup!==false;$("#aRestart").checked=a.auto_restart!==false;})();
+  (function(a){a=s.automation||{};$("#aPlan").checked=a.auto_plan!==false;$("#aBook").checked=a.auto_book!==false;$("#aCheckin").checked=a.checkin!==false;$("#aClip").checked=!!a.clipfactory;$("#aBackup").checked=a.backup!==false;$("#aRestart").checked=a.auto_restart!==false;$("#aJots").checked=a.jots!==false;})();
   $("#vSet").classList.add("show"); };
 function paintMonitors(mons,hud){
   $("#sMonitors").innerHTML = mons.length
@@ -2221,7 +2233,7 @@ $("#sSave").onclick=async()=>{ const keys={}, accounts={}; $$("#sKeys input").fo
   const r=await api.save_settings({name:$("#sName").value,title:$("#sTitle").value,owner:$("#sOwner").value,about:$("#sAbout").value,keys,accounts,local_model:$("#sLocal").value,local_vision:$("#sLocalV").value,voice:$("#sVoice").value,engine:$("#sEngine").value,
     speak:(api.voice_extras&&api.voice_extras({acks:$("#sAcks").checked,greetings:$("#sGreet").checked}),$("#sSpeak").checked),safe_mode:$("#sSafe").checked,auto_mode:(saveUi({skin:$("#sSkin").value,text:$("#sText").value,simple:$("#sSimple").checked,proactive:$("#sPro").checked}),api.suitup_apps&&api.suitup_apps($("#sSuit").value.split(",")),api.saver_set&&api.saver_set({enabled:$("#sSaver").checked,idle_minutes:+$("#sSaverMin").value||0,break_minutes:+$("#sBreakMin").value||0,break_voice:$("#sBreakVoice").checked}),$("#sAutoMode").checked),per_mode:$("#sModeVoice").checked,fullscreen:$("#sFs").checked,skip_boot:$("#sBoot").checked,visuals:$("#sVis").value,
     hud:{enabled:$("#sHud").checked,auto_open:$("#sHudAuto").checked,monitor:$("#sHudMon").value,main_monitor:+$("#sMainMon").value},
-    automation:{auto_plan:$("#aPlan").checked,auto_book:$("#aBook").checked,checkin:$("#aCheckin").checked,clipfactory:$("#aClip").checked,backup:$("#aBackup").checked,auto_restart:$("#aRestart").checked}});
+    automation:{auto_plan:$("#aPlan").checked,auto_book:$("#aBook").checked,checkin:$("#aCheckin").checked,clipfactory:$("#aClip").checked,backup:$("#aBackup").checked,auto_restart:$("#aRestart").checked,jots:$("#aJots").checked}});
   applyCfg(r); $("#vSet").classList.remove("show"); toast("Configuration saved."); paintLinks(await api.status()); pollMeters(); };
 $("#mClose").onclick=()=>$("#vMem").classList.remove("show");
 $("#clearChat").onclick=async()=>{ await api.clear_chat(); $("#log").innerHTML=""; $("#vMem").classList.remove("show"); toast("Chat history cleared."); };
@@ -2784,6 +2796,7 @@ CMDS.push(["Dictation mode (type what I say)",()=>api.dictate_toggle(),"VOICE"],
   ["Open Brain & Memory",()=>go("brain"),"PAGE"],["Health check",()=>go("health"),"PAGE"],["Mini mode",()=>api.mini_toggle(),"VIEW"],["Call my phone",()=>api.call_me(""),"PHONE"],
   ["Find my phone",()=>api.ring_phone(),"PHONE"],["Clip that",()=>api.clip_now(),"GAMING"],["Quiz me",()=>send("quiz me on my flashcards"),"STUDY"],["Start a 25-minute focus session",()=>api.study_action({action:"focus",minutes:25,brk:5}),"STUDY"],
   ["Back up to the cloud",async()=>toast(await api.backup_now()),"UPKEEP"],["Gaming stats",()=>send("how much have I played this week"),"GAMING"],["How much have I earned",()=>send("how much have I earned this month"),"VENTURES"],["Globe mode",()=>globeOpen(null),"STARK"],["Local intel: crime around home",()=>globeOpen(null,true),"STARK"],["Threat scan",()=>scanOpen(),"STARK"],["Suit up",()=>api.suit_up(),"STARK"],["Hologram: DNA",()=>holoOpen("dna","DNA double helix",""),"STARK"],["Hologram: water molecule",()=>holoOpen("molecule","Water — H₂O","h2o"),"STARK"]);
+CMDS.push(["Jot something down",()=>Jots.open(),"JOTS"]);
 let palSel=0, palList=[];
 function openPal(){ $("#palette").classList.add("show"); $("#palin").value=""; filterPal(); setTimeout(()=>$("#palin").focus(),10); }
 function closePal(){ $("#palette").classList.remove("show"); }
@@ -2801,6 +2814,7 @@ $("#palette").addEventListener("click",e=>{ if(e.target.id==="palette") closePal
 document.addEventListener("keydown",e=>{
   if(e.ctrlKey&&e.code==="Space"){ e.preventDefault(); toggleMic(); }
   else if(e.ctrlKey&&e.key.toLowerCase()==="k"){ e.preventDefault(); openPal(); }
+  else if(e.ctrlKey&&e.key.toLowerCase()==="j"){ e.preventDefault(); Jots.open(); }
   else if(e.key==="F11"){ e.preventDefault(); api.toggle_fullscreen(); }
   else if(e.key==="Escape"){ if(pendingConfirm){ answer(false); return; } if($("#palette").classList.contains("show")){ closePal(); return; }
     const open=$$(".veil.show"); if(open.length) open.forEach(v=>v.classList.remove("show")); else if($("#drawer").classList.contains("show")) $("#drawer").classList.remove("show"); else if(micOn){ api.mic_cancel(); setMic(false); } else if(busy||speaking) api.stop(); }
@@ -3941,12 +3955,25 @@ setTimeout(()=>{ if(api||window.pywebview||(EMBED&&!window.parent.OS_PREVIEW)) r
       crm:[{id:"c1",name:"Desford Barbers",stage:"contacted",value:30,notes:["01 Nov: emailed about a booking bot"]},{id:"c2",name:"Ace Driving School",stage:"call",value:45,notes:["call Thursday"]},{id:"c3",name:"Village Café",stage:"lead",notes:[]},{id:"c4",name:"Mr Patel (tutor)",stage:"won",value:30,notes:["paid"]}],
       followups:["c1"],ideas:[{name:"Booking bots for barbers",score:78,verdict:"go",realistic_gbp_per_week:40,weeks_to_first_pound:2,why:"Real pain, low competition locally, you can build it in a weekend."},{name:"Reselling trainers",score:34,verdict:"drop",realistic_gbp_per_week:10,weeks_to_first_pound:6,why:"Needs stock money you don't have."}],
       per_hour:[["Automation services",15],["Content / YouTube",2.5]]}); }
+  { const J={auto_file:true,inbox:[{id:"j1",text:"buy a longer HDMI cable",t:"2026-11-01 16:20:00",guess:"inbox"},{id:"j2",text:"ask Sam about pet trading by saturday",t:"2026-11-01 12:02:00",guess:"event"}],
+      filed:[{id:"j3",text:"maths homework page 42 due friday",t:"2026-11-01 11:40:00",kind:"homework",where:"Maths homework, due Friday"},{id:"j4",text:"video idea: hatchlands speedrun",t:"2026-11-01 11:02:00",kind:"idea",where:"your ideas"}]};
+    const W={homework:"Maths homework, due Friday",event:"calendar, tomorrow 16:00",exam:"Physics exam, Fri 14 May",habit:"your habits",idea:"your ideas",note:"your notes"};
+    const guess=t=>/homework/i.test(t)?"homework":/idea/i.test(t)?"idea":/\bat \d|tomorrow/i.test(t)?"event":/every day|habit/i.test(t)?"habit":"inbox";
+    Object.assign(api,{ jots_get:()=>A(JSON.parse(JSON.stringify(J))),
+      jot_preview:t=>{ const k=guess(t); return A(t.trim().length<3?{kind:"",label:"",detail:""}:{kind:k,label:({homework:"Homework",event:"Calendar",habit:"Habits",idea:"Ideas",inbox:"Inbox"})[k],detail:({homework:"Maths · Friday",event:"tomorrow 16:00",habit:"every day",inbox:"waits for you to file it"})[k]||"",sure:k!=="inbox"}); },
+      jot_action:async b=>{ await wait(120); const all=[...J.inbox,...J.filed], x=all.find(i=>i.id===b.id); let jot=x;
+        const drop=()=>{ J.inbox=J.inbox.filter(i=>i.id!==b.id); J.filed=J.filed.filter(i=>i.id!==b.id); };
+        if(b.action==="add"){ const k=guess(b.text); jot={id:"j"+Date.now(),text:b.text,t:"2026-11-01 17:00:00",guess:k,say:k==="inbox"?"It's in your inbox, sir.":`Filed to ${W[k]}, sir.`}; if(k==="inbox") J.inbox.unshift(jot); else J.filed.unshift(Object.assign(jot,{kind:k,where:W[k],status:"filed"})); }
+        else if(b.action==="file"){ if(b.kind==="event"&&!/saturday|tomorrow/.test(x.text)) return {ok:false,error:"When is it, sir? Add a day, like 'tomorrow at 4'.",...J}; drop(); J.filed.unshift({...x,kind:b.kind,where:W[b.kind]}); }
+        else if(b.action==="undo"){ drop(); J.inbox.unshift({...x,guess:"inbox"}); } else if(b.action==="done") drop();
+        ui.event({kind:"jots_changed",waiting:J.inbox.length}); return {ok:true,jot,...JSON.parse(JSON.stringify(J))}; } }); }
   boot(); },1500);
 </script>
 <div id="hwins"></div><div id="hwdock"></div>
 <div id="hud"><i></i><i></i><i></i><i></i><div class="scanl"></div></div>
 <div id="pdown"><div class="shade"></div><div class="pdring"></div><div class="pdmsg"></div></div>
 <script src="looks7.js"></script>
+<script src="arc.js"></script>
 <script src="brain.js"></script>
 <script>
 /* 7.7: real bookmarklets — drag to the bookmarks bar, or copy */

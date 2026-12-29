@@ -1,0 +1,52 @@
+/* =====================================================================
+   ARC — ORION's shared design tokens (8.28+).
+   Every look (Core, Halo, HUD, Aurora) sets the same names, so a surface built on
+   them fits all four looks and all six colour themes without its own overrides.
+   ===================================================================== */
+body{
+  /* space */ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:36px;
+  /* corners */ --r1:3px;--r2:4px;--r3:6px;--rpill:4px;
+  /* type */ --f-label:var(--ui);--f-num:var(--mono);--f-title:var(--ui);--track:.2em;
+  --t-label:11.5px;--t-body:15px;--t-title:19px;--t-big:30px;
+  /* motion */ --quick:.14s;--calm:.32s;--ease:cubic-bezier(.2,.8,.2,1);
+  /* surfaces */ --surf:rgba(6,17,29,.72);--surf-solid:color-mix(in srgb,var(--a) 7%,#040b13);--well:rgba(0,0,0,.26);
+  --edge:rgba(var(--ar),.16);--edge-hot:rgba(var(--ar),.5);--soft:#9db8c9;
+}
+body.skin-core{--r1:8px;--r2:10px;--r3:16px;--rpill:99px;--f-label:Oxanium,"Segoe UI",sans-serif;--f-num:Oxanium,"Segoe UI",sans-serif;--f-title:Oxanium,"Segoe UI",sans-serif;
+  --track:.16em;--surf:rgba(6,16,32,.62);--surf-solid:color-mix(in srgb,var(--a) 6%,#061024);--soft:#a3b8cb}
+body.skin-halo{--r1:10px;--r2:14px;--r3:22px;--rpill:99px;--f-num:Sora,"Segoe UI",sans-serif;--track:.06em;--surf:rgba(255,255,255,.055);--surf-solid:#1b1444;--well:rgba(0,0,0,.18);--soft:#b9bbdc}
+body.skin-aurora{--r1:10px;--r2:14px;--r3:20px;--rpill:99px;--track:.04em;--surf:rgba(22,26,36,.66);--surf-solid:#161a25;--soft:#b4bdcb}
+
+/* the reactor, small: one still ring and one that turns */
+.arcmark{position:relative;flex:none;width:30px;height:30px;display:inline-block}
+.arcmark i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--a) 0 27%,transparent 27% 36%,var(--a) 36% 63%,transparent 63% 72%,rgba(var(--ar),.35) 72% 95%,transparent 95%);
+  -webkit-mask:radial-gradient(closest-side,transparent 82%,#000 84%);mask:radial-gradient(closest-side,transparent 82%,#000 84%);animation:arcturn 9s linear infinite}
+.arcmark b{position:absolute;inset:9px;border-radius:50%;background:var(--a2);box-shadow:0 0 12px rgba(var(--ar),.8)}
+@keyframes arcturn{to{transform:rotate(1turn)}}
+body.lite .arcmark i{animation:none}
+
+/* ================= jots ================= */
+#vJot{align-items:start;place-items:start center;padding-top:min(16vh,150px)}
+.jotbox{width:min(720px,94vw);max-height:74vh;display:flex;flex-direction:column;background:var(--surf-solid);border:1px solid var(--edge-hot);border-radius:var(--r3);
+  box-shadow:0 30px 80px rgba(0,0,0,.55);overflow:hidden}
+#vJot.show .jotbox{animation:arcrise var(--calm) var(--ease)}
+@keyframes arcrise{from{opacity:0;transform:translateY(12px)}}
+.jotin{display:flex;align-items:center;gap:var(--s4);padding:var(--s4) var(--s4) var(--s3) 20px}
+.jotin input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font:400 19px var(--ui);user-select:text}
+.jotin input::placeholder{color:var(--soft);opacity:.75}
+.jothint{min-height:30px;padding:0 20px var(--s3) 66px;font-size:14px;color:var(--soft);display:flex;gap:var(--s3);align-items:baseline}
+.jothint b{color:var(--a2);font-weight:600}.jothint b::before{content:"→";margin-right:7px;opacity:.7}
+.jothint.wait b{color:var(--soft)}
+.jotlists{overflow:auto;border-top:1px solid var(--edge);padding:var(--s2) 20px var(--s4)}
+.jotlists h6{font:600 var(--t-label) var(--f-label);letter-spacing:var(--track);color:var(--soft);padding:var(--s3) 0 var(--s1)}
+.jotlists h6[hidden]{display:none}
+.jotrow{padding:var(--s3) 0;border-bottom:1px solid var(--edge)}.jotrow:last-child{border:0}
+.jotrow p{font-size:15px;line-height:1.4;overflow-wrap:anywhere;user-select:text}
+.jotacts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);margin-top:var(--s2)}
+.jotacts small{font-size:13px;color:var(--a2);flex:1}
+.jotto{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.jotto button{background:none;border:1px solid var(--edge);border-radius:var(--rpill);color:var(--soft);font:500 12.5px var(--ui);padding:5px 11px;cursor:pointer;transition:border-color var(--quick),color var(--quick),background var(--quick)}
+.jotto button:hover{border-color:var(--edge-hot);color:var(--text)}
+.jotto button.guess{border-color:var(--edge-hot);background:rgba(var(--ar),.12);color:var(--a2)}
+.jotlink{background:none;border:0;color:var(--soft);font:500 13px var(--ui);padding:5px 6px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--edge-hot);text-underline-offset:3px}
+.jotlink:hover{color:var(--text)}

@@ -81,6 +81,8 @@ GROUPS = {
                   r"playbook|flip finder|clip night|money check|revision set|content plan|run (?:my|the|a) \w+|game ?plan|workflow"),
     "brief": ({"morning_brief", "brief_schedule"},
               r"brief me|morning brief|my brief|daily brief|rundown|catch me up|what'?s (?:my day|today|on today)|how'?s (?:today|my day)|sum(?:marise)? up my day|schedule (?:a |the |my )?brief|brief (?:at|time)"),
+    "jots": ({"jot", "jots_list", "jot_move"},
+             r"\bjot(?:s|ted)?\b|capture (?:this|that)|quick capture|brain ?dump|file (?:this|that|it) (?:under|as|in)"),
     "hud": ({"second_screen"},
             r"\bhud\b|\bmsi\b|second (?:monitor|screen|display)|2nd (?:monitor|screen)|other (?:monitor|screen)|put yourself on|ambient display|second-?screen"),
     "help": ({"abilities"},

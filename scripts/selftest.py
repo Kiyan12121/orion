@@ -97,6 +97,19 @@ if C:
     hard("migrate drops retired providers", not any(p["id"] == "sambanova" for p in m["providers"]))
     hard("migrate enables Cloudflare Whisper", bool(cf) and str(cf[0].get("stt", "")).startswith("@cf/openai/whisper"))
 
+# 5) feature tests: each scripts/test_*.py uses its own throwaway data folder
+print("\n== feature tests ==")
+import subprocess
+if failed and not B:
+    warn("skip feature tests (deps unavailable)")
+else:
+    env = {**os.environ, "PYTHONPATH": ROOT, "PYTHONIOENCODING": "utf-8"}
+    runs = [(f, subprocess.Popen([sys.executable, f], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 text=True, encoding="utf-8")) for f in sorted(glob.glob("scripts/test_*.py"))]
+    for f, p in runs:
+        out = p.communicate(timeout=120)[0]
+        hard(f"{os.path.basename(f)}", p.returncode == 0, out[-600:])
+
 print("\n" + "=" * 48)
 if WARN:
     print(f"{len(WARN)} warning(s) (expected off-Windows).")

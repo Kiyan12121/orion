@@ -11,6 +11,11 @@ CATS = [
         "\"What's on today?\" — your schedule",
         "ORION also plans your day automatically each morning (toggle in Settings → Automation)",
     ]),
+    ("Jots (quick capture)", [
+        "Ctrl+J, or \"jot ...\" — throw a thought at ORION and it files it: homework, calendar, exams, habits, ideas or notes",
+        "\"Jot maths homework page 42 due Friday\"  ·  \"jot dentist Tuesday at 4\"  ·  \"jot video idea: ...\"",
+        "Anything unclear waits in your jot inbox (\"show my jots\"). Wrong place? \"Move that jot to notes\"",
+    ]),
     ("Calendar & meetings", [
         "\"Book a meeting with Joe tomorrow at 4\" — with people, a place/link and a prep reminder",
         "\"Book me an hour of revision this evening\" — ORION finds a free gap and books it",
