@@ -28,6 +28,8 @@ RULES = [
     (r"^(clip that|clip it|save that|record that)$", "clip_that", lambda m: {}, None),
     (r"^(so )?(what|did i|have i)( did i| have i)? miss(ed)?( anything)?$|^(show |read |any )?(me )?(my |new )?notifications$",
      "activity_recent", lambda m: {}, None),
+    (r"^(turn |switch )?(on|off) (the )?(low[- ]?(ram|memory)|lite)( mode)?$|^(turn |switch )?(the )?(low[- ]?(ram|memory)|lite)( mode)? (on|off)$",
+     "low_ram_mode", lambda m: {"state": re.search(r"\b(on|off)\b", m.group(0)).group(1)}, None),
     (r"^(open |show )(me )?(the |my )?(today|day)( page| screen| view)?$|^today (page|screen|view)$|^my day at a glance$",
      "today_page", lambda m: {}, None),
     (r"^(show |open |list |check )?(me )?(my |the )?jots?( inbox| list)?$|^what have i jotted( down)?$", "jots_list", lambda m: {}, None),

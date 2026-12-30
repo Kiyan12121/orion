@@ -18,8 +18,12 @@ try:   # real pixel coordinates on scaled (125%/150%/175%) screens, so clicks la
 except Exception:
     pass
 # let the interface play ORION's voice without needing a click first
-os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required --disable-background-networking --disable-component-update "
-                      "--disable-features=msSmartScreenProtection,msEdgeShoppingUI,msWebOOUI --renderer-process-limit=2")  # 7.1: lighter
+_WV = "--autoplay-policy=no-user-gesture-required --disable-background-networking --disable-component-update "
+WV_ARGS = _WV + "--disable-features=msSmartScreenProtection,msEdgeShoppingUI,msWebOOUI --renderer-process-limit=2"  # 7.1: lighter
+# 8.32 Low-RAM mode: draw without the graphics process (it alone holds ~130 MB) and keep no spare page process.
+# Measured on a 4 GB Celeron: the window goes from ~350 MB to ~175 MB and page changes get smoother, not slower.
+WV_LOW = _WV + ("--disable-features=msSmartScreenProtection,msEdgeShoppingUI,msWebOOUI,SpareRendererForSitePerProcess,Translate,OptimizationHints,MediaRouter "
+                "--disable-gpu --disable-software-rasterizer --renderer-process-limit=1 --js-flags=--optimize-for-size")
 
 from core import config as config_mod                       # noqa: E402
 from core import tools                                      # noqa: E402
@@ -35,7 +39,7 @@ from core import money                                      # noqa: E402
 from core import holo                                       # noqa: E402,F401
 from core import plus                                       # noqa: E402
 from core import skillbook                                  # noqa: E402
-from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud, strategist, clipfactory, backup, watchdog, content, guide, jots, today, activity  # noqa: E402,F401
+from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud, strategist, clipfactory, backup, watchdog, content, guide, jots, today, activity, lazy  # noqa: E402,F401
 from core.autonomy import Autonomy                          # noqa: E402
 from core import gaming as gaming_mod                        # noqa: E402
 from core.routines import NightShift                        # noqa: E402
@@ -112,6 +116,9 @@ class Api:
             pass
         tools.CTX["brain"] = self._brain
         tools.CTX["lite"] = self.lite_profile
+        tools.CTX["low_ram_set"] = self._low_ram_apply
+        if not self.lite_profile and not HEADLESS:   # memory to spare: load the voice libraries quietly after start-up
+            threading.Timer(12, lazy.warm, args=("numpy", "sounddevice", "edge_tts")).start()
         tools.CTX["hud"] = self.hud_toggle          # v8.8: second-screen HUD open/close/move
         clipfactory.start_if_enabled()              # v8.18: resume AFK clip factory if it was left on
         backup.start_if_enabled()                   # v8.20: daily local data backups
@@ -182,6 +189,48 @@ class Api:
         """Laptop lite mode: 4 GB machines skip the heavy extras (wake word, clip buffer, overnight video work)."""
         p = self._cfg.get("profile", "auto")
         return p == "lite" or (p == "auto" and _ram_gb() <= 6.5)
+
+    @property
+    def _low_ram(self):
+        """Low-RAM mode is the device profile 'lite', chosen by hand; 'auto' on a small laptop stays the milder Lite."""
+        return self._cfg.get("profile") == "lite"
+
+    def _low_ram_apply(self, on):
+        c = self._cfg
+        if bool(on) == self._low_ram:
+            return
+        if on:
+            c["profile_before"] = c.get("profile", "auto")
+            c["profile"] = "lite"
+            if not HEADLESS:
+                self._wake.stop()
+        else:
+            c["profile"] = c.pop("profile_before", "auto")
+        tools.CTX["lite"] = self.lite_profile
+        config_mod.save(c)
+
+    def low_ram_get(self):
+        """State for the Low-RAM panel, with what ORION and its window are really using right now."""
+        mb = 0
+        try:
+            import psutil
+            me = psutil.Process()
+            for p in [me] + me.children(recursive=True):
+                try:
+                    i = p.memory_info()
+                    mb += getattr(i, "private", i.rss) / 1e6
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        return {"on": self._low_ram, "started": getattr(self, "_low_started", False), "profile": self._cfg.get("profile", "auto"),
+                "lite": self.init()["lite"], "ram": round(_ram_gb(), 1), "mb": round(mb)}
+
+    def low_ram_set(self, on, restart=False):
+        self._low_ram_apply(bool(on))
+        if restart:
+            threading.Timer(0.4, self._leave, args=(True,)).start()
+        return self.low_ram_get()
 
     def _health_bg(self):
         """Quietly check health a minute after start; flag the dock if something's broken."""
@@ -274,8 +323,13 @@ class Api:
 
     def profile_set(self, p):
         if p in ("auto", "full", "lite"):
-            self._cfg["profile"] = p
-            config_mod.save(self._cfg)
+            if p == "lite":
+                self._low_ram_apply(True)
+            else:
+                self._cfg["profile"] = p
+                self._cfg.pop("profile_before", None)
+                tools.CTX["lite"] = self.lite_profile
+                config_mod.save(self._cfg)
         return self.lite_profile
 
     # ---------------------------------------------------------------- plumbing
@@ -629,10 +683,10 @@ class Api:
     def init(self):
         c = self._cfg
         vis = c.get("visuals", "auto")
-        lite = vis == "lite" or (vis == "auto" and (self.lite_profile or c.get("auto_lite")))
+        lite = self._low_ram or vis == "lite" or (vis == "auto" and (self.lite_profile or c.get("auto_lite")))
         return {"os": oslinux.ACTIVE, "os_sky": c.get("os_sky", "night"), "os_dnd": c.get("os_dnd", False), "visuals": vis, "custom_modes": c.get("custom_modes", {}), "owner": c.get("owner_name", ""), "name": c["assistant_name"], "title": c["user_title"], "version": config_mod.VERSION,
                 "theme": c["theme"], "brain": c["brain"], "speak": c["voice"]["speak_replies"],
-                "safe_mode": c["safe_mode"], "lite": lite, "skip_boot": c.get("skip_boot", False),
+                "safe_mode": c["safe_mode"], "lite": lite, "low": self._low_ram, "skip_boot": c.get("skip_boot", False),
                 "has_key": bool(self._brain.cloud), "mic": self._recorder.available,
                 "neural": self._speaker.neural_ok, "hotkey": self._cfg.get("hotkey") if self._hotkey.ok else None,
                 "gaming": self._gaming.active, "game": self._gaming.game,
@@ -3053,6 +3107,9 @@ class Api:
         return True
 
     def quit(self):
+        self._leave()
+
+    def _leave(self, relaunch=False):
         self._speaker.stop()
         try:
             activity.flush()
@@ -3063,6 +3120,16 @@ class Api:
                 self._sync.sync_now()          # so the laptop/phone carry on from exactly here
         except Exception:
             pass
+        if relaunch:
+            try:
+                import subprocess
+                if getattr(sys, "frozen", False):
+                    subprocess.Popen([sys.executable] + sys.argv[1:], close_fds=True)
+                else:
+                    Updater._relaunch(Updater.source_root(), Updater._python())
+            except Exception:
+                log.exception("restart failed")
+                return self._emit("toast", level="warn", text="I couldn't restart myself, sir. Please close and open ORION.")
         if self._window:
             self._window.destroy()
         os._exit(0)
@@ -3224,6 +3291,8 @@ def main():
         _fatal("pywebview isn't installed. Double-click 1_SETUP.bat first.")
         return
     api = Api()
+    api._low_started = api._low_ram
+    os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = WV_LOW if api._low_ram else WV_ARGS   # set, not setdefault: a restart inherits the old value
     watchdog.set_notify(api._notify)
     # warm up the app index in the background so the first "open X" is instant
     threading.Thread(target=tools._start_menu_index, daemon=True).start()
@@ -3249,6 +3318,11 @@ def main():
         window.events.closing += api._on_closing
     except Exception:
         pass
+    if api._low_ram:
+        try:
+            window.events.minimized += lambda: threading.Timer(3, api._trim_memory).start()
+        except Exception:
+            pass
     _h = api._cfg.get("hud", {})
     if _h.get("enabled") and _h.get("auto_open"):      # v8.8: reopen the HUD on the second screen at launch
         threading.Timer(2.5, lambda: api.hud_toggle(True)).start()

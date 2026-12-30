@@ -1301,6 +1301,7 @@ body.embed .shell::before,body.embed .shell::after{display:none}
         <button class="ib" id="skinBtn" title="Switch style: HUD / Aurora"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
         <button class="ib" id="bSpeak" title="Voice on/off"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="spkwave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
         <button class="ib" id="gamingbtn" title="Gaming Mode"><svg viewBox="0 0 24 24"><path d="M6 9h12a4 4 0 0 1 3.9 4.9l-.6 2.6a2.5 2.5 0 0 1-4.3 1.1L15 15.5H9l-2 2.1a2.5 2.5 0 0 1-4.3-1.1l-.6-2.6A4 4 0 0 1 6 9z"/><path d="M8 11v3M6.5 12.5h3"/></svg></button>
+        <button class="ib" id="bLow" aria-pressed="false" title="Low-RAM mode"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.500"/><path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3"/></svg></button>
         <button class="ib" id="bJot" title="Jot something down (Ctrl+J)"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14 7l3 3M12 20h8"/></svg><span class="cnt" id="jcount">0</span></button>
         <button class="ib" id="bBell" title="Notifications"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><span class="cnt" id="ncount">0</span></button>
         <button class="ib" id="bMini" title="Mini mode — a small orb in the corner"><svg viewBox="0 0 24 24"><circle cx="17" cy="17" r="4"/><path d="M4 4h10v6H4z"/></svg></button>
@@ -1850,8 +1851,8 @@ body.embed .shell::before,body.embed .shell::after{display:none}
               <div class="tile s4"><h5>CLOUD BACKUP</h5><div class="sub2">Memory, schedule, study decks, shortcuts, earnings, skills — to a private GitHub Gist (uses your Sync token).</div>
                 <div class="rowbtns"><button class="btn small" id="bkUp" style="flex:1">⇪ BACK UP NOW</button><button class="btn small deny" id="bkDown" style="flex:1">⇩ RESTORE</button></div>
                 <div class="sub2" id="bkOut"></div></div>
-              <div class="tile s4"><h5>DEVICE PROFILE</h5><select class="inp" id="hcProf"><option value="auto">Auto — Lite on 4 GB laptops</option><option value="full">Full — every feature</option><option value="lite">Lite — light and fast</option></select>
-                <div class="sub2" style="margin-top:8px">Lite turns off the wake word, clip buffer, heavy animations and overnight video work. Restart ORION after changing.</div></div>
+              <div class="tile s4"><h5>DEVICE PROFILE</h5><button class="btn wide" id="hcLow">LOW-RAM MODE</button><select class="inp" id="hcProf" style="margin-top:8px"><option value="auto">Auto — lighter on 4 GB laptops</option><option value="full">Full — every feature</option><option value="lite">Low RAM — the lightest</option></select>
+                <div class="sub2" style="margin-top:8px">Low RAM halves the memory by dropping animations, the wake word, the clip buffer and overnight video work. Restart ORION after changing.</div></div>
               <div class="tile s12"><h5>CHECKS</h5><div id="hcList"><div class="empty">Running checks…</div></div></div>
             </div>
           </div>
@@ -1876,6 +1877,11 @@ body.embed .shell::before,body.embed .shell::after{display:none}
 
 <div id="palette"><div class="pal" role="dialog" aria-label="Commands"><div class="jotin"><span class="arcmark"><i></i><b></b></span><input id="palin" role="combobox" aria-expanded="true" aria-controls="palitems" aria-label="Find a command" autocomplete="off" spellcheck="false" placeholder="Find a page, run a command or ask anything"></div><div class="items" id="palitems" role="listbox"></div><div class="palfoot"><span><kbd>↑</kbd><kbd>↓</kbd> choose</span><span><kbd>Enter</kbd> run</span><span><kbd>jot</kbd> + a thought files it</span></div></div></div>
 
+<div class="veil" id="vLow"><div class="modal lowbox" role="dialog" aria-labelledby="lowT">
+  <h2 id="lowT">Low-RAM mode</h2><p id="lowNow"></p>
+  <ul><li><b>You save</b> about half of ORION's memory, and it sits almost idle when you're not using it.</li><li><b>You lose</b> the moving core and effects, the wake word, the clip buffer and overnight video jobs. Everything else works.</li></ul>
+  <div class="row2"><button class="btn" id="lowGo"></button><button class="btn ghost" id="lowLater"></button></div><button class="jotlink" id="lowX">Close</button>
+</div></div>
 <div class="veil" id="vJot"><div class="jotbox" role="dialog" aria-label="Jot something down">
   <div class="jotin"><span class="arcmark"><i></i><b></b></span>
     <input id="jotText" maxlength="1000" autocomplete="off" spellcheck="true" placeholder="Jot anything. ORION files it." aria-label="Your jot">
@@ -2063,6 +2069,7 @@ window.ui={event(e){ switch(e.kind){
   case "gesture_state": gesPaint(); break;
   case "popups": if(e.what!=="cards") HW.list.filter(w=>!w.closed).forEach(w=>e.minimise?hwMin(w):hwClose(w)); if(e.what!=="windows") holoClear(); break;
   case "study": toast(e.text,e.ok?"":"warn"); $("#mkGo").textContent="✦ MAKE FLASHCARDS"; $("#mkGo").disabled=false; if(e.ok){ $("#mkTopic").value=$("#mkNotes").value=""; CARD=null; } if(on("study")) loadStudy(); break;
+  case "low_ram": LowRam.show(e.open); break;
   case "goto": if($("#page-"+e.page)) go(e.page); break;
   case "jots_changed": Jots.changed(e.waiting); break;
   case "health_badge": $("#b-health").classList.add("show"); break;
@@ -2436,7 +2443,7 @@ async function loadHealth(){ $("#hcSub").textContent="checking…"; try{ HC=awai
 $("#hcRe").onclick=()=>{ HC=null; loadHealth(); };
 $("#bkUp").onclick=async()=>{ $("#bkOut").textContent="Backing up…"; $("#bkOut").textContent=await api.backup_now(); };
 $("#bkDown").onclick=async()=>{ if(!confirmBox("Restore your ORION data from the cloud backup? (Your current data is saved first.)")) return; $("#bkOut").textContent="Restoring…"; $("#bkOut").textContent=await api.restore_now(); };
-$("#hcProf").onchange=async()=>{ await api.profile_set($("#hcProf").value); toast("Saved — restart ORION to apply."); };
+$("#hcProf").onchange=async()=>{ await api.profile_set($("#hcProf").value); LowRam.show(); };
 function confirmBox(t){ return window.confirm(t); }
 
 /* ---- study ---- */
@@ -2833,7 +2840,8 @@ async function pollMeters(){ try{ const ms=await api.meters(); if(!ms||!ms.lengt
 
 /* ================= particles + core waveform ================= */
 const bg=$("#bgfx"),bx=bg.getContext("2d"); let parts=[];
-function initBg(){ bg.width=innerWidth; bg.height=innerHeight; parts=Array.from({length:lite?0:60},()=>({x:Math.random()*bg.width,y:Math.random()*bg.height,v:.12+Math.random()*.35,r:Math.random()*1.6+.3,o:Math.random()*.5+.15,d:Math.random()*Math.PI*2})); }
+function initBg(){ bg.width=lite?1:innerWidth; bg.height=lite?1:innerHeight;   /* a full-screen canvas costs memory even when empty */
+  parts=Array.from({length:lite?0:60},()=>({x:Math.random()*bg.width,y:Math.random()*bg.height,v:.12+Math.random()*.35,r:Math.random()*1.6+.3,o:Math.random()*.5+.15,d:Math.random()*Math.PI*2})); }
 addEventListener("resize",initBg);
 (function(){ const g=$("#ticks"); let s=""; for(let i=0;i<144;i++){ const a=i/144*Math.PI*2,r1=208,r2=i%12===0?221:214;
   s+=`<line x1="${250+Math.cos(a)*r1}" y1="${250+Math.sin(a)*r1}" x2="${250+Math.cos(a)*r2}" y2="${250+Math.sin(a)*r2}" stroke="var(--c)" stroke-opacity="${i%12===0?.9:.3}" stroke-width="${i%12===0?2:1}"/>`; } g.innerHTML=s; })();
@@ -2856,9 +2864,11 @@ function arcFx(t){ try{ if(lite||!arcCv||!arcCv.offsetParent) return; const ctx=
     ctx.save(); ctx.strokeStyle=col; ctx.globalAlpha=p.life*(0.4+0.6*inten); ctx.lineWidth=S*0.004; ctx.shadowBlur=S*0.02; ctx.shadowColor=col; ctx.beginPath();
     for(let j=0;j<=9;j++){ const u=j/9,ang=p.a+(u-0.5)*p.span,rr=ring+Math.sin(u*Math.PI)*S*0.05+(Math.random()-0.5)*S*0.02*(busy?1.7:1),x=c+Math.cos(ang)*rr,y=c+Math.sin(ang)*rr; j?ctx.lineTo(x,y):ctx.moveTo(x,y); } ctx.stroke(); ctx.restore(); }
  }catch(e){} }
-function frame(t){ requestAnimationFrame(frame);
+/* 8.32: in Low-RAM mode the drawing loops doze while nothing is happening, so the screen can go fully idle */
+function loopNext(f){ if(cfg.low&&state==="idle"&&!speaking&&!Voice.playing) setTimeout(()=>requestAnimationFrame(f),500); else requestAnimationFrame(f); }
+function frame(t){ loopNext(frame);
   const busy=state!=="idle"||speaking||Voice.playing;            // 7.0: 30 fps when something's happening, 12 when idle
-  if(t-lastFrame<(lite?(busy?50:250):(busy?33:83))) return; lastFrame=t; audioLevel=Voice.level();
+  if(t-lastFrame<(lite?(busy?50:cfg.low?3000:250):(busy?33:83))) return; lastFrame=t; audioLevel=Voice.level();
   if(document.hidden||document.body.classList.contains("look7")||document.body.classList.contains("ghost")||!wv.offsetParent) return;
   const size=Math.round(wv.clientWidth*(lite?1:1.5)); if(wv.width!==size){ wv.width=wv.height=size; }
   const cx=size/2,R=size*.24,cs=getComputedStyle(document.body),col=cs.getPropertyValue("--c2").trim(); wx.clearRect(0,0,size,size); phase+=.05;
@@ -2875,7 +2885,7 @@ function frame(t){ requestAnimationFrame(frame);
 /* ================= boot ================= */
 function fpsWatch(){ if(cfg.visuals!=="auto"||lite||fpsWatch.done) return; fpsWatch.done=1; setTimeout(()=>{ let n=0; const t0=performance.now(); const tick=()=>{ n++; if(performance.now()-t0<5000) requestAnimationFrame(tick); else { const fps=n/5;
     if(fps<28&&!document.hidden){ lite=true; document.body.classList.add("lite"); try{ initBg(); }catch(e){} api.auto_lite&&api.auto_lite(true); toast(`⚡ Smooth mode on — this machine was running at ${Math.round(fps)} fps. Change it in ⚙ Visuals.`); } } }; requestAnimationFrame(tick); },9000); }
-function applyCfg(c){ cfg=c; lite=!!c.lite||matchMedia("(prefers-reduced-motion:reduce)").matches; if(c.os&&!OSX.on&&!EMBED) setTimeout(osInit,50); setTimeout(fpsWatch,100); try{ addCustomDots(c.custom_modes); }catch(e){} document.body.classList.toggle("lite",lite); initBg();
+function applyCfg(c){ cfg=c; lite=!!c.lite||matchMedia("(prefers-reduced-motion:reduce)").matches; if(c.os&&!OSX.on&&!EMBED) setTimeout(osInit,50); setTimeout(fpsWatch,100); try{ addCustomDots(c.custom_modes); }catch(e){} if(c.low) lite=true; document.body.classList.toggle("lite",lite); document.body.classList.toggle("low",!!c.low); initBg();
   $("#name").textContent=c.name.toUpperCase(); $("#bootname").textContent=c.name.toUpperCase(); $("#bootver").textContent="v"+(c.version||"2.0"); document.title=c.name;
   $("#ringtext").textContent=`${c.name.toUpperCase()} · PERSONAL INTELLIGENCE SYSTEM · ALL SYSTEMS ONLINE · ${c.name.toUpperCase()} · AT YOUR SERVICE ·`; applyTheme(c.theme||"standby"); paintSpeak(c.speak); }
 async function boot(){ try{ applyUi(await api.ui_prefs()); }catch(e){} const c=await api.init(); applyCfg(c); const st=api.status();
@@ -2889,7 +2899,7 @@ async function boot(){ try{ applyUi(await api.ui_prefs()); }catch(e){} const c=a
   if(UIP.start==="today"&&!EMBED) go("today");
   if(c.hotkey) $("#hint").insertAdjacentHTML("beforeend",` · <kbd>${esc(c.hotkey)}</kbd> in-game`);
   const p=await api.plan_get(); if(p&&p.steps&&p.steps.length) renderPlan(p);
-  $("#input").focus(); requestAnimationFrame(frame); setInterval(pollStats,2000); pollStats(); setInterval(pollMeters,6000); pollMeters(); setInterval(async()=>paintLinks(await api.status()),20000); }
+  $("#input").focus(); requestAnimationFrame(frame); setInterval(pollStats,cfg.low?6000:2000); pollStats(); setInterval(pollMeters,6000); pollMeters(); setInterval(async()=>paintLinks(await api.status()),20000); }
 
 
 
@@ -3888,7 +3898,7 @@ setTimeout(()=>{ if(api||window.pywebview||(EMBED&&!window.parent.OS_PREVIEW)) r
     streams_get:()=>A({"user": "kiyan.plays", "last": {"t": 1795435581, "followers": 958, "likes": 24310, "videos": 64}, "d1": 12, "d7": 42, "d30": 131, "series": [["2026-10-15", 813], ["2026-10-16", 820], ["2026-10-17", 826], ["2026-10-18", 826], ["2026-10-19", 829], ["2026-10-20", 836], ["2026-10-21", 841], ["2026-10-22", 849], ["2026-10-23", 856], ["2026-10-24", 855], ["2026-10-25", 862], ["2026-10-26", 860], ["2026-10-27", 865], ["2026-10-28", 867], ["2026-10-29", 873], ["2026-10-30", 874], ["2026-10-31", 875], ["2026-11-01", 884], ["2026-11-02", 889], ["2026-11-03", 895], ["2026-11-04", 901], ["2026-11-05", 906], ["2026-11-06", 910], ["2026-11-07", 918], ["2026-11-08", 918], ["2026-11-09", 919], ["2026-11-10", 927], ["2026-11-11", 927], ["2026-11-12", 933], ["2026-11-13", 937], ["2026-11-14", 946], ["2026-11-15", 944], ["2026-11-16", 952], ["2026-11-17", 951], ["2026-11-18", 951], ["2026-11-19", 958], ["2026-11-20", 956], ["2026-11-21", 958], ["2026-11-22", 956], ["2026-11-23", 958]], "live": null, "sessions": [{"id": "s0", "start": 1795341981, "end": 1795348701, "mins": 112, "gained": 42, "peak": 87, "viewers": 640, "gifts": 1840, "game": "Roblox Rivals"}, {"id": "s1", "start": 1795169181, "end": 1795173621, "mins": 74, "gained": 18, "peak": 51, "viewers": 402, "gifts": 620, "game": "Roblox Rivals"}, {"id": "s2", "start": 1794909981, "end": 1794915681, "mins": 95, "gained": 25, "peak": 63, "viewers": 488, "gifts": null, "game": "Roblox Rivals"}, {"id": "s3", "start": 1794737181, "end": 1794740661, "mins": 58, "gained": 9, "peak": 40, "viewers": null, "gifts": null, "game": "Roblox Rivals"}], "month": {"streams": 7, "hours": 9.6, "gained": 118, "avg_mins": 82}, "best": {"id": "s0", "start": 1795341981, "end": 1795348701, "mins": 112, "gained": 42, "peak": 87, "viewers": 640, "gifts": 1840, "game": "Roblox Rivals"}, "studio_url": "x", "auto": true}),
     streams_action:b=>A({"user": "kiyan.plays", "last": {"t": 1795435581, "followers": 958, "likes": 24310, "videos": 64}, "d1": 12, "d7": 42, "d30": 131, "series": [["2026-10-15", 813], ["2026-10-16", 820], ["2026-10-17", 826], ["2026-10-18", 826], ["2026-10-19", 829], ["2026-10-20", 836], ["2026-10-21", 841], ["2026-10-22", 849], ["2026-10-23", 856], ["2026-10-24", 855], ["2026-10-25", 862], ["2026-10-26", 860], ["2026-10-27", 865], ["2026-10-28", 867], ["2026-10-29", 873], ["2026-10-30", 874], ["2026-10-31", 875], ["2026-11-01", 884], ["2026-11-02", 889], ["2026-11-03", 895], ["2026-11-04", 901], ["2026-11-05", 906], ["2026-11-06", 910], ["2026-11-07", 918], ["2026-11-08", 918], ["2026-11-09", 919], ["2026-11-10", 927], ["2026-11-11", 927], ["2026-11-12", 933], ["2026-11-13", 937], ["2026-11-14", 946], ["2026-11-15", 944], ["2026-11-16", 952], ["2026-11-17", 951], ["2026-11-18", 951], ["2026-11-19", 958], ["2026-11-20", 956], ["2026-11-21", 958], ["2026-11-22", 956], ["2026-11-23", 958]], "live": null, "sessions": [{"id": "s0", "start": 1795341981, "end": 1795348701, "mins": 112, "gained": 42, "peak": 87, "viewers": 640, "gifts": 1840, "game": "Roblox Rivals"}, {"id": "s1", "start": 1795169181, "end": 1795173621, "mins": 74, "gained": 18, "peak": 51, "viewers": 402, "gifts": 620, "game": "Roblox Rivals"}, {"id": "s2", "start": 1794909981, "end": 1794915681, "mins": 95, "gained": 25, "peak": 63, "viewers": 488, "gifts": null, "game": "Roblox Rivals"}, {"id": "s3", "start": 1794737181, "end": 1794740661, "mins": 58, "gained": 9, "peak": 40, "viewers": null, "gifts": null, "game": "Roblox Rivals"}], "month": {"streams": 7, "hours": 9.6, "gained": 118, "avg_mins": 82}, "best": {"id": "s0", "start": 1795341981, "end": 1795348701, "mins": 112, "gained": 42, "peak": 87, "viewers": 640, "gifts": 1840, "game": "Roblox Rivals"}, "studio_url": "x", "auto": true}),
     automations_action:b=>{ const A2=window.__AT; if(b.action==="preset"){ A2.rules.push({id:"p"+Date.now(),name:b.name,on:true,runs:0,text:(A2.presets.find(p=>p.name===b.name)||{}).text}); } if(b.action==="delete") A2.rules=A2.rules.filter(r=>r.id!==b.id); return A(A2); },
-    auto_lite:()=>A(true),
+    auto_lite:()=>A(true), low_ram_get:()=>A({on:!!window._low,started:!!window._low0,profile:window._low?"lite":"auto",lite:true,ram:3.8,mb:window._low0?238:437}), low_ram_set:(on,re)=>{ window._low=!!on; if(re) window._low0=!!on; return api.low_ram_get(); },
     suitup_apps:a=>A(a||["Spotify","Discord"]),
     gestures_get:()=>A({enabled:!!window.__GES,on:!!window.__GES,mode:"mediapipe",err:"",have:{cv2:true,mediapipe:true}}),gestures_set:on=>{ window.__GES=on; return api.gestures_get(); },gestures_install:()=>A(true),
     suit_up:()=>{ ui.event({kind:"suitup",report:"All systems online, sir. It's 9 degrees and cloudy outside. Next up: Maths revision at 17:00. Processor at 22 percent, memory at 58.",apps:["Spotify","Discord"]}); return A(true); } };

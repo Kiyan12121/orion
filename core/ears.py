@@ -17,14 +17,9 @@ import threading
 import time
 import wave
 
-try:
-    import numpy as np
-except Exception:
-    np = None
-try:
-    import sounddevice as sd
-except Exception:
-    sd = None
+from .lazy import lazy
+
+np, sd = lazy("numpy"), lazy("sounddevice")      # 8.32: loaded when the microphone is first used
 
 RATE = 16000
 FRAME = 480                       # 30 ms

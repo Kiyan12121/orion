@@ -12,6 +12,9 @@ CATS = [
         "\"What's on today?\" — your schedule",
         "ORION also plans your day automatically each morning (toggle in Settings → Automation)",
     ]),
+    ("Low-RAM mode (small laptops)", [
+        "The chip button at the top, or \"turn on low RAM mode\" — about half the memory: no animations, wake word or clip buffer",
+    ]),
     ("Catching up", [
         "\"What did I miss?\" — reminders and alerts you haven't seen; the bell keeps two weeks of them, even after a restart",
         "Ctrl+K — find any page or command by typing roughly what you want; start with \"jot\" to capture a thought",

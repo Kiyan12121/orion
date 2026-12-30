@@ -233,3 +233,12 @@ body.lite .orb{filter:none}body.lite .page.on .tile{animation:none}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+/* ================= Low-RAM mode ================= */
+.ib#bLow.on{color:var(--a2);background:rgba(var(--ar),.2);border-color:var(--a)}
+.lowbox{width:min(520px,94vw)!important}.lowbox p{font-size:16px;line-height:1.5}.lowbox p b{color:var(--a2)}
+.lowbox ul{list-style:none;margin:var(--s4) 0 var(--s5);border-top:1px solid var(--edge)}.lowbox li{padding:var(--s3) 0;border-bottom:1px solid var(--edge);font-size:14.5px;line-height:1.5;color:var(--soft)}.lowbox li b{color:var(--text);font-weight:600}
+.lowbox .row2{margin-bottom:var(--s2)}.lowbox #lowGo{background:var(--a2);color:#04131c;border-color:transparent}
+/* no layers, blurs or loops; only "I'm working" indicators still move */
+body.low :not(.typing span,.spin,.cursor,.mic),body.low :not(.empty.wait,.typing span)::before,body.low ::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important}
+body.low *,body.low ::before,body.low ::after{backdrop-filter:none!important;filter:none!important;text-shadow:none!important;will-change:auto!important}
+body.low :is(#bgfx,.backdrop,.grid,.sweep,#coreArc){display:none!important}

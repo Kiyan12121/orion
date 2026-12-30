@@ -16,18 +16,8 @@ log = logging.getLogger("orion")
 
 
 def available():
-    out = {"cv2": False, "mediapipe": False}
-    try:
-        import cv2  # noqa: F401
-        out["cv2"] = True
-    except Exception:
-        pass
-    try:
-        import mediapipe  # noqa: F401
-        out["mediapipe"] = True
-    except Exception:
-        pass
-    return out
+    from .lazy import installed
+    return {"cv2": installed("cv2"), "mediapipe": installed("mediapipe")}
 
 
 MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"

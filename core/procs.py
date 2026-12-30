@@ -56,6 +56,15 @@ def busy():
         return False
 
 
+def low_ram():
+    """True when Low-RAM mode has been switched on (config "profile": "lite")."""
+    try:
+        from .tools import CTX
+        return (CTX.get("config") or {}).get("profile") == "lite"
+    except Exception:
+        return False
+
+
 def nap(seconds, busy_factor=3):
-    """Sleep, but longer while gaming so ORION stays out of the way."""
-    time.sleep(seconds * (busy_factor if busy() else 1))
+    """Sleep, but longer while gaming (3x) or in Low-RAM mode (2x) so ORION stays out of the way."""
+    time.sleep(seconds * (busy_factor if busy() else 2 if low_ram() else 1))

@@ -18,19 +18,10 @@ import wave
 
 IS_WIN = platform.system() == "Windows"
 
-try:
-    import numpy as np
-except Exception:
-    np = None
-try:
-    import sounddevice as sd
-except Exception:
-    sd = None
+from .lazy import lazy  # noqa: E402
 
-try:
-    import edge_tts
-except Exception:
-    edge_tts = None
+np, sd = lazy("numpy"), lazy("sounddevice")      # 8.32: loaded when the microphone is first used
+edge_tts = lazy("edge_tts")
 
 
 def speakable(text):

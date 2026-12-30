@@ -205,7 +205,8 @@ def run_checks(api):
             out.append(_ok("localbackup", "Local backups", f"{len(bl)} kept · latest {bl[0]['when']}.", "backup_local", "BACK UP"))
     except Exception:
         pass
-    out.append(_ok("profile", "Device profile", ("Lite (low-RAM laptop): wake word, clip buffer and overnight video "
+    out.append(_ok("profile", "Device profile", ("Low-RAM mode: the lightest ORION. Wake word, clip buffer and overnight video jobs are off."
+                                                 if api._low_ram else "Lite (low-RAM laptop): wake word, clip buffer and overnight video "
                                                  "jobs are off.") if api.lite_profile else "Full — every feature on."))
     order = {"bad": 0, "warn": 1, "ok": 2}
     return sorted(out, key=lambda x: order[x["state"]])

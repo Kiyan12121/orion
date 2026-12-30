@@ -203,9 +203,9 @@
   function frame(now) {
     if (!visible()) { running = false; raf = null; return; }
     const dt = Math.min(0.05, (now - tPrev) / 1000 || 0.016); tPrev = now;
-    if (autorot) yaw += dt * 0.12;
+    if (autorot && !cfg.low) yaw += dt * 0.12;
     physics(dt); draw(now);
-    raf = requestAnimationFrame(frame);
+    if (cfg.low) setTimeout(() => { if (running) raf = requestAnimationFrame(frame); }, 90); else raf = requestAnimationFrame(frame);
   }
   function visible() { const p = document.getElementById("page-brain"); return p && p.classList.contains("on") && W > 0; }
 

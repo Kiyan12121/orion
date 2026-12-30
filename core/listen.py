@@ -13,16 +13,10 @@ import threading
 import time
 import wave
 
+from .lazy import installed, lazy
 from .paths import DATA_DIR
 
-try:
-    import numpy as np
-except Exception:
-    np = None
-try:
-    import sounddevice as sd
-except Exception:
-    sd = None
+np, sd = lazy("numpy"), lazy("sounddevice")      # 8.32: loaded when the microphone is first used
 
 RATE = 16000
 
@@ -36,16 +30,12 @@ def extras_status():
         why = "ORION.exe can't use the voice extras — launch ORION from the Desktop shortcut instead."
         out.update(wake=why, voice_id=why)
         return out
-    try:
-        import openwakeword  # noqa: F401
+    # 8.32: only looks. A broken install still shows its error when the wake word or Voice ID actually starts.
+    if not installed("openwakeword"):
+        out["wake"] = "openwakeword isn't installed"
+    else:
         out["wake"] = None if sd is not None else "microphone library (sounddevice) missing"
-    except Exception as e:
-        out["wake"] = f"{type(e).__name__}: {e}"
-    try:
-        import resemblyzer  # noqa: F401
-        out["voice_id"] = None
-    except Exception as e:
-        out["voice_id"] = f"{type(e).__name__}: {e}"
+    out["voice_id"] = None if installed("resemblyzer") else "resemblyzer isn't installed"
     return out
 PRINT_PATH = os.path.join(DATA_DIR, "voiceprint.npy")
 WAKE_DIR = os.path.join(DATA_DIR, "wakeword")

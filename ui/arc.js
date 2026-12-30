@@ -224,3 +224,17 @@ function openPal(){ Palette.open(); } function closePal(){ Palette.close(); }
     const m=t.data.match(/^\s*(\p{Extended_Pictographic}|◎)\uFE0F?\s*/u); if(!m||!I[m[1]]) return;
     t.data=t.data.slice(m[0].length); if(el.tagName==="H5") return; t.before(Object.assign(document.createElement("template"),{innerHTML:`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[m[1]]}"/></svg>`}).content); });
 })();
+/* ================= Low-RAM mode: the button and its panel ================= */
+const LowRam=(()=>{ let S=null; const veil=$("#vLow"), btn=$("#bLow");
+  function live(on){ cfg.low=on; lite=on||!!S.lite; document.body.classList.toggle("low",on); document.body.classList.toggle("lite",lite); try{ initBg(); }catch(e){} }
+  function paint(){ const on=S.on, wait=S.on!==S.started; btn.classList.toggle("on",on); btn.setAttribute("aria-pressed",on); btn.title=on?"Low-RAM mode is on":"Low-RAM mode"; $("#hcProf").value=S.profile; $("#hcLow").textContent=on?"LOW-RAM MODE IS ON":"TURN ON LOW-RAM MODE";
+    $("#lowNow").innerHTML=wait?`It's ${on?"on":"off"} now. <b>Restart ORION</b> to finish: ${on?"that's what frees most of the memory.":"that brings everything back."}`:`${on?"It's on.":"It's off."}${S.mb?` ORION is using <b>${S.mb} MB</b> of this PC's ${S.ram} GB.`:""}`;
+    $("#lowGo").textContent=wait?"Restart now":on?"Turn off and restart":"Turn on and restart"; $("#lowLater").textContent=wait?(on?"Turn it back off":"Turn it back on"):on?"Turn off, restart later":"Turn on, restart later"; }
+  async function show(open=true){ try{ S=await api.low_ram_get(); }catch(e){ return; } live(S.on); paint(); if(open){ veil.classList.add("show"); $("#lowGo").focus(); } }
+  async function set(on,re){ if(re) $("#lowNow").textContent="Restarting. I'll be back in a moment, sir."; try{ S=await api.low_ram_set(on,re); live(S.on); if(!re) paint(); }catch(e){ toast("That didn't save. Try again.","warn"); } }
+  const close=()=>veil.classList.remove("show");
+  btn.onclick=$("#hcLow").onclick=()=>show(); $("#lowX").onclick=close; veil.addEventListener("mousedown",e=>{ if(e.target===veil) close(); }); veil.addEventListener("keydown",e=>{ if(e.key==="Escape"){ e.stopPropagation(); close(); } });
+  $("#lowGo").onclick=()=>set(S.on!==S.started?S.on:!S.on,true); $("#lowLater").onclick=()=>set(!S.on,false);
+  const t=setInterval(()=>{ if(api&&$("#boot").classList.contains("gone")){ clearInterval(t); show(false); } },900);
+  CMDS.push(["Low-RAM mode",()=>show(),"VIEW"]);
+  return {show}; })();

@@ -82,10 +82,10 @@ function drawHalo(t,lv){ const {cx,cy,R}=geo(); const think=state==="thinking", 
   const c1=think?"255,207,107":listen?"255,143,176":"127,255,208", ring=haloRing(c1,Math.round(R)), m=ring.width/2, sc=1+.02*Math.sin(t*1.1)+lv*.06, rot=t*(think?1.6:.22);
   x.save(); x.translate(cx,cy); x.rotate(rot); x.scale(sc,sc); x.drawImage(ring,-m,-m); x.restore();
   [["127,255,208",.4],["165,139,255",2.2],["105,215,255",4.1]].forEach(([c,a])=>{ const an=a+rot, r=R*sc; x.drawImage(sprite(c,9),cx+Math.cos(an)*r-9,cy+Math.sin(an)*r-9); }); }
-function frame(now){ requestAnimationFrame(frame); if(!active()) return;
+function frame(now){ loopNext(frame); if(!active()) return;
   if(document.querySelector("#liveview.show")) return;           // a window is covering the core — nothing to animate
   const busy=state!=="idle"||speaking, focus=document.hasFocus();
-  let gap=busy?33:110; if(!focus) gap=200; if(EMA>12) gap*=2; if(lite) gap=busy?120:1000;     // 30 fps busy, 12 idle, 5 in the background
+  let gap=busy?33:110; if(!focus) gap=200; if(EMA>12) gap*=2; if(lite) gap=busy?120:cfg.low?3000:1000;     // 30 fps busy, 12 idle, 5 in the background
   if(now-last<gap) return; last=now; if(!W) size(); if(!W) return;
   const t0=performance.now(), t=now/1000, lv=Math.min(1,(speaking?audioLevel*1.6:0)+(state==="listening"?micLevel*2:0));
   if(skin()==="halo") drawHalo(t,lv); else drawCore(t,lv);

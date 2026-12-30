@@ -56,6 +56,21 @@ def add_keys(provider, keys):
             + ("They're live." if brain else "Restart ORION to load them."))
 
 
+@tool("Low-RAM mode: a much lighter ORION for small laptops (about half the memory: no animations, wake word or clip "
+      "buffer). Use for 'turn on low RAM mode', 'use less memory', 'is low RAM mode on'.",
+      {"state": ("string", "on, off or status", True)})
+def low_ram_mode(state="status"):
+    from .procs import low_ram
+    s = str(state).lower().strip()
+    if s in ("on", "off") and CTX.get("low_ram_set"):
+        if (s == "on") == low_ram():
+            return f"Low-RAM mode is already {s}, sir."
+        CTX["low_ram_set"](s == "on")
+        CTX.get("emit", lambda *a, **k: None)("low_ram", on=s == "on", open=True)
+        return f"Low-RAM mode is {s}, sir. Restart me to finish the job; there's a button on screen."
+    return f"Low-RAM mode is {'on' if low_ram() else 'off'}, sir."
+
+
 @tool("List your AI providers and how many keys are stacked on each (so you can see what to top up).")
 def keys_status():
     cfg = CTX.get("config") or {}
