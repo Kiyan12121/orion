@@ -39,7 +39,7 @@ from core import money                                      # noqa: E402
 from core import holo                                       # noqa: E402,F401
 from core import plus                                       # noqa: E402
 from core import skillbook                                  # noqa: E402
-from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud, strategist, clipfactory, backup, watchdog, content, guide, jots, today, activity, lazy  # noqa: E402,F401
+from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud, strategist, clipfactory, backup, watchdog, content, guide, jots, today, activity, lazy, pocket, quick, progress  # noqa: E402,F401
 from core.autonomy import Autonomy                          # noqa: E402
 from core import gaming as gaming_mod                        # noqa: E402
 from core.routines import NightShift                        # noqa: E402
@@ -2875,6 +2875,23 @@ class Api:
     def habits_get(self):
         return pctools.habits()
 
+    # ---------------------------------------------------------------- pocket, progress and quick sums (v8.34)
+    def pocket_get(self):
+        return pocket.overview()
+
+    def pocket_do(self, b):
+        return pocket.do(b or {})
+
+    def progress_get(self):
+        return progress.overview()
+
+    def journal_save(self, b):
+        progress.journal_save(b.get("text", ""), b.get("mood", 0))
+        return progress.overview()
+
+    def quick_calc(self, text):
+        return quick.calc(text)
+
     # ---------------------------------------------------------------- activity centre (v8.30)
     def activity_get(self):
         return activity.overview()
@@ -2894,7 +2911,13 @@ class Api:
         """The whole day in one call. Weather only if it's already known: this page never waits on the internet."""
         if time.time() - self._wx[0] > 900:
             threading.Thread(target=self.life_get, daemon=True).start()
-        return {**today.snapshot(self._cfg), "weather": self._wx[1]}
+        snap = {**today.snapshot(self._cfg), "weather": self._wx[1]}
+        try:
+            p = progress.overview()
+            snap["level"] = {"level": p["level"], "quests": [q["done"] for q in p["quests"]]}
+        except Exception:
+            pass
+        return snap
 
     # ---------------------------------------------------------------- jots (v8.28)
     def jots_get(self):

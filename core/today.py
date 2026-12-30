@@ -97,6 +97,7 @@ def snapshot(cfg=None, now=None):
          "money": _part(_money), "channel": _part(_channel), "habits": _part(_habits) or [],
          "jots": _part(lambda: len(__import__("core.jots", fromlist=["inbox"]).inbox())) or 0}
     first = (_part(lambda: _events(day + dt.timedelta(days=1))) or [None])[0]
+    s["countdowns"] = _part(lambda: [{"name": c["name"], "days": c["days"]} for c in __import__("core.pocket", fromlist=["countdowns"]).countdowns(30)][:3]) or []
     s["tomorrow"] = {"title": first["title"], "start": first["start"]} if first else None
     s["next"] = next_move(s)
     return s
@@ -167,6 +168,9 @@ def as_text(s=None):
     if s["study"] and s["study"]["exams"]:
         e = s["study"]["exams"][0]
         out.append(f"{e['subject']} exam {_days(e['days'])}.")
+    for c in s.get("countdowns") or []:
+        if c["days"] <= 7:
+            out.append(f"{c['name']} {_days(c['days'])}.")
     if s["money"]:
         out.append(f"£{s['money']['month']:.0f} earned this month.")
     todo = [h["name"] for h in s["habits"] if not h["today"]]

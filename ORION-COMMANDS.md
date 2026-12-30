@@ -13,6 +13,21 @@ Everything below works in plain English, by voice or chat. You don't need the ex
 ## Low-RAM mode (small laptops)
 - The chip button at the top, or "turn on low RAM mode" — about half the memory: no animations, wake word or clip buffer
 
+## Pocket (lists, countdowns, money between friends)
+- "Add milk and eggs to my shopping list" — any list you like; "what's on my shopping list?"
+- "Sam's birthday is 4 March" / "countdown to Christmas"
+- "Sam owes me £5 for pizza"  ·  "who owes me money?"  ·  "Sam paid me back"
+- "Save this as my price reply: ..."  ·  "copy my price reply"
+
+## Progress, quests and journal
+- "What level am I?" — XP from focus, homework, habits and money, with three quests a day
+- "Journal: today was good, I ..." — one line a day, kept on this PC
+- The focus room (Study page or Ctrl+K) — a full-screen timer with calm sounds
+
+## Quick answers and stream fun
+- "15% of 80"  ·  "70 kg in stone" — instant, and Ctrl+K works them out as you type
+- "Spin the wheel: Sam, Joe, Mia" — a prize wheel for giveaways and dares  ·  "flip a coin"  ·  "roll 2d6"
+
 ## Catching up
 - "What did I miss?" — reminders and alerts you haven't seen; the bell keeps two weeks of them, even after a restart
 - Ctrl+K — find any page or command by typing roughly what you want; start with "jot" to capture a thought
@@ -52,7 +67,8 @@ Everything below works in plain English, by voice or chat. You don't need the ex
 
 ## Second screen (HUD)
 - "Put yourself on my second monitor" — the ambient command-deck HUD
-- Settings → Displays: pick your main monitor and which screen the HUD uses
+- It changes to suit what you're doing: home, plan, focus, live, game or systems. "Show my plan on the second screen"
+- Settings → Second screen: choose the monitor, or preview it in a window
 - It also lights up automatically when the screensaver kicks in
 
 ## Email & comms

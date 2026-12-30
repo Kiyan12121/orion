@@ -97,6 +97,7 @@ def hw_set(hid, done=True):
     for h in hw:
         if h["id"] == hid:
             h["done"] = bool(done)
+            h["done_on"] = dt.date.today().isoformat() if done else ""      # 8.34: counts towards that day's XP
     _save(HW, [h for h in hw if not (h.get("done") and h.get("due", "") < (dt.date.today() - dt.timedelta(days=14)).isoformat())])
 
 

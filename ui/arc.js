@@ -106,6 +106,8 @@ const Today=(()=>{
     if(s.homework.length) out.push(part("Homework","study",`<ul class="tticks">${s.homework.slice(0,4).map(h=>`<li><button class="tick" data-hw="${esc(h.id)}" aria-label="Tick off ${esc(h.subject)} homework"></button><span>${esc(h.task)}<small class="${h.days<=0?"hot":""}">${esc(h.subject)}, ${h.days<0?"overdue":"due "+inDays(h.days)}</small></span></li>`).join("")}</ul>`));
     if(s.habits.length) out.push(part("Habits","dash",`<ul class="tticks">${s.habits.slice(0,4).map(h=>`<li class="${h.today?"on":""}"><button class="tick" data-hab="${esc(h.name)}" ${h.today?"disabled":""} aria-label="${h.today?esc(h.name)+", done today":"Tick off "+esc(h.name)}"></button><span>${esc(h.name)}<small>${h.streak?`${h.streak}-day streak`:"start a streak today"}</small></span><i class="twk" aria-hidden="true">${h.week.map(w=>`<u class="${w?"on":""}"></u>`).join("")}</i></li>`).join("")}</ul>`));
     if(s.money){ const m=s.money, mx=Math.max(1,...m.bars); out.push(part("Money","ventures",`<p class="tnum">£${(+m.month).toFixed(0)}<small>this month</small></p><div class="tbars" aria-hidden="true">${m.bars.map((b,i)=>`<i class="${i===m.bars.length-1?"on":""}" style="height:${Math.max(4,b/mx*100)}%"></i>`).join("")}</div>${m.goal?`<p class="tsub">${esc(m.goal.name)}: £${(+m.goal.got).toFixed(0)} of £${(+m.goal.target).toFixed(0)}</p>`:`<p class="tsub">£${(+m.last7).toFixed(0)} in the last 7 days</p>`}`)); }
+    if((s.countdowns||[]).length) out.push(part("Coming up","pocket",`<ul class="texams">${s.countdowns.map(c=>`<li class="${c.days<=7?"near":""}"><b>${c.days}</b><span>${esc(c.name)}<small>${c.days===1?"day to go":"days to go"}</small></span></li>`).join("")}</ul>`));
+    if(s.level) out.push(part("Progress","progress",`<p class="tnum">Level ${s.level.level}</p><p class="tsub">${s.level.quests.filter(Boolean).length} of ${s.level.quests.length} quests done today</p>`));
     if(s.channel){ const c=s.channel; out.push(part("Channel","streams",`<p class="tnum">${(+c.followers).toLocaleString("en-GB")}<small>followers</small></p><p class="tsub">${c.live?"You're live now.":c.week!=null?`${c.week>=0?"+":""}${c.week} this week`:"First week of tracking"}</p>`)); }
     return out.join(""); }
 
@@ -197,10 +199,11 @@ const Palette=(()=>{
       const ask={t:`Ask ORION “${raw}”`,k:"",sec:"Ask",run:()=>{ go("comms"); send(raw); }};
       /* a whole sentence is a question for ORION, not a menu search */
       list=raw.split(/\s+/).length>3&&!(hits[0]&&hits[0].t.toLowerCase().startsWith(q))?[ask,...hits.map(x=>({...x,sec:"Commands"}))]:[...hits.map(x=>({...x,sec:"Best matches"})),ask]; }
+    if(/\d/.test(raw)&&/[-+*\/x×÷^%]|\b(in|to|of)\b/.test(raw)&&!jot){ const n=++hint; api.quick_calc(raw).then(a=>{ if(n!==hint||!a||box.value.trim()!==raw) return; list.unshift({t:`${raw} = ${a}`,k:"Enter to copy",sec:"Answer",run:()=>navigator.clipboard.writeText(a).then(()=>toast(`Copied ${a}`)).catch(()=>toast(a))}); sel=0; draw(); }).catch(()=>{}); }
     draw(); }
   function draw(){ let sec=""; out.innerHTML=list.map((c,i)=>{ const h=c.sec!==sec?`<h6>${c.sec}</h6>`:""; sec=c.sec; return `${h}<div class="it${i===sel?" sel":""}" role="option" id="${c.id||"pal"+i}" aria-selected="${i===sel}" data-i="${i}"><span>${esc(c.t)}</span><small>${esc(c.k==="page"?"page":c.k)}</small></div>`; }).join(""); mark(true); }
   function mark(top){ [...out.querySelectorAll(".it")].forEach((e,i)=>{ e.classList.toggle("sel",i===sel); e.setAttribute("aria-selected",i===sel); if(i===sel){ box.setAttribute("aria-activedescendant",e.id); if(top) out.scrollTop=0; else e.scrollIntoView({block:"nearest"}); } }); }
-  function run(i){ const c=list[i]; if(!c||c.stay) return; close(); if(c.sec!=="Ask"&&c.sec!=="Jots") saveUi({recent:[c.t,...(UIP.recent||[]).filter(t=>t!==c.t)].slice(0,5)}); c.run(); }
+  function run(i){ const c=list[i]; if(!c||c.stay) return; close(); if(!["Ask","Jots","Answer"].includes(c.sec)) saveUi({recent:[c.t,...(UIP.recent||[]).filter(t=>t!==c.t)].slice(0,5)}); c.run(); }
   function open(){ $("#palette").classList.add("show"); box.value=""; build(); setTimeout(()=>box.focus(),10); }
   function close(){ $("#palette").classList.remove("show"); }
   box.addEventListener("input",build);

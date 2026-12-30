@@ -1253,6 +1253,8 @@ body.embed .shell::before,body.embed .shell::after{display:none}
     <div class="dlogo" title="ORION"><i></i><b></b><s></s></div>
     <button class="nav on" data-page="comms"><svg viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/></svg><span class="tip">COMMS</span></button>
     <button class="nav" data-page="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/><path d="M12 1.5v2M12 20.5v2"/></svg><span class="tip">TODAY</span></button>
+    <button class="nav" data-page="progress"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.200 5 3.500 5M17 6h3c0 3-1.200 5-3.500 5M12 14v4M8 20h8"/></svg><span class="tip">PROGRESS</span></button>
+    <button class="nav" data-page="pocket"><svg viewBox="0 0 24 24"><path d="M4 5h16v7a8 8 0 0 1-16 0zM8.500 11l3.500 3.300 3.500-3.300"/></svg><span class="tip">POCKET</span></button>
     <button class="nav osonly" data-page="os"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="tip">APPS · ORION OS</span></button>
     <button class="nav" data-page="dash"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></svg><span class="tip">DASHBOARD</span></button>
     <button class="nav" data-page="auto"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg><span class="tip">AUTOPILOT</span><span class="bdg" id="b-auto"></span></button>
@@ -1558,6 +1560,8 @@ body.embed .shell::before,body.embed .shell::after{display:none}
 
         <!-- DASHBOARD -->
         <div class="page" id="page-today" data-wide="1"><div class="scroll tdy" id="tdy"></div></div>
+        <div class="page" id="page-progress" data-wide="1"><div class="scroll" id="prg"></div></div>
+        <div class="page" id="page-pocket" data-wide="1"><div class="scroll" id="pkt"></div></div>
         <div class="page" id="page-dash" data-wide="1">
           <div class="scroll">
             <div class="hero"><div class="clk" id="hClock">--:--<small id="hDate">—</small></div>
@@ -3979,6 +3983,10 @@ setTimeout(()=>{ if(api||window.pywebview||(EMBED&&!window.parent.OS_PREVIEW)) r
       {id:"n3",t:T-5200,kind:"warn",text:"Couldn't reach Vinted, so I'll try again in 10 minutes.",read:true,n:3},{id:"n4",t:T-9000,kind:"info",text:"Backed up your data (4 MB).",read:true},{id:"n5",t:T-D,kind:"alert",text:"New mail from Fade Lab Barbers: “Yes, let's talk about the booking bot”",read:true},{id:"n6",t:T-D-3600,kind:"info",text:"🎬 Made 3 Shorts from stream_oct30.mp4",read:true}];
     if(/[?&]empty\b/.test(location.search)) N=[]; const V=()=>A({items:N.map(x=>({...x})),unread:N.filter(x=>!x.read).length});
     Object.assign(api,{activity_get:V,activity_action:b=>{ if(b.action==="read") N.forEach(x=>x.read=true); else if(b.action==="clear") N=[]; else N=N.filter(x=>x.id!==b.id); return V(); }}); }
+  { const E=/[?&]empty\b/.test(location.search), P={lists:E?{}:{Shopping:[{id:"a",text:"Milk",done:false},{id:"b",text:"HDMI cable",done:false},{id:"c",text:"Bread",done:true}],Watch:[{id:"d",text:"Dune",done:false}]},countdowns:E?[]:[{id:"1",name:"Biology Paper 1",date:"2027-01-02",days:3},{id:"2",name:"Sam's birthday",date:"2027-03-04",days:64,yearly:true},{id:"3",name:"Lanzarote",date:"2027-07-24",days:206}],owed:E?[]:[{who:"Sam",amount:12.5},{who:"Dad",amount:-20}],snippets:E?[]:[{id:"9",name:"Price reply",text:"Hi! A booking bot is £60 to set up, then £10 a month. Want me to show you a demo?"}]};
+    api.pocket_get=()=>A(JSON.parse(JSON.stringify(P))); api.pocket_do=b=>{ let msg=""; if(b.op==="add"){ const k=b.list||"Shopping", n=Object.keys(P.lists).find(x=>x.toLowerCase()===k.toLowerCase())||k; (P.lists[n]=P.lists[n]||[]).push(...b.text.split(",").map(t=>({id:Math.random()+"",text:t.trim(),done:false}))); msg="Added."; } if(b.op==="tick") P.lists[b.list].forEach(x=>{ if(x.id===b.id) x.done=!x.done; }); if(b.op==="settle") P.owed=P.owed.filter(o=>o.who!==b.who); if(b.op==="iou") P.owed.push({who:b.who,amount:(b.direction==="in"?1:-1)*b.amount}); return A({...JSON.parse(JSON.stringify(P)),msg}); };
+    const N=new Date(), wd=(N.getDay()+6)%7, st=new Date(N-864e5*(364+wd)); let sd=9; const rnd=()=>(sd=sd*16807%2147483647)/2147483647; const G={level:E?1:9,into:E?0:210,need:E?120:559,xp:3900,today:E?0:130,streak:E?0:4,best:260,start:st.toLocaleDateString("en-CA"),year:Array.from({length:365+wd},(_,i)=>E?0:rnd()<.35+i/900?Math.round(rnd()*240):0),quests:[{id:"focus25",text:"Focus for 25 minutes",done:!E,have:E?0:25,goal:25,kind:"focus"},{id:"habits2",text:"Tick off two habits",done:false,have:E?0:1,goal:2,kind:"habits"},{id:"journal",text:"Write one line about today",done:false,have:0,goal:1,kind:"journal"}],journal:E?[]:[{date:"2026-12-29",text:"Stream went well, 42 new followers. Biology still needs work.",mood:4},{date:"2026-12-28",text:"Slow start but got the bot demo finished.",mood:3}],wrote:false};
+    api.progress_get=()=>A(G); api.journal_save=b=>{ G.journal.unshift({date:N.toLocaleDateString("en-CA"),...b}); G.wrote=true; G.quests[2].done=true; return A(G); }; api.quick_calc=t=>A(/^12 ?[x*] ?7\.5$/.test(t)?"90":null); }
   boot(); },1500);
 </script>
 <div id="hwins"></div><div id="hwdock"></div>
@@ -3988,6 +3996,7 @@ setTimeout(()=>{ if(api||window.pywebview||(EMBED&&!window.parent.OS_PREVIEW)) r
 <script src="arc.js"></script>
 <script src="stage.js"></script>
 <script src="settings.js"></script>
+<script src="extras.js"></script>
 <script src="brain.js"></script>
 <script>
 /* 7.7: real bookmarklets — drag to the bookmarks bar, or copy */
