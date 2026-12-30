@@ -1234,6 +1234,7 @@ body.embed .shell::before,body.embed .shell::after{display:none}
 </style>
 <link rel="stylesheet" href="looks7.css">
 <link rel="stylesheet" href="arc.css">
+<link rel="stylesheet" href="stage.css">
 </head>
 <body class="state-idle" data-theme="standby">
 <canvas id="bgfx"></canvas><div class="backdrop"></div><div class="grid"></div><div class="sweep"></div>
@@ -2816,7 +2817,7 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ================= telemetry ================= */
-function tick(){ const d=new Date(); $("#clock").textContent=d.toLocaleTimeString("en-GB"); $("#date").textContent=d.toLocaleDateString("en-GB",{weekday:"short",day:"2-digit",month:"short",year:"numeric"}).toUpperCase(); }
+function tick(){ const d=new Date(); $("#clock").textContent=d.toLocaleTimeString("en-GB"); $("#date").textContent=d.toLocaleDateString("en-GB",{weekday:"short",day:"2-digit",month:"short",year:"numeric"}); }
 setInterval(tick,1000); tick();
 const cpuHist=Array(50).fill(0); let lastNet=null; const C=2*Math.PI*196, ARC=C*(140/360);
 const fmtUp=s=>{ const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60); return (d?d+"d ":"")+h+"h "+m+"m"; };
@@ -3985,6 +3986,8 @@ setTimeout(()=>{ if(api||window.pywebview||(EMBED&&!window.parent.OS_PREVIEW)) r
 <div id="pdown"><div class="shade"></div><div class="pdring"></div><div class="pdmsg"></div></div>
 <script src="looks7.js"></script>
 <script src="arc.js"></script>
+<script src="stage.js"></script>
+<script src="settings.js"></script>
 <script src="brain.js"></script>
 <script>
 /* 7.7: real bookmarklets — drag to the bookmarks bar, or copy */

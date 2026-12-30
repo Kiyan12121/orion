@@ -373,7 +373,7 @@ class Api:
             except Exception:
                 pass
         hudw = getattr(self, "_hud", None)
-        if hudw and kind in ("state", "speaking", "tool", "delta", "message", "toast", "theme", "mission", "live"):
+        if hudw and kind in ("state", "speaking", "tool", "message", "toast", "theme", "focus", "gaming", "schedule_changed", "jots_changed", "hud_view", "look"):
             try:
                 hudw.evaluate_js(f"window.ui && window.ui.event({json.dumps({'kind': kind, **data})})")
             except Exception:
@@ -2150,8 +2150,9 @@ class Api:
             return {"open": False, "msg": f"Taken the HUD off your second monitor, {title}."}
         if have:
             return {"open": True, "msg": "The HUD's already up on your second monitor."}
+        window = monitor == "window"                    # v8.33: try it on one screen, in an ordinary window
         try:
-            screens = list(webview.screens)
+            screens = [] if window else list(webview.screens)
         except Exception:
             screens = []
         hcfg = self._cfg.get("hud", {})
@@ -2171,9 +2172,11 @@ class Api:
             target = screens[idx]
         elif len(screens) == 1 and not explicit:
             return {"open": False,
-                    "msg": f"I can only see one monitor, {title} — plug the second screen in and ask me again."}
+                    "msg": f"I can only see one monitor, {title}. Settings, Second screen has a preview in a window."}
         hud_url = os.path.join(os.path.dirname(UI_PATH), "hud.html")
         kw = dict(js_api=self, fullscreen=True, background_color="#02050a", text_select=False)
+        if window:
+            kw.update(fullscreen=False, width=1100, height=640)
         try:
             if target is not None:
                 self._hud = webview.create_window("ORION HUD", url=hud_url, screen=target, **kw)
@@ -2190,7 +2193,7 @@ class Api:
         except Exception as e:                         # noqa: BLE001
             self._hud = None
             return {"open": False, "msg": f"Couldn't open the HUD window: {e}"}
-        self._cfg.setdefault("hud", {})["enabled"] = True
+        self._cfg.setdefault("hud", {})["enabled"] = not window
         try:
             config_mod.save(self._cfg)
         except Exception:
@@ -2198,6 +2201,8 @@ class Api:
         self._hud_tele_stop.clear()
         threading.Thread(target=self._hud_telemetry_loop, daemon=True).start()
         where = f" (display {idx + 1})" if idx is not None else ""
+        if window:
+            return {"open": True, "msg": f"Here's a preview, {title}. Press Esc to close it."}
         return {"open": True, "msg": f"Done — I've put the HUD on your second monitor{where}, {title}."}
 
     def _hud_telemetry_loop(self):
@@ -2228,8 +2233,8 @@ class Api:
                         pass
                     n = psutil.net_io_counters()
                     if last:
-                        d["net_dn"] = max(0, n.bytes_recv - last[0]) / 1.4
-                        d["net_up"] = max(0, n.bytes_sent - last[1]) / 1.4
+                        d["net_dn"] = max(0, n.bytes_recv - last[0]) / (4 if self._low_ram else 2)
+                        d["net_up"] = max(0, n.bytes_sent - last[1]) / (4 if self._low_ram else 2)
                     last = (n.bytes_recv, n.bytes_sent)
                 except Exception:
                     pass
@@ -2240,7 +2245,7 @@ class Api:
                 h.evaluate_js("window.ui&&window.ui.event(%s)" % json.dumps(d))
             except Exception:
                 break
-            self._hud_tele_stop.wait(1.4)
+            self._hud_tele_stop.wait(4 if self._low_ram else 2)
 
     def hud_boot(self):
         """Initial snapshot the HUD page pulls when it opens."""
@@ -2255,13 +2260,22 @@ class Api:
             "title": c.get("user_title", "sir"),
             "version": f"MK VIII · {config_mod.VERSION}",
             "theme": c.get("theme", "standby"),
+            "skin": c.get("ui", {}).get("skin", "core"),
+            "calm": self._low_ram,
             "brain": brainmode,
             "model": getattr(self, "_last_model", "") or "",
             "keys": keys,
             "started": int(getattr(self, "_started", time.time())),
             "online": True,
+            "today": self._hud_today(),              # straight away; weather and money follow when they're ready
             "feed": list(getattr(self, "_hud_log", []))[-8:],
         }
+
+    def _hud_today(self):
+        try:
+            return today.snapshot(self._cfg)
+        except Exception:
+            return None
 
     def _hcache_get(self, key, ttl, fn):
         """Return cached value for key, refreshing with fn() when older than ttl seconds."""
@@ -2290,15 +2304,22 @@ class Api:
             pass
         out["money"] = self._hcache_get("money", 240, self._hud_money)
         out["weather"] = self._hcache_get("weather", 900, self._hud_weather)
-        out["world"] = self._hcache_get("world", 900, self._hud_world)
         out["usage"] = self._hcache_get("usage", 45, self._hud_usage)
         out["agenda"] = self._hcache_get("agenda", 120, self._hud_agenda)
         out["creator"] = self._hcache_get("creator", 180, self._hud_creator)
         try:
-            from core import strategist
-            out["strategy"] = strategist.latest()
+            out["today"] = today.snapshot(self._cfg)
         except Exception:
             pass
+        out["focus"] = study.FOCUS.status()
+        try:
+            from core.streams import overview as live_now
+            ls = (live_now().get("live") or {}).get("start")
+            out["live_since"] = ls or None
+        except Exception:
+            out["live_since"] = None
+        g = self._gaming
+        out["game"] = {"game": re.sub(r"\.exe$", "", str(g.game or ""), flags=re.I) or "Game mode", "since": g.started or time.time()} if g.active else None
         return out
 
     def _hud_agenda(self):
@@ -2337,18 +2358,6 @@ class Api:
         return {"temp": w.get("temp"), "sky": w.get("sky"), "wind": w.get("wind"),
                 "rain_at": w.get("rain_at"), "sunrise": a.get("sunrise"), "sunset": a.get("sunset"),
                 "river": r.get("name"), "river_state": r.get("state") or r.get("trend")}
-
-    def _hud_world(self):
-        try:
-            g = self.globe_feeds() or {}
-        except Exception:
-            return None
-        launches = g.get("launches") or []
-        big = g.get("big") or g.get("quake")
-        nxt = launches[0] if launches else None
-        return {"launch": ({"name": nxt.get("name"), "when": nxt.get("when") or nxt.get("net")} if isinstance(nxt, dict) else None),
-                "quake": (big if isinstance(big, (str, dict)) else None),
-                "count_launch": len(launches)}
 
     def _hud_usage(self):
         from core import providers as P
@@ -2780,11 +2789,17 @@ class Api:
                 u["simple"] = bool(b["simple"])
             if isinstance(b.get("recent"), list):          # v8.30: last commands used in Ctrl+K
                 u["recent"] = [str(x)[:80] for x in b["recent"][:6]]
+            if b.get("saver") in ("auto", "sky", "globe"):
+                u["saver"] = b["saver"]
+            if "sky" in b:                                 # v8.33: northern lights behind Aurora
+                u["sky"] = bool(b["sky"])
             if b.get("start") in ("comms", "today"):       # v8.29: which page ORION opens on
                 u["start"] = b["start"]
             if "proactive" in b:
                 self._cfg["proactive"] = bool(b["proactive"])
             config_mod.save(self._cfg)
+            if "skin" in b:
+                self._emit("look", skin=u["skin"], calm=self._low_ram)     # the second screen follows
         return {**u, "proactive": self._cfg.get("proactive", True)}
 
     # ---------------------------------------------------------------- hand gestures (opt-in)
