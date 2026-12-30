@@ -33,7 +33,8 @@ _flow = {"server": None, "thread": None}
 
 
 class _Server(HTTPServer):
-    allow_reuse_address = False         # on Windows "reuse" would let another program share the port
+    # Linux holds a used port for a minute unless told to reuse it; on Windows "reuse" would let another program share it
+    allow_reuse_address = os.name != "nt"
 
 
 class NotConnected(RuntimeError):

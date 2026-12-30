@@ -1,6 +1,6 @@
 {
   "name": "orion-mobile",
-  "version": "8.35.1",
+  "version": "8.35.2",
   "private": true,
   "description": "ORION phone app (Capacitor wrapper around ui/mobile.html)",
   "dependencies": {
