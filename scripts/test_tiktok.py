@@ -19,6 +19,8 @@ from core import reflexes, streams, tiktok_auth as tt  # noqa: E402
 from core.tools import CTX  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="orion-tiktok-")
+tt.PORT = __import__("socket").create_server(("127.0.0.1", 0)).getsockname()[1]
+tt.REDIRECT = f"http://127.0.0.1:{tt.PORT}/callback/"
 tt.PATH, streams.STATS, streams.SESS = (os.path.join(TMP, n) for n in ("auth.json", "stats.json", "sess.json"))
 CTX["config"] = {}
 SENT, BAD = [], []
@@ -122,6 +124,13 @@ check("signing in works", got and got[0][0] and "958 followers" in got[0][1] and
 check("only asks to read", seen["scope"] == "user.info.basic,user.info.stats")
 st = json.dumps(tt.status())
 check("status never leaks a key", not any(x in st for x in ('"ck"', '"cs"', Fake.access, Fake.refresh)), st)
+busy = tt._Server(("127.0.0.1", tt.PORT), H)
+try:
+    tt.connect(lambda *a: None, lambda u: None)
+    check("a busy address is explained", False)
+except RuntimeError as e:
+    check("a busy address is explained", "second ORION" in str(e), e)
+busy.server_close()
 # --- staying signed in
 check("reads the numbers", tt.stats() == {"followers": 958, "following": 5, "likes": 24310, "videos": 64, "name": "Kiyan <b>"}, tt.stats())
 d = tt._load()

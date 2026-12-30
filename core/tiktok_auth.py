@@ -24,7 +24,8 @@ PATH = os.path.join(DATA_DIR, "tiktok_auth.json")
 AUTHORIZE = "https://www.tiktok.com/v2/auth/authorize/"
 API = "https://open.tiktokapis.com/v2"
 PORTAL = "https://developers.tiktok.com/apps/"
-REDIRECT = "http://127.0.0.1:*/callback/"        # what to register with TikTok; * = any port
+PORT = 3455
+REDIRECT = f"http://127.0.0.1:{PORT}/callback/"     # must match TikTok's Login Kit > Desktop tab exactly (its "*" port didn't work for us)
 SCOPES = "user.info.basic,user.info.stats"
 WAIT = 300
 _lock = threading.RLock()
@@ -242,10 +243,10 @@ def connect(done, opener=webbrowser.open):
             self.wfile.write(b)
 
     try:
-        srv = _Server(("127.0.0.1", 3455), Back)
+        srv = _Server(("127.0.0.1", PORT), Back)
     except OSError:
-        srv = _Server(("127.0.0.1", 0), Back)
-    redirect = f"http://127.0.0.1:{srv.server_address[1]}/callback/"
+        raise RuntimeError("Another program is using the address TikTok sends you back to. Close any second ORION, then try again.")
+    redirect = REDIRECT
     _flow["server"] = srv
     end = time.time() + WAIT
 

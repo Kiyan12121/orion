@@ -14,7 +14,7 @@ Connecting TikTok is optional. If you do, you approve it on TikTok's own page an
 
 - **What it asks for:** your TikTok display name, and your follower, following, like and video counts (`user.info.basic` and `user.info.stats`). It cannot post, message, follow, or change your account.
 - **Why:** to show you your own numbers and how they change over time, including during your live streams.
-- **Where it is kept:** on your computer only. The sign-in keys are not included in ORION's sync or cloud backup. ORION's local backups, which stay on your computer, do include them.
+- **Where it is kept:** on your computer only. The sign-in keys are not included in ORION's sync or cloud backup. ORION's local backups, which stay on your computer, do include them. If you keep the ORION folder inside a synced folder such as OneDrive, that service will copy it too.
 - **Sharing:** ORION does not sell your TikTok data or give it to advertisers. If you ask ORION's AI a question about your numbers, those numbers are sent to the AI service you have set up so it can answer.
 - **Stopping:** press **Disconnect** on the Streams page. ORION asks TikTok to cancel its access and deletes the sign-in keys. You can also remove ORION in TikTok's own settings. To delete the saved counts, delete `data/tiktok_stats.json`.
 
