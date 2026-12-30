@@ -1,7 +1,8 @@
 """Streams 7.0 — TikTok stats and an automatic stream log.
 
-- Profile stats: followers, likes and videos, read from your public TikTok profile a few times a day (no login, read-only),
-  kept as a history so ORION can show growth by day/week/month.
+- Profile stats: followers, likes and videos, from TikTok's official sign-in (core/tiktok_auth.py) a few times a day, or typed
+  in when that isn't connected. Kept as a history so ORION can show growth by day/week/month. ORION doesn't visit the public
+  page like a pretend person any more: TikTok blocks that, and it isn't worth risking an account over.
 - Stream sessions: when TikTok LIVE Studio (or OBS) is open for a while, ORION logs it as a stream automatically — start,
   end, length, and followers gained during it. Afterwards you can add the numbers from TikTok Studio / LIVE Center
   (peak viewers, gifts…) in one go, and ORION keeps the lot.
@@ -9,6 +10,7 @@
 """
 import datetime as dt
 import json
+import logging
 import os
 import re
 import threading
@@ -24,9 +26,8 @@ SESS = os.path.join(DATA_DIR, "streams.json")
 STUDIO_URL = "https://www.tiktok.com/tiktokstudio"
 # processes that mean "streaming right now" (TikTok LIVE Studio, OBS, Streamlabs)
 STREAM_APPS = ("tiktok live studio.exe", "tiktoklivestudio.exe", "live studio.exe", "obs64.exe", "streamlabs obs.exe", "streamlabs desktop.exe")
-UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
-      "Chrome/131.0.0.0 Safari/537.36")
 _lock = threading.Lock()
+log = logging.getLogger("orion")
 
 
 def _load(p, d):
@@ -42,53 +43,84 @@ def _num(s):
 
 
 # ------------------------------------------------------------------ profile stats
-def fetch_profile(user):
-    """Public profile numbers from tiktok.com/@user. Returns dict or raises."""
-    import requests
-    user = user.strip().lstrip("@")
-    if not re.fullmatch(r"[\w.]{2,30}", user):
-        raise ValueError("That doesn't look like a TikTok username.")
-    r = requests.get(f"https://www.tiktok.com/@{user}", headers={"User-Agent": UA, "Accept-Language": "en-GB,en;q=0.9"}, timeout=15)
-    h = r.text
-    out = {}
-    for k, pat in (("followers", r'"followerCount":(\d+)'), ("following", r'"followingCount":(\d+)'),
-                   ("likes", r'"heart(?:Count)?":(\d+)'), ("videos", r'"videoCount":(\d+)')):
-        m = re.search(pat, h)
-        if m:
-            out[k] = int(m.group(1))
-    if "followers" not in out:
-        raise RuntimeError("TikTok didn't return your stats this time (it sometimes blocks automatic visits). I'll try again later.")
-    m = re.search(r'"nickname":"([^"]{1,60})"', h)
-    if m:
-        out["name"] = m.group(1)
-    return out
-
-
 def history():
     return _load(STATS, [])
 
 
-def snapshot(user, force=False):
+def snapshot(force=False):
+    """Today's numbers from TikTok's official sign-in, saved to the history. Raises NotConnected when they need typing."""
+    from . import tiktok_auth
     h = history()
     if h and not force and time.time() - h[-1]["t"] < 2.5 * 3600:
         return h[-1]
-    s = fetch_profile(user)
-    rec = {"t": int(time.time()), **{k: s.get(k) for k in ("followers", "following", "likes", "videos")}}
+    s = tiktok_auth.stats()
+    return _record({"t": int(time.time()), **{k: s.get(k) for k in ("followers", "following", "likes", "videos")}})
+
+
+def _record(rec):
     with _lock:
         h = history()
         h.append(rec)
         write_json(STATS, h[-3000:])
     return rec
+
+
+def count(text):
+    """'1,204', '1.2k', '12K' -> a number."""
+    m = re.fullmatch(r"\s*([\d,]+(?:\.\d+)?)\s*([km]?)\s*", str(text).lower())
+    if not m:
+        raise ValueError("Type it as a number, like 958 or 1.2k.")
+    n = round(float(m[1].replace(",", "")) * {"": 1, "k": 1000, "m": 1000000}[m[2]])
+    if n > 10**9:
+        raise ValueError("That's more followers than TikTok has people, sir.")
+    return n
 
 
 def add_manual(followers, likes=None):
-    """When TikTok blocks the automatic read, you can type today's numbers."""
-    rec = {"t": int(time.time()), "followers": int(followers), "likes": int(likes) if likes not in (None, "") else None, "manual": True}
-    with _lock:
-        h = history()
-        h.append(rec)
-        write_json(STATS, h[-3000:])
+    """Quick typing: the backup when TikTok isn't connected. Fills in the stream it belongs to as well."""
+    rec = _record({"t": int(time.time()), "followers": count(followers), "likes": count(likes) if likes not in (None, "") else None, "manual": True})
+    ask = pending_ask(ignore_reading=True)
+    if ask and ask["when"] in ("before", "after"):
+        s = sessions()
+        x = next(y for y in s if y["id"] == ask["id"])
+        x["followers_" + ask["when"]] = rec["followers"]
+        if x.get("end") and x.get("followers_before") is not None and x.get("followers_after") is not None:
+            x["gained"] = x["followers_after"] - x["followers_before"]
+        _save_sessions(s)
     return rec
+
+
+SKIP = {"day": ""}
+
+
+def pending_ask(ignore_reading=False, now=None):
+    """Is there a number worth typing right now? None, or {'when': 'before'|'after'|'daily', 'id', 'text'}."""
+    from . import tiktok_auth
+    now = now or time.time()
+    x = max(enumerate(sessions()), key=lambda p: (p[1]["start"], p[0]), default=(0, None))[1]      # newest; the later entry wins a tie
+    if x and not x.get("skip"):
+        if not x.get("end") and x.get("followers_before") is None and now - x["start"] < 25 * 60:
+            return {"when": "before", "id": x["id"], "text": "You're live. How many followers are you starting on?"}
+        if x.get("end") and x.get("followers_after") is None and now - x["end"] < 12 * 3600:
+            return {"when": "after", "id": x["id"], "text": "Stream done. How many followers now?"}
+    if ignore_reading or tiktok_auth.connected():
+        return None
+    h, cfg = history(), CTX.get("config") or {}
+    if (h or cfg.get("tiktok_user")) and SKIP["day"] != dt.date.today().isoformat() and (not h or now - h[-1]["t"] > 24 * 3600):
+        return {"when": "daily", "id": "", "text": "How many TikTok followers today?"}
+    return None
+
+
+def skip_ask():
+    a = pending_ask()
+    if a and a["id"]:
+        s = sessions()
+        for x in s:
+            if x["id"] == a["id"]:
+                x["skip"] = True
+        _save_sessions(s)
+    else:
+        SKIP["day"] = dt.date.today().isoformat()
 
 
 def _at(h, secs_ago):
@@ -126,6 +158,7 @@ def session_delete(sid):
 
 
 def overview():
+    from . import tiktok_auth
     h = history()
     last = h[-1] if h else None
     def delta(secs):
@@ -150,6 +183,7 @@ def overview():
         "month": {"streams": len(mon), "hours": round(sum(x.get("mins", 0) for x in mon) / 60, 1),
                   "gained": sum(x.get("gained") or 0 for x in mon),
                   "avg_mins": round(sum(x.get("mins", 0) for x in mon) / len(mon)) if mon else 0},
+        "tiktok": tiktok_auth.status(), "ask": pending_ask(),
         "best": best, "studio_url": STUDIO_URL, "auto": (CTX.get("config") or {}).get("streams_auto", True),
     }
 
@@ -187,24 +221,28 @@ class Watcher:
             pass
         return None
 
-    def _followers(self, force=False):
-        u = self.cfg.get("tiktok_user")
-        if not u:
-            return None
+    def _followers(self):
+        """The count right now, or None. Never an old one: that would log a stream as +0 when nobody knows."""
         try:
-            return snapshot(u, force=force).get("followers")
+            return snapshot(force=True).get("followers")
         except Exception:
             h = history()
-            return h[-1]["followers"] if h else None
+            return h[-1]["followers"] if h and time.time() - h[-1]["t"] < 600 else None
+
+    def _ask(self):
+        a = pending_ask()
+        if a:
+            self.emit("tiktok_ask", **a)
 
     def start(self, source="manual"):
         if any(not x.get("end") for x in sessions()):
             return False
         x = {"id": uuid.uuid4().hex[:8], "start": int(time.time()), "end": None, "source": source,
-             "followers_before": self._followers(force=True), "game": self.cfg.get("stream_game", "Roblox Rivals")}
+             "followers_before": self._followers(), "game": self.cfg.get("stream_game", "Roblox Rivals")}
         _save_sessions(sessions() + [x])
         self.manual = source == "manual"
         self.emit("stream_live", on=True, session=x)
+        self._ask()
         a = CTX.get("automate")
         a and a.signal("stream_start")
         return True
@@ -216,7 +254,7 @@ class Watcher:
             return None
         x["end"] = int(time.time())
         x["mins"] = max(1, round((x["end"] - x["start"]) / 60))
-        after = self._followers(force=True)
+        after = self._followers()
         x["followers_after"] = after
         if after is not None and x.get("followers_before") is not None:
             x["gained"] = after - x["followers_before"]
@@ -228,14 +266,17 @@ class Watcher:
             self.emit("stream_live", on=False, session=None)
             return None
         self.emit("stream_live", on=False, session=x)
-        self.notify(recap_text(x) + " Add peak viewers and gifts from TikTok Studio on the Streams page.", important=False)
+        self._ask()
+        q = pending_ask()
+        self.notify(recap_text(x) + (" How many followers have you got now?" if q and q["when"] == "after" else " Add peak viewers and gifts from TikTok Studio on the Streams page."), important=False)
         a = CTX.get("automate")
         a and a.signal("stream_end", mins=x["mins"], gained=x.get("gained"))
         return x
 
     def _loop(self):
         time.sleep(30)
-        last_snap = 0
+        last_snap, last_ask = 0, 0
+        from . import tiktok_auth
         while True:
             try:
                 if self.cfg.get("streams_auto", True):
@@ -249,14 +290,21 @@ class Watcher:
                         self.stop()
                     elif not app:
                         self.seen_since = None
-                if self.cfg.get("tiktok_user") and time.time() - last_snap > 3 * 3600:
+                if tiktok_auth.connected() and time.time() - last_snap > 3 * 3600:
                     last_snap = time.time()
                     try:
                         before = history()[-1]["followers"] if history() else None
-                        rec = snapshot(self.cfg["tiktok_user"])
+                        rec = snapshot()
                         self._milestone(before, rec.get("followers"))
-                    except Exception:
-                        pass
+                    except tiktok_auth.NotConnected as e:
+                        self.notify(f"{e} Until then you can type your numbers on the Streams page.", important=False)
+                    except Exception as e:
+                        log.info("tiktok: %s", e)
+                elif time.time() - last_ask > 3600 and 16 <= dt.datetime.now().hour < 22:       # after school, not at bedtime
+                    last_ask = time.time()
+                    a = pending_ask()
+                    if a and a["when"] == "daily":
+                        self.emit("tiktok_ask", **a)
             except Exception:
                 pass
             time.sleep(20)   # not slowed in game mode — you stream while gaming
@@ -280,14 +328,16 @@ def tiktok_stats():
     lines = []
     if o["last"]:
         L = o["last"]
-        lines.append(f"TikTok @{o['user'] or '?'}: {L.get('followers', 0):,} followers"
+        old = (time.time() - L["t"]) / 86400
+        lines.append(f"TikTok{' @' + o['user'] if o['user'] else ''}: {L.get('followers', 0):,} followers"
                      + (f", {L['likes']:,} likes" if L.get("likes") else "")
-                     + (f", {L['videos']} videos" if L.get("videos") else ""))
+                     + (f", {L['videos']} videos" if L.get("videos") else "")
+                     + (f" (as of {int(old)} days ago, so ask for today's number)" if old >= 2 else ""))
         g = [f"{lbl} {v:+d}" for lbl, v in (("today", o["d1"]), ("this week", o["d7"]), ("this month", o["d30"])) if v is not None]
         if g:
             lines.append("Growth: " + ", ".join(g))
     else:
-        lines.append("No TikTok stats yet — the user needs to set their @username on the Streams page.")
+        lines.append("No TikTok numbers yet. They can press Connect TikTok on the Streams page, or just say how many followers they have.")
     if o["live"]:
         lines.append(f"LIVE right now (since {dt.datetime.fromtimestamp(o['live']['start']):%H:%M}).")
     m = o["month"]
@@ -314,3 +364,16 @@ def stream_mark(start=True):
         return "Stream started — I'm logging it." if w.start("manual") else "A stream is already being logged."
     x = w.stop()
     return recap_text(x) if x else "No stream was running."
+
+
+@tool("STREAMS: save the follower count the user just told you ('I've got 980 followers', '1.2k followers now').",
+      {"followers": ("string", "The number they said, e.g. 980 or 1.2k", True), "likes": ("string", "Total likes, if they said it", False)})
+def tiktok_log(followers, likes=""):
+    before = history()[-1]["followers"] if history() else None
+    try:
+        n = add_manual(followers, likes)["followers"]
+    except ValueError as e:
+        return f"ERROR: {e}"
+    CTX.get("emit", lambda *a, **k: None)("tiktok_changed")
+    d = n - before if before is not None else 0
+    return f"Saved: {n:,} followers" + (f", {d:+,} since last time." if d else ".")

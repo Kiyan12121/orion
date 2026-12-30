@@ -165,3 +165,10 @@ body.skin-hud #send{border-radius:3px;font:600 14.5px var(--f-title);letter-spac
 
 /* the other two looks: the menu always fits here too */
 body.skin-halo .nav,body.skin-core .nav{height:min(46px,calc((100vh - 150px)/23));min-height:0;flex:none}
+
+/* ================= TIKTOK (8.35) ================= */
+.tts b{display:block;font-weight:600;font-size:16px}.tts span{display:block;font-size:14px;line-height:1.45;color:var(--soft);margin-top:3px}.tts.ok b{color:var(--green)}.tts.bad b{color:var(--amber)}.ttb{display:flex;align-items:center;gap:12px;margin-top:12px}
+.modal.ttbox{width:min(620px,95vw)}.ttbox>p{font-size:15px;line-height:1.5;color:var(--soft)}.ttbox ol{margin:16px 0 18px;padding-left:22px}.ttbox li{font-size:15px;line-height:1.55;padding:6px 0 6px 4px}.ttbox li::marker{color:var(--a2);font-weight:600}.ttbox code{font:500 14px Consolas,monospace;background:var(--well);border:1px solid var(--edge);border-radius:var(--r1);padding:2px 7px;user-select:text;overflow-wrap:anywhere}
+.ttk{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ttk label{font:500 14px var(--ui)}.ttk input{margin-top:6px}.ttbox #ttMsg{min-height:24px;margin:12px 0;color:var(--a2)}.ttbox #ttMsg.bad{color:var(--amber)}.ttbox #ttGo{background:var(--a2);color:#04131c;border-color:transparent}
+#ttAsk{position:fixed;right:22px;bottom:104px;z-index:70;width:min(370px,92vw);background:var(--surf-solid);border:1px solid var(--edge-hot);border-radius:var(--r3);padding:16px 18px;box-shadow:0 18px 44px rgba(0,0,0,.5);animation:toastIn var(--calm) var(--ease)}#ttAsk label{display:block;font:500 16px/1.35 var(--f-title);margin-bottom:12px}#ttAsk div{display:flex;gap:8px;align-items:center}#ttAsk .inp{flex:1}#ttAsk .btn{height:36px}#ttAsk .jotlink{white-space:nowrap}
+@media (max-width:620px){.ttk{grid-template-columns:1fr}}

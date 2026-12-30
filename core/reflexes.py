@@ -30,6 +30,7 @@ RULES = [
      "activity_recent", lambda m: {}, None),
     (r"^(?:add|put|stick) (.+?) (?:to|on|onto) (?:my |the )?([\w-]+(?: [\w-]+)?) list$", "list_add", lambda m: {"items": m.group(1), "list_name": m.group(2)}, None),
     (r"^(?:what'?s on|show me|show|read|read me) (?:my |the )?([\w-]+) list$", "list_show", lambda m: {"list_name": m.group(1)}, None),
+    (r"^(?:i'?ve |i have |i'?m |i )?(?:now )?(?:got |have |at |on )?(\d[\d,]*(?:\.\d+)?[km]?) (?:tiktok )?followers(?: now| today| on tiktok)?$", "tiktok_log", lambda m: {"followers": m.group(1)}, None),
     (r"^(?:flip|toss) (?:a |the )?coin$|^heads or tails$", "coin_flip", lambda m: {}, None),
     (r"^roll (?:a |the |some )?(?:dice|die|(\d*d\d+))$", "dice_roll", lambda m: {"dice": m.group(1) or "d6"}, None),
     (r"^([a-z]+) owes me (?:£ ?)?(\d+(?:\.\d+)?)(?: ?(?:quid|pounds?))?(?: for (.+))?$", "iou_add", lambda m: {"who": m.group(1), "amount": m.group(2), "direction": "they owe me", "note": m.group(3) or ""}, None),

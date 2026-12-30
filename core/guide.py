@@ -56,6 +56,10 @@ CATS = [
         "\"Best time to post\" / \"when should I go live?\"",
         "\"Plan my content this week\"",
     ]),
+    ("TikTok numbers", [
+        "Streams page → Connect TikTok — the official sign-in, so there's no robot check",
+        "Not connected? Just say \"I've got 980 followers\". ORION asks when a stream starts and ends",
+    ]),
     ("Clipping", [
         "\"Edit this video to these requirements ...\" — ORION cuts a clip to a paid-campaign brief",
         "\"Start the clip factory\" — drop stream/podcast recordings in a folder and it auto-cuts clips while you're away",

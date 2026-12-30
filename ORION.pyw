@@ -39,7 +39,7 @@ from core import money                                      # noqa: E402
 from core import holo                                       # noqa: E402,F401
 from core import plus                                       # noqa: E402
 from core import skillbook                                  # noqa: E402
-from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud, strategist, clipfactory, backup, watchdog, content, guide, jots, today, activity, lazy, pocket, quick, progress  # noqa: E402,F401
+from core import saver, pctools, proactive, ironman, gestures, localintel, brain6, skills6, automate, ceo, oslinux, streams, looks, hustle, freeapis, resell, marklets, telegram, clipping, assets, editor, inbox, playbooks, settings_tools, hud, strategist, clipfactory, backup, watchdog, content, guide, jots, today, activity, lazy, pocket, quick, progress, tiktok_auth  # noqa: E402,F401
 from core.autonomy import Autonomy                          # noqa: E402
 from core import gaming as gaming_mod                        # noqa: E402
 from core.routines import NightShift                        # noqa: E402
@@ -2667,13 +2667,22 @@ class Api:
         a = b.get("action")
         try:
             if a == "user":
-                u = str(b.get("user", "")).strip().lstrip("@")[:30]
-                self._cfg["tiktok_user"] = u
+                self._cfg["tiktok_user"] = str(b.get("user", "")).strip().lstrip("@")[:30]
                 config_mod.save(self._cfg)
-                if u:
-                    streams.snapshot(u, force=True)
-            elif a == "refresh" and self._cfg.get("tiktok_user"):
-                streams.snapshot(self._cfg["tiktok_user"], force=True)
+            elif a == "refresh":
+                streams.snapshot(force=True)
+            elif a == "skip":
+                streams.skip_ask()
+            elif a == "tt_keys":
+                tiktok_auth.set_keys(b.get("key"), b.get("secret"))
+            elif a == "tt_connect":
+                tiktok_auth.connect(self._tiktok_done)
+            elif a == "tt_cancel":
+                tiktok_auth.cancel()
+            elif a == "tt_disconnect":
+                tiktok_auth.disconnect()
+            elif a == "tt_portal":
+                webbrowser.open(tiktok_auth.PORTAL)
             elif a == "manual":
                 streams.add_manual(b.get("followers"), b.get("likes"))
             elif a == "start":
@@ -2692,6 +2701,14 @@ class Api:
         except Exception as e:
             return {**streams.overview(), "error": str(e)}
         return streams.overview()
+
+    def _tiktok_done(self, ok, msg):
+        if ok:
+            try:
+                streams.snapshot(force=True)
+            except Exception as e:
+                log.info("tiktok first read: %s", e)
+        self._emit("tiktok_auth", ok=ok, text=msg)
 
     # ---------------------------------------------------------------- 7.0: the new looks' at-a-glance data
     def look_data(self):

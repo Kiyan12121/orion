@@ -68,7 +68,7 @@ CORE = {"plan_show", "plan_tick", "recall", "show_card", "close_popups", "skill_
         "request_more_tools", "set_theme", "schedule_add", "schedule_list", "check_availability"}
 GROUPS = {
     "orionos": ({"os_open_app", "os_volume", "os_wifi", "os_lock_screen", "os_screenshot", "os_power_off", "os_sky"}, r"lock|screenshot|screen ?shot|shut ?down|restart|reboot|sleep|sky|aurora|wi-?fi|volume|louder|quieter|mute|open (the )?(browser|files|terminal|editor|app)|network"),
-    "streams": ({"tiktok_stats", "stream_mark", "go_live_prep"}, r"tik ?tok|stream|go(?:ing)? live|i'?m live|follower|viewer|gift|diamond|rivals"),
+    "streams": ({"tiktok_stats", "tiktok_log", "stream_mark", "go_live_prep"}, r"tik ?tok|stream|go(?:ing)? live|i'?m live|follower|viewer|gift|diamond|rivals"),
     "editing": ({"video_edit", "edit_auto", "edit_auto_off", "edit_auto_status", "video_autocut", "video_captions", "assets_folder", "assets_status", "sfx_find", "freesound_key"},
                 r"edit (?:my|the|this|a) (?:raw|long|hour|video|recording)|cut (?:it |this )?down|trim (?:the|my) video|auto-?edit|edited version|hour long|drop (?:it|the vid|videos?) in|watch(?:ed)? folder|shorten (?:my|the) video|raw (?:video|footage|recording)|zoom|sound ?effect|sfx|music|royalty|copyright-?free|meme|effects?|hype|chiefxd|freesound"),
     "clipping": ({"clip_campaign_add", "clip_campaigns", "clip_post_add", "clip_views", "clip_paid", "clips_summary", "clip_hype", "clip_talk", "clip_brief", "video_shorts"},

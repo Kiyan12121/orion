@@ -64,7 +64,7 @@ def glance(cfg, force=False):
                    else f"Last LIVE: {last['mins']} min" if last else f"{o['last']['followers']:,} followers")
             out.append({"k": "tiktok", "label": "TIKTOK", "title": f"{d:+d} followers" if d else f"{o['last']['followers']:,} followers", "sub": sub})
         else:
-            out.append({"k": "tiktok", "label": "TIKTOK", "title": "Add your @", "sub": "On the Streams page"})
+            out.append({"k": "tiktok", "label": "TIKTOK", "title": "Connect TikTok", "sub": "On the Streams page"})
     except Exception:
         pass
     # ---- money
